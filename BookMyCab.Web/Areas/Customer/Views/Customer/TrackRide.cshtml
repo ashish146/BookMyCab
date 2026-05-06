@@ -68,7 +68,7 @@
     .tr-ride-card {
         background:#fff; border-radius:16px;
         box-shadow:0 4px 20px rgba(0,0,0,.07);
-        margin-bottom:1.1rem; overflow:hidden;
+        overflow:hidden; height:100%;
         transition: box-shadow .2s;
     }
     .tr-ride-card:hover { box-shadow:0 8px 32px rgba(0,0,0,.12); }
@@ -90,7 +90,7 @@
     .pill-cancelled      { background:rgba(220,53,69,.18); color:#dc3545; }
 
     /* ── Progress steps (shared) ── */
-    .tr-progress-wrap { padding:1rem 1.25rem .6rem; }
+    .tr-progress-wrap { padding:1rem 1.25rem .6rem; position:relative; }
     .tr-steps { display:flex; justify-content:space-between; position:relative; margin-top:.5rem; }
     .tr-line {
         position:absolute; top:16px; left:16px; right:16px; height:3px;
@@ -446,10 +446,11 @@
                             <i class="bi bi-lightning-charge text-warning"></i> Actions
                         </div>
                         <div class="d-grid gap-2">
-                            <button type="button" class="btn btn-primary btn-sm fw-semibold"
-                                    data-bs-toggle="offcanvas" data-bs-target="#bookingDetailPanel">
+                            <a asp-area="Customer" asp-controller="Customer" asp-action="BookingInfo"
+                               asp-route-id="@searched.Id"
+                               class="btn btn-primary btn-sm fw-semibold">
                                 <i class="bi bi-layout-text-sidebar-reverse me-2"></i>Full Booking Details
-                            </button>
+                            </a>
                             @if (searched.Status == BookingStatus.Completed)
                             {
                                 @if (searched.Review == null)
@@ -488,10 +489,14 @@
                 }
             </h6>
         </div>
-        @foreach (var ride in activeRides)
-        {
-            @await Html.PartialAsync("_TrackRideCard", ride)
-        }
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">
+            @foreach (var ride in activeRides)
+            {
+                <div class="col">
+                    @await Html.PartialAsync("_TrackRideCard", ride)
+                </div>
+            }
+        </div>
     }
 }
 else
@@ -526,10 +531,14 @@ else
     }
     else
     {
-        foreach (var ride in activeRides)
-        {
-            @await Html.PartialAsync("_TrackRideCard", ride)
-        }
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3">
+            @foreach (var ride in activeRides)
+            {
+                <div class="col">
+                    @await Html.PartialAsync("_TrackRideCard", ride)
+                </div>
+            }
+        </div>
     }
 }
 

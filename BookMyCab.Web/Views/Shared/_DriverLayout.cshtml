@@ -125,6 +125,11 @@
             color: #fff;
         }
 
+        .dp-nav-locked {
+            opacity: .45;
+            pointer-events: none;
+        }
+
         /* CTA at bottom */
         .dp-sidebar-cta {
             margin: auto 0.75rem 0.75rem;
@@ -379,73 +384,103 @@
             </div>
 
             <!-- Navigation -->
+            @{
+                var _currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+                var _isPendingRegistration = _currentAction == "Register";
+            }
             <nav class="flex-grow-1 py-2">
+
+                @if (_isPendingRegistration)
+                {
+                    <div style="margin:.75rem .5rem;padding:.65rem .75rem;background:rgba(255,193,7,.1);border:1px solid rgba(255,193,7,.25);border-radius:10px;">
+                        <p class="mb-1" style="font-size:.68rem;font-weight:700;color:var(--cp-gold);">
+                            <i class="bi bi-lock-fill me-1"></i>Registration Required
+                        </p>
+                        <p class="mb-0" style="font-size:.62rem;color:rgba(255,255,255,.5);line-height:1.4;">
+                            Complete your driver profile to unlock all features.
+                        </p>
+                    </div>
+                }
+
                 <div class="dp-nav-label">Driver</div>
 
                 <a asp-area="Driver" asp-controller="Driver" asp-action="Dashboard"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Dashboard" ? "active" : "")">
+                   class="dp-nav-link @(_currentAction == "Dashboard" ? "active" : "") @(_isPendingRegistration ? "dp-nav-locked" : "")">
                     <span class="dp-nav-icon"><i class="bi bi-speedometer2"></i></span>
                     Dashboard
+                    @if (_isPendingRegistration) { <i class="bi bi-lock ms-auto" style="font-size:.62rem;opacity:.4;"></i> }
                 </a>
 
                 <a asp-area="Driver" asp-controller="Driver" asp-action="AssignedTrip"
                    id="activeTripLink"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "AssignedTrip" ? "active" : "") d-none">
+                   class="dp-nav-link @(_currentAction == "AssignedTrip" ? "active" : "") d-none">
                     <span class="dp-nav-icon" style="background:rgba(16,185,129,.15);"><i class="bi bi-car-front-fill" style="color:#34d399;"></i></span>
                     <span>Active Trip</span>
                     <span class="badge rounded-pill ms-auto" style="background:#10b981;color:#fff;font-size:.58rem;padding:2px 7px;animation:pulse 1.5s infinite;">LIVE</span>
                 </a>
 
                 <a asp-area="Driver" asp-controller="Driver" asp-action="Requests"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Requests" ? "active" : "")">
+                   class="dp-nav-link @(_currentAction == "Requests" ? "active" : "") @(_isPendingRegistration ? "dp-nav-locked" : "")">
                     <span class="dp-nav-icon"><i class="bi bi-bell-fill"></i></span>
                     Ride Requests
-                    <span id="sidebarRequestBadge" class="badge rounded-pill ms-auto d-none"
-                          style="background:var(--cp-gold);color:#000;font-size:.6rem;padding:2px 7px;">0</span>
+                    @if (_isPendingRegistration)
+                    {
+                        <i class="bi bi-lock ms-auto" style="font-size:.62rem;opacity:.4;"></i>
+                    }
+                    else
+                    {
+                        <span id="sidebarRequestBadge" class="badge rounded-pill ms-auto d-none"
+                              style="background:var(--cp-gold);color:#000;font-size:.6rem;padding:2px 7px;">0</span>
+                    }
                 </a>
 
                 <a asp-area="Driver" asp-controller="Driver" asp-action="Earnings"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() is "Earnings" or "TripDetail" ? "active" : "")">
+                   class="dp-nav-link @(_currentAction is "Earnings" or "TripDetail" ? "active" : "") @(_isPendingRegistration ? "dp-nav-locked" : "")">
                     <span class="dp-nav-icon"><i class="bi bi-cash-coin"></i></span>
                     Earnings
+                    @if (_isPendingRegistration) { <i class="bi bi-lock ms-auto" style="font-size:.62rem;opacity:.4;"></i> }
                 </a>
 
                 <a asp-area="Driver" asp-controller="Driver" asp-action="Payouts"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Payouts" ? "active" : "")">
+                   class="dp-nav-link @(_currentAction == "Payouts" ? "active" : "") @(_isPendingRegistration ? "dp-nav-locked" : "")">
                     <span class="dp-nav-icon"><i class="bi bi-wallet2"></i></span>
                     Payouts
+                    @if (_isPendingRegistration) { <i class="bi bi-lock ms-auto" style="font-size:.62rem;opacity:.4;"></i> }
                 </a>
 
                 <div class="dp-nav-label">My Info</div>
 
                 <a asp-area="Driver" asp-controller="Driver" asp-action="VehicleDetails"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() is "VehicleDetails" or "EditVehicle" ? "active" : "")">
+                   class="dp-nav-link @(_currentAction is "VehicleDetails" or "EditVehicle" ? "active" : "") @(_isPendingRegistration ? "dp-nav-locked" : "")">
                     <span class="dp-nav-icon"><i class="bi bi-car-front"></i></span>
                     Vehicle
+                    @if (_isPendingRegistration) { <i class="bi bi-lock ms-auto" style="font-size:.62rem;opacity:.4;"></i> }
                 </a>
 
                 <a asp-area="Driver" asp-controller="Driver" asp-action="Documents"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Documents" ? "active" : "")">
+                   class="dp-nav-link @(_currentAction == "Documents" ? "active" : "") @(_isPendingRegistration ? "dp-nav-locked" : "")">
                     <span class="dp-nav-icon"><i class="bi bi-folder2-open"></i></span>
                     Documents
+                    @if (_isPendingRegistration) { <i class="bi bi-lock ms-auto" style="font-size:.62rem;opacity:.4;"></i> }
                 </a>
 
                 <a asp-area="Driver" asp-controller="Driver" asp-action="Ratings"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Ratings" ? "active" : "")">
+                   class="dp-nav-link @(_currentAction == "Ratings" ? "active" : "") @(_isPendingRegistration ? "dp-nav-locked" : "")">
                     <span class="dp-nav-icon"><i class="bi bi-star-half"></i></span>
                     Ratings &amp; Reviews
+                    @if (_isPendingRegistration) { <i class="bi bi-lock ms-auto" style="font-size:.62rem;opacity:.4;"></i> }
                 </a>
 
                 <div class="dp-nav-label">Account</div>
 
                 <a asp-area="" asp-controller="Account" asp-action="Profile"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "Profile" ? "active" : "")">
+                   class="dp-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && _currentAction == "Profile" ? "active" : "")">
                     <span class="dp-nav-icon"><i class="bi bi-person-circle"></i></span>
                     My Profile
                 </a>
 
                 <a asp-area="" asp-controller="Account" asp-action="ChangePassword"
-                   class="dp-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "ChangePassword" ? "active" : "")">
+                   class="dp-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && _currentAction == "ChangePassword" ? "active" : "")">
                     <span class="dp-nav-icon"><i class="bi bi-shield-lock"></i></span>
                     Change Password
                 </a>
@@ -465,10 +500,20 @@
             </nav>
 
             <!-- CTA -->
-            <a asp-area="Driver" asp-controller="Driver" asp-action="Requests" class="dp-sidebar-cta">
-                <i class="bi bi-bell-fill"></i>
-                View Ride Requests
-            </a>
+            @if (_isPendingRegistration)
+            {
+                <div class="dp-sidebar-cta" style="cursor:default;opacity:.6;">
+                    <i class="bi bi-person-badge-fill"></i>
+                    Complete Registration
+                </div>
+            }
+            else
+            {
+                <a asp-area="Driver" asp-controller="Driver" asp-action="Requests" class="dp-sidebar-cta">
+                    <i class="bi bi-bell-fill"></i>
+                    View Ride Requests
+                </a>
+            }
             <div style="height:.75rem;"></div>
         </aside>
 

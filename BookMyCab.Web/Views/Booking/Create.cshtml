@@ -20,30 +20,26 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-.cab-type-card-new.cab-suggested {
-    border: 2px solid #22c55e !important;
-    box-shadow: 0 0 0 3px rgba(34,197,94,.18) !important;
-    position: relative;
-}
-.cab-type-card-new.cab-suggested::after {
-    content: '✓ Best fit';
-    position: absolute;
-    top: -1px; right: -1px;
-    background: #22c55e;
-    color: #fff;
-    font-size: .6rem;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 0 8px 0 8px;
-    letter-spacing: .3px;
-}
-.cab-type-card-new.cab-needs-multiple {
-    border: 2px solid #f59e0b !important;
-    opacity: .75;
-}
+    .cab-type-card-new.cab-suggested {
+        border: 2px solid #22c55e !important;
+        box-shadow: 0 0 0 4px rgba(34,197,94,.15) !important;
+        position: relative;
+    }
+    .cab-type-card-new.cab-suggested::after {
+        content: '✓ Best fit';
+        position: absolute; top: -1px; right: -1px;
+        background: #22c55e; color: #fff;
+        font-size: .6rem; font-weight: 700;
+        padding: 2px 8px; border-radius: 0 13px 0 8px;
+        letter-spacing: .3px;
+    }
+    .cab-type-card-new.cab-needs-multiple {
+        border: 2px solid #f59e0b !important;
+        opacity: .72;
+    }
 </style>
 
-<!-- Page Header -->
+<!-- ── Page Header ── -->
 <div class="booking-page-header">
     <div class="container">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
@@ -70,20 +66,30 @@
     </div>
 </div>
 
+<!-- ── Booking Page Body ── -->
 <div class="booking-page-bg">
-    <div class="container-fluid">
-        <div class="row g-4 align-items-start">
+    <div class="container">
+        <div class="row g-4 g-xl-5 align-items-start">
 
-            <!-- Booking Form -->
-            <div class="col-lg-8">
+            <!-- ════ Left Column: Form ════ -->
+            <div class="col-xl-8 col-lg-8">
                 <div class="booking-form-card">
                     <div class="booking-form-card-top-bar"></div>
-                    <div class="card-body p-4">
+                    <div class="card-body p-4 p-lg-5">
                         <form asp-action="Create" method="post" id="bookingForm">
-                            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
 
-                            <!-- Booking Type Toggle -->
-                            <div class="booking-type-toggle mb-4">
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger border-danger-subtle py-2 small mb-4"></div>
+
+                            <!-- ─────────────────────────────────────
+                                 SECTION 1 — Trip Type
+                            ───────────────────────────────────── -->
+                            <div class="bk-section-hd bk-section-hd--first">
+                                <div class="bk-step-num">1</div>
+                                <span class="bk-step-lbl">Trip Type</span>
+                                <div class="bk-step-line"></div>
+                            </div>
+
+                            <div class="booking-type-toggle mb-5">
                                 <input type="radio" asp-for="BookingType" value="OneWay" class="btn-check" id="oneWay" />
                                 <label class="booking-toggle-btn" for="oneWay">
                                     <i class="bi bi-arrow-right-circle me-2"></i>One Way
@@ -94,146 +100,194 @@
                                 </label>
                             </div>
 
-                            <!-- Section 1 + 2: Route & Trip Details side by side -->
-                            <div class="row g-3 mb-2">
-                                <!-- Left col-8: Route -->
-                                <div class="col-md-8">
-                                    <div class="form-section-divider">
-                                        <div class="fsd-num">1</div>
-                                        <span class="fsd-label">Route</span>
-                                        <div class="fsd-line"></div>
-                                    </div>
-                                    <div class="location-section mb-0">
-                                        <!-- Pickup -->
-                                        <div class="location-row">
-                                            <div class="location-dot-col">
-                                                <div class="loc-dot loc-dot-green"></div>
-                                            </div>
-                                            <div class="location-field-col position-relative">
-                                                <label asp-for="PickupAddress" class="form-label fw-semibold small text-muted mb-1">Pickup Address</label>
-                                                <div class="input-group">
-                                                    <span class="input-group-text loc-icon loc-icon-green">
-                                                        <i class="bi bi-geo-alt-fill"></i>
-                                                    </span>
-                                                    <input asp-for="PickupAddress" class="form-control location-input" id="pickupInput"
-                                                           placeholder="Enter pickup location" autocomplete="off" />
-                                                </div>
-                                                <div id="pickupSuggestions" class="list-group position-absolute w-100 z-3"></div>
-                                                <input type="hidden" asp-for="PickupLatitude" id="pickupLat" />
-                                                <input type="hidden" asp-for="PickupLongitude" id="pickupLng" />
-                                                <span asp-validation-for="PickupAddress" class="text-danger small"></span>
-                                            </div>
-                                        </div>
-                                        <!-- Swap -->
-                                        <div class="swap-row">
-                                            <div class="swap-line-col">
-                                                <div class="swap-connector"></div>
-                                            </div>
-                                            <div class="swap-btn-col">
-                                                <button type="button" class="swap-btn" id="swapLocations" title="Swap pickup and drop">
-                                                    <i class="bi bi-arrow-down-up"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <!-- Drop -->
-                                        <div class="location-row" id="dropSection">
-                                            <div class="location-dot-col">
-                                                <div class="loc-dot loc-dot-red"></div>
-                                            </div>
-                                            <div class="location-field-col position-relative">
-                                                <label asp-for="DropAddress" class="form-label fw-semibold small text-muted mb-1">Drop Address</label>
-                                                <div class="input-group">
-                                                    <span class="input-group-text loc-icon loc-icon-red">
-                                                        <i class="bi bi-geo-fill"></i>
-                                                    </span>
-                                                    <input asp-for="DropAddress" class="form-control location-input" id="dropInput"
-                                                           placeholder="Enter drop location" autocomplete="off" />
-                                                </div>
-                                                <div id="dropSuggestions" class="list-group position-absolute w-100 z-3"></div>
-                                                <input type="hidden" asp-for="DropLatitude" id="dropLat" />
-                                                <input type="hidden" asp-for="DropLongitude" id="dropLng" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                            <!-- ─────────────────────────────────────
+                                 SECTION 2 — Your Route
+                            ───────────────────────────────────── -->
+                            <div class="bk-section-hd">
+                                <div class="bk-step-num">2</div>
+                                <span class="bk-step-lbl">Your Route</span>
+                                <div class="bk-step-line"></div>
+                            </div>
 
-                                <!-- Right col-4: Trip Details + AC toggle -->
-                                <div class="col-md-4">
-                                    <div class="form-section-divider">
-                                        <div class="fsd-num">2</div>
-                                        <span class="fsd-label">Trip Details</span>
-                                        <div class="fsd-line"></div>
+                            <div class="location-section mb-4">
+                                <!-- Pickup -->
+                                <div class="location-row">
+                                    <div class="location-dot-col">
+                                        <div class="loc-dot loc-dot-green"></div>
                                     </div>
-                                    <div class="mb-3">
-                                        <label asp-for="ScheduledAt" class="form-label fw-semibold small text-muted">Pickup Date &amp; Time</label>
+                                    <div class="location-field-col position-relative">
+                                        <label asp-for="PickupAddress" class="form-label fw-semibold small text-muted mb-1">Pickup Address</label>
                                         <div class="input-group">
-                                            <span class="input-group-text bg-light border-end-0">
-                                                <i class="bi bi-calendar3 text-primary"></i>
+                                            <span class="input-group-text loc-icon loc-icon-green">
+                                                <i class="bi bi-geo-alt-fill"></i>
                                             </span>
-                                            <input asp-for="ScheduledAt" class="form-control border-start-0" type="datetime-local" />
+                                            <input asp-for="PickupAddress" class="form-control location-input" id="pickupInput"
+                                                   placeholder="Search pickup location…" autocomplete="off" />
                                         </div>
-                                        <span asp-validation-for="ScheduledAt" class="text-danger small"></span>
+                                        <div id="pickupSuggestions" class="list-group position-absolute w-100 z-3"></div>
+                                        <input type="hidden" asp-for="PickupLatitude" id="pickupLat" />
+                                        <input type="hidden" asp-for="PickupLongitude" id="pickupLng" />
+                                        <span asp-validation-for="PickupAddress" class="text-danger small"></span>
                                     </div>
-                                    <!-- Passengers (moved into Trip Details) -->
-                                    <div class="mb-3">
-                                        <label asp-for="PassengerCount" class="form-label fw-semibold small text-muted">Passengers</label>
-                                        <div class="d-flex align-items-center gap-2">
-                                            <button type="button" class="btn btn-outline-secondary px-3 py-1 fw-bold" id="passDec" style="font-size:1rem;line-height:1.4;border-radius:8px">−</button>
-                                            <input asp-for="PassengerCount" id="passengerCountInput" type="number" min="1" max="100"
-                                                   class="form-control text-center fw-bold"
-                                                   style="width:64px;font-size:1rem;border-radius:8px;padding:6px 4px" />
-                                            <button type="button" class="btn btn-outline-secondary px-3 py-1 fw-bold" id="passInc" style="font-size:1rem;line-height:1.4;border-radius:8px">+</button>
-                                            <span class="text-muted small" id="passengerLabel">passenger</span>
+                                </div>
+
+                                <!-- Swap connector + button -->
+                                <div class="swap-row" id="swapRowWrap">
+                                    <div class="swap-line-col">
+                                        <div class="swap-connector"></div>
+                                    </div>
+                                    <div class="swap-btn-col">
+                                        <button type="button" class="swap-btn" id="swapLocations" title="Swap pickup ↕ drop">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Drop -->
+                                <div class="location-row" id="dropSection">
+                                    <div class="location-dot-col">
+                                        <div class="loc-dot loc-dot-red"></div>
+                                    </div>
+                                    <div class="location-field-col position-relative">
+                                        <label asp-for="DropAddress" class="form-label fw-semibold small text-muted mb-1">Drop Address</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text loc-icon loc-icon-red">
+                                                <i class="bi bi-geo-fill"></i>
+                                            </span>
+                                            <input asp-for="DropAddress" class="form-control location-input" id="dropInput"
+                                                   placeholder="Search drop location…" autocomplete="off" />
                                         </div>
-                                        <span asp-validation-for="PassengerCount" class="text-danger small"></span>
+                                        <div id="dropSuggestions" class="list-group position-absolute w-100 z-3"></div>
+                                        <input type="hidden" asp-for="DropLatitude" id="dropLat" />
+                                        <input type="hidden" asp-for="DropLongitude" id="dropLng" />
                                     </div>
-                                    <!-- AC toggle: shown for all booking types -->
-                                    <div class="border rounded p-2 bg-light" id="rentalAcSection">
-                                        <div class="fw-semibold small text-muted mb-2"><i class="bi bi-thermometer-snow me-1"></i>Climate Preference</div>
-                                        <div class="ac-toggle-group w-100">
-                                            <button type="button" class="ac-toggle-btn active flex-fill" id="btnNonAC" data-ac="false">
-                                                <i class="bi bi-wind"></i>Non-AC
-                                            </button>
-                                            <button type="button" class="ac-toggle-btn ac-on flex-fill" id="btnAC" data-ac="true">
-                                                <i class="bi bi-thermometer-snow"></i>AC
-                                            </button>
-                                        </div>
-                                        <div class="text-muted mt-1" style="font-size:0.7rem" id="acHintText"><i class="bi bi-info-circle me-1"></i>AC adds 10% to fare</div>
-                                    </div>
-                                    <input type="hidden" name="IsAcRequired" id="isAcRequired" value="false" />
                                 </div>
                             </div>
 
-                            <!-- Section 3: Choose Ride -->
-                            <div class="form-section-divider mt-2">
-                                <div class="fsd-num">3</div>
-                                <span class="fsd-label">Choose Your Ride</span>
-                                <div class="fsd-line"></div>
+                            <!-- Rental Package (visible for Rental only) -->
+                            <div class="mb-4" id="rentalPackageSection" style="display:none">
+                                <label asp-for="RentalPackageId" class="form-label fw-semibold small text-muted">
+                                    <i class="bi bi-box-seam me-1 text-primary"></i>Select Rental Package
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0">
+                                        <i class="bi bi-box-seam text-primary"></i>
+                                    </span>
+                                    <select asp-for="RentalPackageId" class="form-select border-start-0" id="rentalPackageSelect">
+                                        <option value="">-- Choose package --</option>
+                                        @foreach (var pkg in Model.RentalPackages)
+                                        {
+                                            <option value="@pkg.Id" data-price="@pkg.Price">@pkg.Name — ₹@pkg.Price</option>
+                                        }
+                                    </select>
+                                </div>
                             </div>
 
-                            <!-- Multi-select hint -->
-                            <div class="multi-select-hint">
-                                <i class="bi bi-info-circle"></i>
-                                You can select multiple ride types
+                            <!-- ─────────────────────────────────────
+                                 SECTION 3 — Schedule & Passengers
+                            ───────────────────────────────────── -->
+                            <div class="bk-section-hd">
+                                <div class="bk-step-num">3</div>
+                                <span class="bk-step-lbl">Schedule &amp; Passengers</span>
+                                <div class="bk-step-line"></div>
                             </div>
 
-                            <!-- Cab suggestion banner -->
-                            <div id="cabSuggestionBanner" style="display:none" class="mb-3 rounded-3 px-3 py-2" style="background:linear-gradient(90deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac">
+                            <div class="row g-4 mb-4">
+                                <!-- Date & Time -->
+                                <div class="col-md-6">
+                                    <label asp-for="ScheduledAt" class="form-label fw-semibold small text-muted">
+                                        <i class="bi bi-calendar3 me-1"></i>Pickup Date &amp; Time
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-end-0">
+                                            <i class="bi bi-calendar3 text-primary"></i>
+                                        </span>
+                                        <input asp-for="ScheduledAt" class="form-control border-start-0" type="datetime-local" />
+                                    </div>
+                                    <span asp-validation-for="ScheduledAt" class="text-danger small"></span>
+                                </div>
+
+                                <!-- Passengers -->
+                                <div class="col-md-6">
+                                    <label asp-for="PassengerCount" class="form-label fw-semibold small text-muted">
+                                        <i class="bi bi-people me-1"></i>Number of Passengers
+                                    </label>
+                                    <div class="bk-pax-row">
+                                        <button type="button" class="bk-pax-btn" id="passDec" title="Decrease">
+                                            <i class="bi bi-dash-lg"></i>
+                                        </button>
+                                        <input asp-for="PassengerCount" id="passengerCountInput" type="number" min="1" max="100"
+                                               class="bk-pax-input form-control" />
+                                        <button type="button" class="bk-pax-btn" id="passInc" title="Increase">
+                                            <i class="bi bi-plus-lg"></i>
+                                        </button>
+                                        <span class="bk-pax-label" id="passengerLabel">passenger</span>
+                                    </div>
+                                    <span asp-validation-for="PassengerCount" class="text-danger small"></span>
+                                </div>
                             </div>
 
-                            <!-- Cab Type -->
-                            <div class="mb-4">
-                                <div class="row g-2" id="cabTypeSelector">
+                            <!-- AC Preference — Rental only -->
+                            <div class="bk-ac-card mb-5" id="rentalAcSection" style="display:none">
+                                <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                                    <div>
+                                        <div class="fw-semibold small mb-1" style="color:#0f172a">
+                                            <i class="bi bi-thermometer-snow me-1 text-info"></i>Climate Preference
+                                        </div>
+                                        <div class="text-muted" style="font-size:0.72rem" id="acHintText">
+                                            <i class="bi bi-info-circle me-1"></i>AC adds 10% to fare
+                                        </div>
+                                    </div>
+                                    <div class="ac-toggle-group">
+                                        <button type="button" class="ac-toggle-btn active" id="btnNonAC" data-ac="false">
+                                            <i class="bi bi-wind"></i> Non-AC
+                                        </button>
+                                        <button type="button" class="ac-toggle-btn ac-on" id="btnAC" data-ac="true">
+                                            <i class="bi bi-thermometer-snow"></i> AC
+                                        </button>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="IsAcRequired" id="isAcRequired" value="false" />
+                            </div>
+
+                            <!-- ─────────────────────────────────────
+                                 SECTION 4 — Choose Your Ride
+                            ───────────────────────────────────── -->
+                            <div class="bk-section-hd">
+                                <div class="bk-step-num">4</div>
+                                <span class="bk-step-lbl">Choose Your Ride</span>
+                                <div class="bk-step-line"></div>
+                            </div>
+
+                            <!-- Passenger suggestion banner -->
+                            <div id="cabSuggestionBanner" class="mb-3" style="display:none"></div>
+
+                            <!-- Capacity status bar (appears once a cab is selected) -->
+                            <div id="capacityStatusBar" class="bk-cap-bar mb-3" style="display:none">
+                                <i class="bi bi-people-fill me-2"></i>
+                                <span id="capacityBarText"></span>
+                            </div>
+
+                            <!-- Hint row -->
+                            <div class="multi-select-hint mb-3">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Select one or more vehicle types · Set Non-AC / AC quantity below each card
+                            </div>
+
+                            <!-- Cab type grid -->
+                            <div class="mb-5">
+                                <div class="row g-3" id="cabTypeSelector">
                                     @foreach (var cab in Model.CabTypes)
                                     {
                                         var hasTag = cabTags.TryGetValue(cab.Name, out var tagInfo);
                                         var seats = cab.Capacity > 0 ? cab.Capacity : (cabSeats.TryGetValue(cab.Name, out var s) ? s : 4);
-                                        <div class="col-6 col-sm-3">
+                                        <div class="col-6 col-md-4">
                                             <input type="checkbox" name="CabTypeIds" value="@cab.Id"
                                                    class="btn-check cab-type-checkbox" id="cab_@cab.Id" />
                                             <label class="cab-type-card-new" for="cab_@cab.Id"
                                                    data-cab-id="@cab.Id"
-                                                   data-base-fare="@cab.BaseFare" data-per-km="@cab.PerKmRate"
+                                                   data-base-fare="@cab.BaseFare"
+                                                   data-per-km="@cab.PerKmRate"
                                                    data-min-fare="@cab.MinimumFare"
                                                    data-capacity="@seats"
                                                    data-ac="false">
@@ -250,6 +304,7 @@
                                                     <i class="bi bi-people-fill"></i>@seats seats
                                                 </span>
                                             </label>
+                                            <!-- Per-cab AC / Non-AC quantity panel -->
                                             <div class="cab-qty-panel" id="qtyPanel_@cab.Id" style="display:none">
                                                 <div class="d-flex gap-1">
                                                     <div class="cab-qty-group flex-fill">
@@ -274,37 +329,19 @@
                                     }
                                 </div>
                                 <div id="cabAcFlagsContainer"></div>
-                                <span id="cabTypeError" class="text-danger small"></span>
+                                <div id="cabTypeError" class="text-danger small mt-2"></div>
                             </div>
 
-                            <!-- Rental Package -->
-                            <div class="mb-4" id="rentalPackageSection" style="display:none">
-                                <label asp-for="RentalPackageId" class="form-label fw-semibold small text-muted">Select Rental Package</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border-end-0">
-                                        <i class="bi bi-box-seam text-primary"></i>
-                                    </span>
-                                    <select asp-for="RentalPackageId" class="form-select border-start-0" id="rentalPackageSelect">
-                                        <option value="">-- Choose package --</option>
-                                        @foreach (var pkg in Model.RentalPackages)
-                                        {
-                                            <option value="@pkg.Id" data-price="@pkg.Price">
-                                                @pkg.Name — ₹@pkg.Price
-                                            </option>
-                                        }
-                                    </select>
-                                </div>
+                            <!-- ─────────────────────────────────────
+                                 SECTION 5 — Passenger Details
+                            ───────────────────────────────────── -->
+                            <div class="bk-section-hd">
+                                <div class="bk-step-num">5</div>
+                                <span class="bk-step-lbl">Passenger Details</span>
+                                <div class="bk-step-line"></div>
                             </div>
 
-                            <!-- Section 4: Passengers & Contact -->
-                            <div class="form-section-divider">
-                                <div class="fsd-num">4</div>
-                                <span class="fsd-label">Passenger Details</span>
-                                <div class="fsd-line"></div>
-                            </div>
-
-                            <!-- Book for someone else -->
-                            <div class="mb-4">
+                            <div class="mb-5">
                                 <div class="form-check form-switch mb-3">
                                     <input class="form-check-input" type="checkbox" id="bookForOtherToggle" role="switch" />
                                     <label class="form-check-label fw-semibold small text-muted" for="bookForOtherToggle">
@@ -312,78 +349,97 @@
                                     </label>
                                 </div>
                                 <div id="passengerDetailsSection" style="display:none">
-                                    <div class="row g-3">
-                                        <div class="col-12">
-                                            <label asp-for="PassengerName" class="form-label fw-semibold small text-muted">Passenger Name <span class="text-muted fw-normal">(optional)</span></label>
-                                            <div class="input-group">
-                                                <span class="input-group-text bg-light border-end-0">
-                                                    <i class="bi bi-person text-primary"></i>
-                                                </span>
-                                                <input asp-for="PassengerName" class="form-control border-start-0" placeholder="Full name of passenger" autocomplete="off" />
+                                    <div class="bk-details-card">
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <label asp-for="PassengerName" class="form-label fw-semibold small text-muted">
+                                                    Passenger Name <span class="fw-normal">(optional)</span>
+                                                </label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text bg-white border-end-0">
+                                                        <i class="bi bi-person text-primary"></i>
+                                                    </span>
+                                                    <input asp-for="PassengerName" class="form-control border-start-0 bg-white"
+                                                           placeholder="Full name of passenger" autocomplete="off" />
+                                                </div>
+                                                <span asp-validation-for="PassengerName" class="text-danger small"></span>
                                             </div>
-                                            <span asp-validation-for="PassengerName" class="text-danger small"></span>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <label asp-for="PassengerMobile" class="form-label fw-semibold small text-muted">Mobile No. <span class="text-muted fw-normal">(optional)</span></label>
-                                            <div class="input-group">
-                                                <span class="input-group-text bg-light border-end-0">
-                                                    <i class="bi bi-telephone text-primary"></i>
-                                                </span>
-                                                <input asp-for="PassengerMobile" class="form-control border-start-0" placeholder="e.g. 9876543210" type="tel" autocomplete="off" maxlength="10" inputmode="numeric"
-                                                       oninput="this.value=this.value.replace(/\D/g,'')" />
+                                            <div class="col-sm-6">
+                                                <label asp-for="PassengerMobile" class="form-label fw-semibold small text-muted">
+                                                    Mobile No. <span class="fw-normal">(optional)</span>
+                                                </label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text bg-white border-end-0">
+                                                        <i class="bi bi-telephone text-primary"></i>
+                                                    </span>
+                                                    <input asp-for="PassengerMobile" class="form-control border-start-0 bg-white"
+                                                           placeholder="9876543210" type="tel" autocomplete="off"
+                                                           maxlength="10" inputmode="numeric"
+                                                           oninput="this.value=this.value.replace(/\D/g,'')" />
+                                                </div>
+                                                <span asp-validation-for="PassengerMobile" class="text-danger small"></span>
                                             </div>
-                                            <span asp-validation-for="PassengerMobile" class="text-danger small"></span>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <label asp-for="PassengerEmail" class="form-label fw-semibold small text-muted">Email ID <span class="text-muted fw-normal">(optional)</span></label>
-                                            <div class="input-group">
-                                                <span class="input-group-text bg-light border-end-0">
-                                                    <i class="bi bi-envelope text-primary"></i>
-                                                </span>
-                                                <input asp-for="PassengerEmail" class="form-control border-start-0" placeholder="passenger@email.com" type="email" autocomplete="off" maxlength="60" />
+                                            <div class="col-sm-6">
+                                                <label asp-for="PassengerEmail" class="form-label fw-semibold small text-muted">
+                                                    Email ID <span class="fw-normal">(optional)</span>
+                                                </label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text bg-white border-end-0">
+                                                        <i class="bi bi-envelope text-primary"></i>
+                                                    </span>
+                                                    <input asp-for="PassengerEmail" class="form-control border-start-0 bg-white"
+                                                           placeholder="passenger@email.com" type="email" autocomplete="off" maxlength="60" />
+                                                </div>
+                                                <span asp-validation-for="PassengerEmail" class="text-danger small"></span>
                                             </div>
-                                            <span asp-validation-for="PassengerEmail" class="text-danger small"></span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Section 5: Payment -->
-                            <div class="form-section-divider">
-                                <div class="fsd-num">5</div>
-                                <span class="fsd-label">Payment &amp; Offers</span>
-                                <div class="fsd-line"></div>
+                            <!-- ─────────────────────────────────────
+                                 SECTION 6 — Payment & Offers
+                            ───────────────────────────────────── -->
+                            <div class="bk-section-hd">
+                                <div class="bk-step-num">6</div>
+                                <span class="bk-step-lbl">Payment &amp; Offers</span>
+                                <div class="bk-step-line"></div>
                             </div>
 
-                            <!-- Coupon -->
-                            <div class="mb-4">
-                                <label asp-for="CouponCode" class="form-label fw-semibold small text-muted">Promo Code</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border-end-0">
+                            <!-- Coupon code -->
+                            <div class="bk-coupon-card mb-4">
+                                <div class="bk-coupon-lbl">
+                                    <i class="bi bi-ticket-perforated-fill me-2"></i>Have a promo code?
+                                </div>
+                                <div class="input-group mt-2">
+                                    <span class="input-group-text bg-white border-end-0">
                                         <i class="bi bi-tag text-primary"></i>
                                     </span>
-                                    <input asp-for="CouponCode" class="form-control border-start-0 text-uppercase" placeholder="Enter promo code" />
-                                    <button type="button" class="btn btn-outline-primary fw-semibold px-3" id="applyCoupon">Apply</button>
+                                    <input asp-for="CouponCode"
+                                           class="form-control border-start-0 border-end-0 bg-white text-uppercase fw-semibold"
+                                           placeholder="ENTER CODE"
+                                           style="letter-spacing:2px;font-size:0.9rem" />
+                                    <button type="button" class="btn btn-primary fw-bold px-4" id="applyCoupon">
+                                        Apply
+                                    </button>
                                 </div>
-                                <div id="couponMsg" class="mt-1 small"></div>
+                                <div id="couponMsg" class="mt-2 small"></div>
                             </div>
 
-                            <!-- Payment Method -->
-                            <div class="mb-4">
-                                <label class="form-label fw-semibold small text-muted">Payment Method</label>
+                            <!-- Payment method -->
+                            <div class="mb-5">
+                                <label class="form-label fw-semibold small text-muted mb-3 d-block">Payment Method</label>
                                 <div class="payment-method-group">
                                     <input asp-for="PaymentMethod" value="Cash" class="btn-check" type="radio" id="payCash" />
                                     <label class="payment-method-btn" for="payCash">
                                         <i class="bi bi-cash-coin"></i>
                                         <span>Cash</span>
                                     </label>
-
                                     <input asp-for="PaymentMethod" value="Card" class="btn-check" type="radio" id="payCard" />
                                     <label class="payment-method-btn" for="payCard">
                                         <i class="bi bi-credit-card-2-front"></i>
                                         <span>Card</span>
                                     </label>
-
                                     <input asp-for="PaymentMethod" value="UPI" class="btn-check" type="radio" id="payUpi" />
                                     <label class="payment-method-btn" for="payUpi">
                                         <i class="bi bi-phone"></i>
@@ -397,8 +453,8 @@
                             <input type="hidden" asp-for="EstimatedFare" id="estimatedFareInput" />
                             <input type="hidden" asp-for="DiscountAmount" id="discountAmountInput" />
 
-                            <!-- Fare Estimate Box -->
-                            <div id="fareBox" class="fare-estimate-card mb-4" style="display:none">
+                            <!-- ─── Fare Estimate Box ─── -->
+                            <div id="fareBox" class="fare-estimate-card mb-5" style="display:none">
                                 <div class="fare-estimate-header">
                                     <div class="d-flex align-items-center gap-2">
                                         <div class="fare-icon-wrap">
@@ -409,27 +465,30 @@
                                     <span id="fareDisplay" class="fare-amount">₹0</span>
                                 </div>
                                 <div class="fare-details">
-                                    <!-- Vehicle breakdown table (JS populated) -->
                                     <div id="vehicleBreakdownList"></div>
                                     <div id="discountRow" class="fare-detail-row" style="display:none">
-                                        <span class="text-success small"><i class="bi bi-tag-fill me-1"></i>Discount Applied</span>
+                                        <span class="text-success small">
+                                            <i class="bi bi-tag-fill me-1"></i>Discount Applied
+                                        </span>
                                         <span class="small fw-semibold text-success">-₹<span id="discountDisplay">0</span></span>
                                     </div>
                                 </div>
                             </div>
 
+                            <!-- Submit -->
                             <button type="submit" class="btn-book-now w-100">
                                 <i class="bi bi-taxi-front"></i>
                                 Confirm Booking
                                 <i class="bi bi-arrow-right"></i>
                             </button>
+
                         </form>
                     </div>
                 </div>
             </div>
 
-            <!-- Map Panel -->
-            <div class="col-lg-4">
+            <!-- ════ Right Column: Map ════ -->
+            <div class="col-xl-4 col-lg-4">
                 <div class="map-panel">
                     <div class="map-panel-header">
                         <div class="d-flex align-items-center gap-2">
@@ -485,13 +544,12 @@
     </script>
     <script src="~/js/booking.js" asp-append-version="true"></script>
     <script>
-        // Passenger stepper + cab suggestion engine
+        // ── Passenger stepper + cab suggestion + capacity bar ──
         (function () {
             var input  = document.getElementById('passengerCountInput');
             var label  = document.getElementById('passengerLabel');
             var banner = document.getElementById('cabSuggestionBanner');
 
-            // Build cab data from DOM once
             function getCabData() {
                 return Array.from(document.querySelectorAll('#cabTypeSelector label.cab-type-card-new')).map(function (el) {
                     return {
@@ -507,43 +565,79 @@
                 label.textContent = v === 1 ? 'passenger' : 'passengers';
             }
 
+            // Live capacity check: total seats selected vs passengers needed
+            function updateCapacityBar() {
+                var passengers = parseInt(input.value) || 1;
+                var totalCapacity = 0;
+                var totalVehicles = 0;
+
+                document.querySelectorAll('.cab-type-checkbox:checked').forEach(function (cb) {
+                    var cabId = cb.value;
+                    var lbl   = document.querySelector('label[data-cab-id="' + cabId + '"]');
+                    var cap   = parseInt(lbl ? lbl.dataset.capacity : 0) || 4;
+                    var nonAcEl = document.getElementById('qty_' + cabId + '_0');
+                    var acEl    = document.getElementById('qty_' + cabId + '_1');
+                    var qty = (parseInt(nonAcEl ? nonAcEl.textContent : 0) || 0)
+                            + (parseInt(acEl    ? acEl.textContent    : 0) || 0);
+                    totalCapacity += qty * cap;
+                    totalVehicles += qty;
+                });
+
+                var bar = document.getElementById('capacityStatusBar');
+                var txt = document.getElementById('capacityBarText');
+                if (totalVehicles === 0) { bar.style.display = 'none'; return; }
+
+                bar.style.display = 'flex';
+                var vLbl = '<strong>' + totalVehicles + '</strong> vehicle' + (totalVehicles !== 1 ? 's' : '');
+                var pLbl = '<strong>' + passengers   + '</strong> passenger'  + (passengers !== 1 ? 's' : '');
+
+                if (totalCapacity >= passengers) {
+                    bar.className = 'bk-cap-bar bk-cap-ok mb-3';
+                    txt.innerHTML = vLbl + ' &middot; <strong>' + totalCapacity + ' seats</strong> for ' + pLbl
+                        + ' &nbsp;<span class="badge bg-success" style="font-size:.67rem;vertical-align:middle">Fits ✓</span>';
+                } else {
+                    var need = passengers - totalCapacity;
+                    bar.className = 'bk-cap-bar bk-cap-warn mb-3';
+                    txt.innerHTML = vLbl + ' &middot; <strong>' + totalCapacity + ' seats</strong> — need '
+                        + '<strong>' + need + ' more</strong> for ' + pLbl
+                        + ' &nbsp;<span class="badge bg-warning text-dark" style="font-size:.67rem;vertical-align:middle">Under capacity</span>';
+                }
+            }
+
             function suggestCabs(count) {
                 var cabs = getCabData();
                 if (!cabs.length || count <= 1) { banner.style.display = 'none'; clearHighlights(); return; }
 
-                // Separate cabs that fit vs. need multiples
                 var fits    = cabs.filter(function (c) { return c.capacity >= count; });
                 var partial = cabs.filter(function (c) { return c.capacity < count; });
 
-                // Highlight matching cab cards
                 cabs.forEach(function (c) {
                     var lbl = document.querySelector('label[data-cab-id="' + c.id + '"]');
                     if (!lbl) return;
                     lbl.classList.remove('cab-suggested', 'cab-needs-multiple');
-                    if (c.capacity >= count)  lbl.classList.add('cab-suggested');
-                    else                       lbl.classList.add('cab-needs-multiple');
+                    if (c.capacity >= count) lbl.classList.add('cab-suggested');
+                    else                      lbl.classList.add('cab-needs-multiple');
                 });
 
-                // Build banner message
                 var html = '';
                 if (fits.length) {
                     var names = fits.map(function (c) { return '<strong>' + c.name + '</strong> (' + c.capacity + ' seats)'; }).join(', ');
-                    html += '<div style="display:flex;align-items:flex-start;gap:10px">' +
-                            '<i class="bi bi-lightbulb-fill text-success mt-1" style="font-size:1rem;flex-shrink:0"></i>' +
-                            '<div><div class="fw-semibold small text-success mb-1">Recommended for ' + count + ' passengers</div>' +
-                            '<div class="small text-success-emphasis">' + names + ' can fit everyone in a single vehicle.</div></div></div>';
+                    html += '<div style="display:flex;align-items:flex-start;gap:10px">'
+                          + '<i class="bi bi-lightbulb-fill text-success mt-1" style="font-size:1rem;flex-shrink:0"></i>'
+                          + '<div><div class="fw-semibold small text-success mb-1">Recommended for ' + count + ' passengers</div>'
+                          + '<div class="small text-success-emphasis">' + names + ' can fit everyone in a single vehicle.</div></div></div>';
                 }
                 if (partial.length) {
-                    // Best cab by capacity
-                    var best = partial.reduce(function (a, b) { return a.capacity >= b.capacity ? a : b; });
+                    var best   = partial.reduce(function (a, b) { return a.capacity >= b.capacity ? a : b; });
                     var needed = Math.ceil(count / best.capacity);
-                    html += (html ? '<hr style="border-color:#bbf7d0;margin:8px 0">' : '') +
-                            '<div style="display:flex;align-items:flex-start;gap:10px">' +
-                            '<i class="bi bi-info-circle-fill text-warning mt-1" style="font-size:1rem;flex-shrink:0"></i>' +
-                            '<div class="small text-warning-emphasis"><strong>' + best.name + '</strong>: need <strong>' + needed + ' vehicles</strong> (' + best.capacity + ' seats each) for ' + count + ' passengers.</div></div>';
+                    html += (html ? '<hr style="border-color:#bbf7d0;margin:8px 0">' : '')
+                          + '<div style="display:flex;align-items:flex-start;gap:10px">'
+                          + '<i class="bi bi-info-circle-fill text-warning mt-1" style="font-size:1rem;flex-shrink:0"></i>'
+                          + '<div class="small text-warning-emphasis"><strong>' + best.name + '</strong>: need <strong>'
+                          + needed + ' vehicles</strong> (' + best.capacity + ' seats each) for ' + count + ' passengers.</div></div>';
                 }
 
-                banner.style.cssText = 'display:block;background:linear-gradient(90deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;border-radius:10px;padding:10px 14px;margin-bottom:12px';
+                banner.style.cssText = 'display:block;background:linear-gradient(90deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;border-radius:12px;padding:12px 16px;margin-bottom:14px';
                 banner.innerHTML = html;
             }
 
@@ -555,10 +649,11 @@
 
             function onPassengerChange() {
                 var v = parseInt(input.value);
-                if (isNaN(v) || v < 1) { input.value = 1; v = 1; }
-                if (v > 100) { input.value = 100; v = 100; }
+                if (isNaN(v) || v < 1)  { input.value = 1;   v = 1;   }
+                if (v > 100)            { input.value = 100; v = 100; }
                 updateLabel();
                 suggestCabs(v);
+                updateCapacityBar();
             }
 
             document.getElementById('passDec').addEventListener('click', function () {
@@ -570,15 +665,27 @@
                 if (v < 100) { input.value = v + 1; onPassengerChange(); }
             });
             input.addEventListener('input', onPassengerChange);
+
+            // Re-run capacity bar whenever qty buttons or cab checkboxes change
+            document.addEventListener('click', function (e) {
+                if (e.target.classList.contains('qty-btn') || e.target.closest && e.target.closest('.qty-btn')) {
+                    setTimeout(updateCapacityBar, 15);
+                }
+            });
+            document.querySelectorAll('.cab-type-checkbox').forEach(function (cb) {
+                cb.addEventListener('change', function () { setTimeout(updateCapacityBar, 15); });
+            });
+
             updateLabel();
         })();
 
-        // Update AC hint text based on booking type
+        // ── AC hint text update on booking type change ──
         (function () {
             function updateAcHint() {
                 var isRental = document.getElementById('rental').checked;
                 var hint = document.getElementById('acHintText');
-                if (hint) hint.innerHTML = isRental
+                if (!hint) return;
+                hint.innerHTML = isRental
                     ? '<i class="bi bi-info-circle me-1"></i>AC adds 10% for rental packages'
                     : '<i class="bi bi-info-circle me-1"></i>AC preference sent to assigned driver';
             }
@@ -587,6 +694,7 @@
             updateAcHint();
         })();
 
+        // ── Book for someone else toggle ──
         document.getElementById('bookForOtherToggle').addEventListener('change', function () {
             var section = document.getElementById('passengerDetailsSection');
             section.style.display = this.checked ? 'block' : 'none';
@@ -595,31 +703,40 @@
             }
         });
 
-        // Auto-select cab and AC preference when arriving from the home page fleet cards
+        // ── Hide swap row + drop section for Rental ──
         (function () {
-            var params = new URLSearchParams(window.location.search);
+            function syncSwapRow() {
+                var isRental = document.getElementById('rental').checked;
+                var swapRow = document.getElementById('swapRowWrap');
+                if (swapRow) swapRow.style.display = isRental ? 'none' : '';
+            }
+            document.getElementById('oneWay').addEventListener('change', syncSwapRow);
+            document.getElementById('rental').addEventListener('change', syncSwapRow);
+            syncSwapRow();
+        })();
+
+        // ── Auto-select cab from URL params (home page fleet cards) ──
+        (function () {
+            var params    = new URLSearchParams(window.location.search);
             var cabTypeId = params.get('cabTypeId');
-            var isAC = params.get('isAC') === 'true';
+            var isAC      = params.get('isAC') === 'true';
             if (!cabTypeId) return;
 
             var checkbox = document.getElementById('cab_' + cabTypeId);
             if (!checkbox) return;
 
-            // Check the cab checkbox (triggers the booking.js change handler)
             checkbox.checked = true;
             checkbox.dispatchEvent(new Event('change', { bubbles: true }));
 
             if (isAC) {
-                // Increment AC first so total qty never hits 0 (which would trigger auto-deselect)
                 var incAc    = document.querySelector('.qty-btn[data-cab-id="' + cabTypeId + '"][data-ac="true"][data-action="inc"]');
                 var decNonAc = document.querySelector('.qty-btn[data-cab-id="' + cabTypeId + '"][data-ac="false"][data-action="dec"]');
                 if (incAc)    incAc.click();
                 if (decNonAc) decNonAc.click();
             }
 
-            // Scroll the cab selector into view
-            var label = document.querySelector('label[for="cab_' + cabTypeId + '"]');
-            if (label) label.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            var lbl = document.querySelector('label[for="cab_' + cabTypeId + '"]');
+            if (lbl) lbl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         })();
     </script>
 }

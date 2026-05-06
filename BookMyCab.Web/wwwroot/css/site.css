@@ -1558,3 +1558,174 @@ main[role="main"] { flex: 1; }
     .cab-card-icon { font-size: 1.15rem; }
     .booking-page-bg { padding: 1rem 0 2rem; }
 }
+
+/* =====================================================
+   Booking Page v3 — Section Headers, Passenger
+   Stepper, Capacity Bar, AC Card, Coupon Card
+   ===================================================== */
+
+/* ─── Section headers (replaces form-section-divider in v3 pages) ─── */
+.bk-section-hd {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 2.5rem 0 1.5rem;
+}
+.bk-section-hd--first { margin-top: 0; }
+.bk-step-num {
+    width: 26px; height: 26px;
+    background: var(--bmc-primary);
+    color: var(--bmc-accent);
+    border-radius: 8px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    letter-spacing: 0;
+    box-shadow: 0 2px 8px rgba(26,31,60,0.2);
+}
+.bk-step-lbl {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: #9ca3af;
+    white-space: nowrap;
+}
+.bk-step-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, #e5e7eb 60%, transparent);
+}
+
+/* ─── Location section: more breathing room in full-width layout ─── */
+.location-section {
+    padding: 1.5rem 1.4rem 1.3rem !important;
+}
+
+/* ─── Passenger stepper ─── */
+.bk-pax-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+.bk-pax-btn {
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    border: 2px solid #e5e7eb;
+    background: #f9fafb;
+    color: var(--bmc-primary);
+    font-size: 0.9rem;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+.bk-pax-btn:hover {
+    background: var(--bmc-primary);
+    border-color: var(--bmc-primary);
+    color: var(--bmc-accent);
+    transform: scale(1.08);
+}
+.bk-pax-btn:active { transform: scale(0.95); }
+.bk-pax-input {
+    width: 72px !important;
+    text-align: center !important;
+    font-size: 1.2rem !important;
+    font-weight: 800 !important;
+    border-radius: 12px !important;
+    border: 2px solid #e5e7eb !important;
+    padding: 0.45rem 0.2rem !important;
+    -moz-appearance: textfield;
+}
+.bk-pax-input::-webkit-inner-spin-button,
+.bk-pax-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.bk-pax-input:focus {
+    border-color: var(--bmc-primary) !important;
+    box-shadow: 0 0 0 3px rgba(26,31,60,0.1) !important;
+    outline: none !important;
+}
+.bk-pax-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #9ca3af;
+    white-space: nowrap;
+}
+
+/* ─── AC Preference card (Rental only) ─── */
+.bk-ac-card {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border: 1.5px solid #bae6fd;
+    border-radius: 16px;
+    padding: 1.1rem 1.4rem;
+}
+
+/* ─── Capacity status bar ─── */
+.bk-cap-bar {
+    display: flex;
+    align-items: center;
+    border-radius: 12px;
+    padding: 0.7rem 1rem;
+    font-size: 0.83rem;
+    font-weight: 500;
+    transition: background 0.3s ease, border-color 0.3s ease;
+}
+.bk-cap-ok {
+    background: #f0fdf4;
+    border: 1.5px solid #86efac;
+    color: #15803d;
+}
+.bk-cap-warn {
+    background: #fffbeb;
+    border: 1.5px solid #fcd34d;
+    color: #92400e;
+}
+
+/* ─── Cab cards: taller in 3-col layout ─── */
+.cab-type-card-new { min-height: 130px !important; }
+
+/* ─── Passenger Details card ─── */
+.bk-details-card {
+    background: #f8f9fc;
+    border: 1.5px solid #e5e8f2;
+    border-radius: 14px;
+    padding: 1.25rem;
+}
+
+/* ─── Coupon card ─── */
+.bk-coupon-card {
+    background: linear-gradient(135deg, #fefce8 0%, #fef9c3 100%);
+    border: 1.5px solid #fde68a;
+    border-radius: 16px;
+    padding: 1.1rem 1.4rem;
+}
+.bk-coupon-lbl {
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #78350f;
+}
+.bk-coupon-card .input-group .form-control { background: #fff; }
+.bk-coupon-card .input-group .input-group-text { background: #fff; }
+
+/* ─── Payment method: slightly bigger on desktop ─── */
+.payment-method-btn { padding: 1rem 0.5rem !important; }
+.payment-method-btn i { font-size: 1.6rem !important; }
+
+/* ─── Multi-select hint ─── */
+.multi-select-hint {
+    font-size: 0.73rem;
+    color: #9ca3af;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* ─── Responsive tweaks for v3 ─── */
+@media (max-width: 575.98px) {
+    .bk-section-hd { margin: 2rem 0 1.25rem; }
+    .bk-pax-btn { width: 36px; height: 36px; }
+    .bk-pax-input { width: 62px !important; font-size: 1rem !important; }
+    .cab-type-card-new { min-height: 108px !important; }
+    .bk-ac-card, .bk-coupon-card { padding: 0.9rem 1rem; }
+    .bk-details-card { padding: 1rem; }
+}
