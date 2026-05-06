@@ -20,7 +20,8 @@ secrets.json
 
 # Uploaded files and logs (runtime-generated)
 BookMyCab.Web/wwwroot/uploads/
-BookMyCab.Web/wwwroot/logs/
+BookMyCab.Web/logs/
+**/logs/*.log
 
 # OS
 .DS_Store
