@@ -3,6 +3,17 @@
 (function () {
     'use strict';
 
+    // ─── Map Config (injected from appsettings via Create.cshtml) ───
+    const mapCfg = window.bookingMapConfig || {
+        countryCode: 'in', countryName: 'India',
+        latMin: 6.5, latMax: 37.1, lngMin: 68.1, lngMax: 97.4
+    };
+
+    function isWithinCountry(lat, lng) {
+        return lat >= mapCfg.latMin && lat <= mapCfg.latMax &&
+               lng >= mapCfg.lngMin && lng <= mapCfg.lngMax;
+    }
+
     // ─── Map Init ───
     const map = L.map('map').setView([28.6139, 77.2090], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -35,6 +46,10 @@
 
     map.on('click', function (e) {
         const lat = e.latlng.lat, lng = e.latlng.lng;
+        if (!isWithinCountry(lat, lng)) {
+            toastr.warning('Please select a location within ' + mapCfg.countryName + '.');
+            return;
+        }
         reverseGeocode(lat, lng, function (addr) {
             if (clickMode === 'pickup') {
                 setPickup(lat, lng, addr);
@@ -71,12 +86,19 @@
     function reverseGeocode(lat, lng, cb) {
         fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
             .then(r => r.json())
-            .then(d => cb(d.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`))
+            .then(d => {
+                const countryCode = (d.address && d.address.country_code) || '';
+                if (countryCode && countryCode.toLowerCase() !== mapCfg.countryCode.toLowerCase()) {
+                    toastr.warning('Only locations within ' + mapCfg.countryName + ' are allowed.');
+                    return;
+                }
+                cb(d.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+            })
             .catch(() => cb(`${lat.toFixed(4)}, ${lng.toFixed(4)}`));
     }
 
     function geocode(query, cb) {
-        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`)
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&countrycodes=${mapCfg.countryCode}`)
             .then(r => r.json())
             .then(cb)
             .catch(() => cb([]));
@@ -129,27 +151,54 @@
     setupAutocomplete('pickupInput', 'pickupSuggestions', setPickup);
     setupAutocomplete('dropInput',   'dropSuggestions',   setDrop);
 
+    // Auto-geocode pre-filled addresses passed from the home page quick search
+    function geocodePreFilled(inputId, latId, setter) {
+        const addr = $('#' + inputId).val().trim();
+        if (addr && !$('#' + latId).val()) {
+            geocode(addr, function (results) {
+                if (results.length > 0) {
+                    const r = results[0];
+                    setter(parseFloat(r.lat), parseFloat(r.lon), r.display_name);
+                }
+            });
+        }
+    }
+    geocodePreFilled('pickupInput', 'pickupLat', setPickup);
+    geocodePreFilled('dropInput',   'dropLat',   setDrop);
+
     $(document).on('click', function (e) {
         if (!$(e.target).closest('#pickupInput, #pickupSuggestions').length) $('#pickupSuggestions').empty();
         if (!$(e.target).closest('#dropInput, #dropSuggestions').length) $('#dropSuggestions').empty();
     });
 
-    // ─── Fare Estimation (multi-select + per-cab AC) ───
+    // ─── Cab Quantity State ───
+    const cabQty = {}; // { cabId: { nonAc: N, ac: N } }
+
+    function getSelections() {
+        const sels = [];
+        Object.keys(cabQty).forEach(function (id) {
+            const q = cabQty[id];
+            if (q.nonAc > 0) sels.push({ cabId: id, isAc: false, qty: q.nonAc });
+            if (q.ac > 0)    sels.push({ cabId: id, isAc: true,  qty: q.ac });
+        });
+        return sels;
+    }
+
+    function totalSelectedQty() {
+        return getSelections().reduce(function (s, x) { return s + x.qty; }, 0);
+    }
+
+    // ─── Fare Estimation (multi-select + per-cab qty AC) ───
     function isAcSelected() {
         return $('#isAcRequired').val() === 'true';
     }
 
-    function isCabAc(cabId) {
-        return $('label[for="cab_' + cabId + '"]').data('ac') === true || $('label[for="cab_' + cabId + '"]').data('ac') === 'true';
-    }
-
     function updateFareEstimate(distKm) {
-        const checkedIds = $('input[name="CabTypeIds"]:checked').map(function () { return $(this).val(); }).get();
+        const selections = getSelections();
         const rentalPkgId = $('#rentalPackageSelect').val() || null;
-
         const isRental = $('input[name="BookingType"]:checked').val() === 'Rental';
 
-        if (!checkedIds.length && !rentalPkgId) {
+        if (!selections.length && !rentalPkgId) {
             $('#fareBox').hide();
             return;
         }
@@ -195,29 +244,35 @@
             $table.append($tbody);
             $('#vehicleBreakdownList').empty().append($table);
             $('#fareBox').show();
+            tryAutoApplyCoupon();
             return;
         }
 
-        if (!checkedIds.length) return;
+        if (!selections.length) return;
 
-        // Fetch fare for every checked cab type in parallel
-        const promises = checkedIds.map(function (id) {
+        // Fetch fare once per unique cab type
+        const uniqueIds = [];
+        selections.forEach(function (s) {
+            if (uniqueIds.indexOf(s.cabId) === -1) uniqueIds.push(s.cabId);
+        });
+        const promises = uniqueIds.map(function (id) {
             return $.get('/Booking/EstimateFare', { cabTypeId: id, distanceKm: distKm || 0 });
         });
 
         $.when.apply($, promises).then(function () {
-            // $.when with multiple calls: single call → direct result; multiple → array of result arrays
-            const results = checkedIds.length === 1 ? [arguments[0]] : Array.from(arguments).map(a => a[0]);
-            const dist = distKm || 0;
-            const multi = checkedIds.length > 1;
+            const rawResults = uniqueIds.length === 1 ? [arguments[0]] : Array.from(arguments).map(function (a) { return a[0]; });
+            const fareById = {};
+            uniqueIds.forEach(function (id, i) { fareById[id] = parseFloat(rawResults[i].fare); });
 
-            // Build tabular breakdown
+            const dist = distKm || 0;
+            const multi = selections.length > 1;
+
             const $table = $('<table class="fare-breakdown-table">');
             const $thead = $('<thead>').append(
                 $('<tr>').append(
                     $('<th>').text('#'),
                     $('<th>').text('Vehicle'),
-                    $('<th>').text('Base Price + (Rate × KM)'),
+                    $('<th>').text('Base + (Rate × KM)'),
                     $('<th>').text('Amount')
                 )
             );
@@ -225,23 +280,26 @@
             const $tbody = $('<tbody>');
 
             let subtotal = 0;
-            checkedIds.forEach(function (id, i) {
-                let fare = parseFloat(results[i].fare);
-                const cabIsAc = isCabAc(id);
-                if (cabIsAc) fare = Math.round((fare + dist) * 100) / 100;
-                subtotal += fare;
-                const name = $('label[for="cab_' + id + '"] .cab-card-name').text().trim() || 'Vehicle';
-                const perKm = parseFloat($('label[for="cab_' + id + '"]').data('per-km')) || 0;
-                const baseFare = parseFloat($('label[for="cab_' + id + '"]').data('base-fare')) || 0;
-                const effectiveRate = cabIsAc ? (perKm + 1) : perKm;
-                const acTag = cabIsAc ? ' [AC]' : ' [Non-AC]';
-                const calc = '₹' + baseFare + ' + (₹' + effectiveRate + '/km' + acTag + ' × ' + dist.toFixed(1) + ' km)';
+            selections.forEach(function (s, i) {
+                let unitFare = fareById[s.cabId];
+                if (s.isAc) unitFare = Math.round(unitFare * 1.10 * 100) / 100;
+                const rowFare = Math.round(unitFare * s.qty * 100) / 100;
+                subtotal += rowFare;
+
+                const name = $('label[for="cab_' + s.cabId + '"] .cab-card-name').text().trim() || 'Vehicle';
+                const perKm = parseFloat($('label[for="cab_' + s.cabId + '"]').data('per-km')) || 0;
+                const baseFare = parseFloat($('label[for="cab_' + s.cabId + '"]').data('base-fare')) || 0;
+                const effectiveRate = s.isAc ? Math.round(perKm * 1.10 * 100) / 100 : perKm;
+                const acTag = s.isAc ? ' [AC]' : ' [Non-AC]';
+                const qtyLabel = s.qty > 1 ? ' ×' + s.qty : '';
+                const calc = '₹' + baseFare + ' + (₹' + effectiveRate + '/km' + acTag + ' × ' + dist.toFixed(1) + ' km)' + (s.qty > 1 ? ' ×' + s.qty : '');
+
                 $tbody.append(
                     $('<tr>').append(
                         $('<td>').text((i + 1) + '.'),
-                        $('<td>').html('<i class="bi bi-car-front me-1"></i>' + name),
+                        $('<td>').html('<i class="bi bi-car-front me-1"></i>' + name + qtyLabel),
                         $('<td>').text(calc),
-                        $('<td>').text('₹' + Math.round(fare).toLocaleString('en-IN'))
+                        $('<td>').text('₹' + Math.round(rowFare).toLocaleString('en-IN'))
                     )
                 );
             });
@@ -250,7 +308,6 @@
             const tax = Math.round(subtotal * 0.05 * 100) / 100;
             const grandTotal = Math.round((subtotal + tax) * 100) / 100;
 
-            // Subtotal row (only when multiple vehicles)
             if (multi) {
                 $tbody.append(
                     $('<tr class="fare-separator-row">').append(
@@ -261,7 +318,6 @@
                 );
             }
 
-            // Distance row
             $tbody.append(
                 $('<tr class="' + (multi ? '' : 'fare-separator-row') + '">').append(
                     $('<td>'),
@@ -269,8 +325,6 @@
                     $('<td>').text(dist.toFixed(1) + ' km')
                 )
             );
-
-            // GST row
             $tbody.append(
                 $('<tr>').append(
                     $('<td>'),
@@ -278,8 +332,6 @@
                     $('<td>').text('₹' + tax.toFixed(2))
                 )
             );
-
-            // Grand total row
             $tbody.append(
                 $('<tr class="grand-total-row">').append(
                     $('<td>'),
@@ -290,39 +342,61 @@
 
             $table.append($tbody);
             $('#vehicleBreakdownList').empty().append($table);
-
             $('#estimatedFareInput').val(grandTotal.toFixed(2));
             $('#fareDisplay').text('₹' + Math.round(grandTotal).toLocaleString('en-IN'));
             $('#fareBox').show();
+            tryAutoApplyCoupon();
         });
     }
 
-    // Re-estimate when any cab checkbox changes + show/hide per-cab AC pill
+    // Re-estimate when any cab checkbox changes + show/hide qty panel
     $(document).on('change', '.cab-type-checkbox', function () {
         const cabId = $(this).val();
         const checked = $(this).is(':checked');
-        $('#acPill_' + cabId).toggle(checked);
-        if (!checked) {
-            // Reset to Non-AC when deselected
-            $('label[for="cab_' + cabId + '"]').data('ac', false);
-            $('#acPill_' + cabId + ' .cab-ac-pill-btn[data-ac="false"]').addClass('active');
-            $('#acPill_' + cabId + ' .cab-ac-pill-btn[data-ac="true"]').removeClass('active');
+        if (checked) {
+            cabQty[cabId] = { nonAc: 1, ac: 0 };
+            $('#qty_' + cabId + '_0').text(1).addClass('has-qty');
+            $('#qty_' + cabId + '_1').text(0).removeClass('has-qty');
+        } else {
+            delete cabQty[cabId];
+            $('#qty_' + cabId + '_0').text(0).removeClass('has-qty');
+            $('#qty_' + cabId + '_1').text(0).removeClass('has-qty');
         }
+        $('#qtyPanel_' + cabId).toggle(checked);
         const dist = parseFloat($('#estimatedDistance').val()) || 0;
         updateFareEstimate(dist);
     });
 
-    // ─── Per-Cab AC Pill Toggle ───
-    $(document).on('click', '.cab-ac-pill-btn', function (e) {
+    // ─── Per-Cab Quantity Buttons ───
+    $(document).on('click', '.qty-btn', function (e) {
         e.preventDefault();
-        const cabId = $(this).data('cab-id');
+        const cabId = String($(this).data('cab-id'));
         const isAc = $(this).data('ac') === true || $(this).data('ac') === 'true';
-        $('#acPill_' + cabId + ' .cab-ac-pill-btn').removeClass('active');
-        $(this).addClass('active');
-        $('label[for="cab_' + cabId + '"]').data('ac', isAc);
-        // Update card rate display
-        const perKm = parseFloat($('label[for="cab_' + cabId + '"]').data('per-km')) || 0;
-        $('label[for="cab_' + cabId + '"] .cab-card-rate').html('₹' + (isAc ? perKm + 1 : perKm) + '<small>/km</small>');
+        const action = $(this).data('action');
+        if (!cabQty[cabId]) return;
+
+        const key = isAc ? 'ac' : 'nonAc';
+        const spanId = '#qty_' + cabId + '_' + (isAc ? '1' : '0');
+
+        if (action === 'inc') {
+            cabQty[cabId][key]++;
+        } else {
+            cabQty[cabId][key] = Math.max(0, cabQty[cabId][key] - 1);
+        }
+
+        // Deselect card if both quantities reach 0
+        if (cabQty[cabId].nonAc === 0 && cabQty[cabId].ac === 0) {
+            $('#cab_' + cabId).prop('checked', false);
+            delete cabQty[cabId];
+            $('#qtyPanel_' + cabId).hide();
+            $('#qty_' + cabId + '_0').text(0).removeClass('has-qty');
+            $('#qty_' + cabId + '_1').text(0).removeClass('has-qty');
+        } else {
+            const val = cabQty[cabId] ? cabQty[cabId][key] : 0;
+            $(spanId).text(val);
+            if (val > 0) $(spanId).addClass('has-qty'); else $(spanId).removeClass('has-qty');
+        }
+
         const dist = parseFloat($('#estimatedDistance').val()) || 0;
         updateFareEstimate(dist);
     });
@@ -358,11 +432,9 @@
 
     // ─── Coupon ───
     let appliedDiscount = 0;
-    $('#applyCoupon').on('click', function () {
-        const code = $('input[name="CouponCode"]').val().trim();
-        const amount = parseFloat($('#estimatedFareInput').val()) || 0;
-        if (!code || !amount) { toastr.warning('Enter a promo code and estimate a fare first.'); return; }
+    let autoCouponApplied = false;
 
+    function doApplyCoupon(code, amount, silent) {
         $.ajax({
             url: '/Booking/ApplyCoupon',
             method: 'POST',
@@ -377,11 +449,35 @@
                     $('#discountRow').show();
                     toastr.success(res.message);
                 } else {
-                    toastr.error(res.message);
+                    appliedDiscount = 0;
+                    $('#discountAmountInput').val(0);
+                    $('#discountRow').hide();
+                    if (!silent) toastr.error(res.message);
+                    else {
+                        // Show inline message under coupon input for auto-apply failures
+                        $('#couponMsg').html('<span class="text-danger"><i class="bi bi-x-circle me-1"></i>' + res.message + '</span>');
+                    }
                 }
             }
         });
+    }
+
+    $('#applyCoupon').on('click', function () {
+        const code = $('input[name="CouponCode"]').val().trim();
+        const amount = parseFloat($('#estimatedFareInput').val()) || 0;
+        if (!code || !amount) { toastr.warning('Enter a promo code and estimate a fare first.'); return; }
+        $('#couponMsg').html('');
+        doApplyCoupon(code, amount, false);
     });
+
+    // Auto-apply coupon from URL when fare first becomes available
+    function tryAutoApplyCoupon() {
+        if (autoCouponApplied || !window.autoCouponCode) return;
+        const amount = parseFloat($('#estimatedFareInput').val()) || 0;
+        if (!amount) return;
+        autoCouponApplied = true;
+        doApplyCoupon(window.autoCouponCode, amount, true);
+    }
 
     // ─── Swap Locations ───
     document.getElementById('swapLocations')?.addEventListener('click', function () {
@@ -430,8 +526,7 @@
             toastr.error('Please select a pickup location on the map or use the search box.');
             return false;
         }
-        const checkedCount = $('input[name="CabTypeIds"]:checked').length;
-        if (!checkedCount) {
+        if (!totalSelectedQty()) {
             e.preventDefault();
             $('#cabTypeError').text('Please select at least one cab type.');
             toastr.error('Please select at least one cab type.');
@@ -447,14 +542,15 @@
         if (!$('#bookForOtherToggle').is(':checked')) {
             $('#passengerDetailsSection').find('input').val('');
         }
-        // Populate CabAcFlags in same order as checked CabTypeIds
+        // Uncheck all cab cards so their values don't double-submit
+        $('.cab-type-checkbox').prop('checked', false);
+        // Generate CabTypeIds + CabAcFlags from qty state, expanding by quantity
         $('#cabAcFlagsContainer').empty();
-        $('input[name="CabTypeIds"]:checked').each(function () {
-            const cabId = $(this).val();
-            const acVal = isCabAc(cabId) ? 'true' : 'false';
-            $('#cabAcFlagsContainer').append(
-                $('<input type="hidden" name="CabAcFlags">').val(acVal)
-            );
+        getSelections().forEach(function (s) {
+            for (let i = 0; i < s.qty; i++) {
+                $('<input type="hidden" name="CabTypeIds">').val(s.cabId).appendTo('#cabAcFlagsContainer');
+                $('<input type="hidden" name="CabAcFlags">').val(s.isAc ? 'true' : 'false').appendTo('#cabAcFlagsContainer');
+            }
         });
     });
 

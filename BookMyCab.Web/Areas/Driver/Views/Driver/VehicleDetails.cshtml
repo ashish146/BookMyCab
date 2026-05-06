@@ -1,0 +1,201 @@
+@using BookMyCab.Domain.Enums
+@model BookMyCab.Domain.Entities.Driver
+@{
+    ViewData["Title"] = "Vehicle Details";
+    var v = Model.Vehicle;
+
+    DateTime? earliest = null;
+    var expiries = new[] { v?.InsuranceExpiry, v?.PollutionExpiry, v?.FitnessExpiry, v?.RCExpiry, v?.PermitExpiry }
+        .Where(e => e.HasValue).Select(e => e!.Value).ToList();
+    if (expiries.Any()) earliest = expiries.Min();
+    var daysToExpiry = earliest.HasValue ? (earliest.Value - DateTime.UtcNow).Days : (int?)null;
+}
+
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-3">
+        <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#1a1f3c,#2d3561);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="bi bi-car-front-fill text-white fs-5"></i>
+        </div>
+        <div>
+            <h5 class="fw-bold mb-0">Vehicle Details</h5>
+            <div class="text-muted small">Your registered cab information</div>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="EditVehicle" class="btn btn-primary btn-sm fw-semibold">
+            <i class="bi bi-pencil-fill me-1"></i>Edit Vehicle
+        </a>
+    </div>
+</div>
+
+@if (daysToExpiry.HasValue && daysToExpiry.Value <= 30)
+{
+    <div class="alert border-0 mb-4" style="background:#fffbeb;border-left:4px solid #f59e0b !important;border-radius:12px;">
+        <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+        <strong>Certificate Expiry Warning:</strong>
+        @if (daysToExpiry.Value <= 0)
+        {
+            <span class="text-danger">One or more certificates have <strong>expired</strong>. Update them immediately.</span>
+        }
+        else
+        {
+            <span>One or more certificates expire in <strong>@daysToExpiry days</strong>. Please renew them.</span>
+        }
+        <a asp-action="EditVehicle" class="ms-2 fw-semibold" style="color:#92400e;">Update Now →</a>
+    </div>
+}
+
+<div class="row g-3">
+    <!-- Vehicle Info Card -->
+    <div class="col-lg-6">
+        <div class="cp-card h-100">
+            <h6 class="fw-bold mb-3" style="font-size:.85rem;"><i class="bi bi-car-front me-2 text-primary"></i>Vehicle Info</h6>
+            @if (v == null)
+            {
+                <p class="text-muted small">No vehicle registered. <a asp-action="EditVehicle">Add vehicle</a></p>
+            }
+            else
+            {
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Make</div>
+                        <div class="fw-semibold">@v.Make</div>
+                    </div>
+                    <div class="col-6">
+                        <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Model</div>
+                        <div class="fw-semibold">@v.Model</div>
+                    </div>
+                    <div class="col-6">
+                        <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Color</div>
+                        <div class="fw-semibold">@v.Color</div>
+                    </div>
+                    <div class="col-6">
+                        <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Year</div>
+                        <div class="fw-semibold">@v.Year</div>
+                    </div>
+                    <div class="col-12">
+                        <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Registration Number</div>
+                        <div class="fw-bold fs-5 text-uppercase">@v.RegistrationNumber</div>
+                    </div>
+                    <div class="col-12">
+                        <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Cab Type</div>
+                        <div class="fw-semibold">@v.CabType?.Name</div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Driver Info Card -->
+    <div class="col-lg-6">
+        <div class="cp-card h-100">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                @{ var photo = Model.ProfilePhotoPath ?? Model.User?.ProfilePhotoPath; }
+                @if (!string.IsNullOrEmpty(photo))
+                {
+                    <img src="@photo" alt="Profile" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2.5px solid #ffc107;" />
+                }
+                else
+                {
+                    <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#1a1f3c,#2d3561);display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700;color:#ffc107;flex-shrink:0;">
+                        @(Model.User?.FullName?[0].ToString().ToUpper())
+                    </div>
+                }
+                <div>
+                    <div class="fw-bold">@Model.User?.FullName</div>
+                    <div class="text-muted small">@Model.User?.Email</div>
+                    <div class="text-muted small">@Model.User?.Phone</div>
+                </div>
+            </div>
+            <div class="row g-2">
+                <div class="col-6">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">License No.</div>
+                    <div class="fw-semibold small text-uppercase">@Model.LicenseNumber</div>
+                </div>
+                <div class="col-6">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">License Expiry</div>
+                    <div class="fw-semibold small @(Model.LicenseExpiry.HasValue && Model.LicenseExpiry.Value < DateTime.UtcNow ? "text-danger" : "")">
+                        @(Model.LicenseExpiry?.ToString("dd MMM yyyy") ?? "—")
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Rating</div>
+                    <div class="fw-semibold small"><i class="bi bi-star-fill text-warning me-1"></i>@Model.Rating.ToString("F1") (@Model.TotalRatings reviews)</div>
+                </div>
+                <div class="col-6">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Total Earnings</div>
+                    <div class="fw-bold text-success small">₹@Model.TotalEarnings.ToString("F0")</div>
+                </div>
+            </div>
+
+            <!-- Profile photo upload -->
+            <form asp-action="UpdateProfilePhoto" method="post" enctype="multipart/form-data" class="mt-3 pt-3 border-top">
+                <div style="font-size:.72rem;font-weight:700;color:#64748b;margin-bottom:6px;">Update Profile Photo</div>
+                <div class="input-group input-group-sm">
+                    <input type="file" name="photo" class="form-control form-control-sm" accept=".jpg,.jpeg,.png" />
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-upload me-1"></i>Upload
+                    </button>
+                </div>
+                <div style="font-size:.65rem;color:#94a3b8;margin-top:3px;">JPG/PNG, max 2 MB</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Certificate Expiry Table -->
+    @if (v != null)
+    {
+        <div class="col-12">
+            <div class="cp-card">
+                <h6 class="fw-bold mb-3" style="font-size:.85rem;"><i class="bi bi-calendar-check me-2 text-primary"></i>Certificate Expiry Dates</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="font-size:.78rem;">Certificate</th>
+                                <th style="font-size:.78rem;">Expiry Date</th>
+                                <th style="font-size:.78rem;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var certs = new (string Name, DateTime? Expiry)[]
+                                {
+                                    ("Driving License",  Model.LicenseExpiry),
+                                    ("Vehicle Insurance",v.InsuranceExpiry),
+                                    ("PUC / Pollution",  v.PollutionExpiry),
+                                    ("Fitness Certificate",v.FitnessExpiry),
+                                    ("RC",               v.RCExpiry),
+                                    ("Permit",           v.PermitExpiry),
+                                };
+                                foreach (var (name, expiry) in certs)
+                                {
+                                    var days = expiry.HasValue ? (expiry.Value - DateTime.UtcNow).Days : (int?)null;
+                                    var (badgeBg, badgeText, label) = days switch
+                                    {
+                                        null           => ("#f1f5f9", "#64748b", "Not Set"),
+                                        <= 0           => ("#fee2e2", "#991b1b", "Expired"),
+                                        <= 30          => ("#fffbeb", "#92400e", $"Expires in {days}d"),
+                                        _              => ("#dcfce7", "#166534", "Valid")
+                                    };
+                                    <tr>
+                                        <td class="fw-semibold" style="font-size:.82rem;">@name</td>
+                                        <td style="font-size:.82rem;">@(expiry?.ToString("dd MMM yyyy") ?? "—")</td>
+                                        <td>
+                                            <span class="badge" style="background:@badgeBg;color:@badgeText;border-radius:100px;font-size:.68rem;padding:3px 10px;">@label</span>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3">
+                    <a asp-action="EditVehicle" class="btn btn-sm btn-outline-primary fw-semibold">
+                        <i class="bi bi-pencil me-1"></i>Update Expiry Dates
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

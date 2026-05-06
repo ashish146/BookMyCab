@@ -42,7 +42,7 @@ public class BookingCreateViewModel
     [Display(Name = "Booking Type")]
     public BookingType BookingType { get; set; } = BookingType.OneWay;
 
-    [Range(1, 6), Display(Name = "Passengers")]
+    [Range(1, 100), Display(Name = "Passengers")]
     public int PassengerCount { get; set; } = 1;
 
     [Display(Name = "Special Instructions")]

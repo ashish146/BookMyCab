@@ -5,80 +5,169 @@
     ViewData["Title"] = "My Documents";
     var docDict = Model.ToDictionary(d => d.DocumentType);
     var allTypes = Enum.GetValues<DocumentType>();
+    var needsExpiry = new HashSet<DocumentType> {
+        DocumentType.DrivingLicense, DocumentType.VehicleRC, DocumentType.VehicleInsurance,
+        DocumentType.VehiclePUC, DocumentType.VehicleFitness, DocumentType.VehiclePermit
+    };
+    var uploadedCount  = Model.Count();
+    var verifiedCount  = Model.Count(d => d.IsVerified);
+    var rejectedCount  = Model.Count(d => d.IsRejected);
+    var expiredCount   = Model.Count(d => d.ExpiryDate.HasValue && d.ExpiryDate.Value < DateTime.UtcNow);
 }
 
-<div class="container py-4">
-    <div class="d-flex align-items-center mb-4">
-        <a asp-action="Dashboard" class="btn btn-outline-secondary btn-sm me-3"><i class="bi bi-arrow-left"></i></a>
-        <h4 class="fw-bold mb-0"><i class="bi bi-folder2-open me-2"></i>My Documents</h4>
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-3">
+        <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#1a1f3c,#2d3561);display:flex;align-items:center;justify-content:center;">
+            <i class="bi bi-folder2-open text-white fs-5"></i>
+        </div>
+        <div>
+            <h5 class="fw-bold mb-0">My Documents</h5>
+            <div class="text-muted small">Upload all required documents for verification</div>
+        </div>
     </div>
-
-    <div class="alert alert-info small mb-4">
-        <i class="bi bi-info-circle me-2"></i>
-        Upload all required documents. Accepted formats: JPG, PNG, PDF. Documents are reviewed by admin before your account is fully approved.
-    </div>
-
-    <div class="row g-4">
-        @foreach (var type in allTypes)
+    <!-- Progress chips -->
+    <div class="d-flex gap-2 flex-wrap">
+        <span class="badge" style="background:#eff6ff;color:#1d4ed8;border-radius:100px;padding:5px 12px;font-size:.72rem;">
+            <i class="bi bi-upload me-1"></i>@uploadedCount / @allTypes.Length Uploaded
+        </span>
+        <span class="badge" style="background:#dcfce7;color:#166534;border-radius:100px;padding:5px 12px;font-size:.72rem;">
+            <i class="bi bi-check-circle me-1"></i>@verifiedCount Verified
+        </span>
+        @if (rejectedCount > 0)
         {
-            var existing = docDict.ContainsKey(type) ? docDict[type] : null;
-            <div class="col-md-6">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <h6 class="fw-bold mb-0">
-                                <i class="bi bi-file-earmark-text me-2 text-primary"></i>@type.ToString().Replace("_", " ")
-                            </h6>
-                            @if (existing != null)
+            <span class="badge" style="background:#fee2e2;color:#991b1b;border-radius:100px;padding:5px 12px;font-size:.72rem;">
+                <i class="bi bi-x-circle me-1"></i>@rejectedCount Rejected
+            </span>
+        }
+        @if (expiredCount > 0)
+        {
+            <span class="badge" style="background:#fffbeb;color:#92400e;border-radius:100px;padding:5px 12px;font-size:.72rem;">
+                <i class="bi bi-exclamation-triangle me-1"></i>@expiredCount Expired
+            </span>
+        }
+    </div>
+</div>
+
+<div class="alert alert-info border-0 rounded-3 small mb-4" style="background:#eff6ff;">
+    <i class="bi bi-info-circle me-2 text-primary"></i>
+    Accepted formats: <strong>JPG, PNG, PDF</strong>. Max size: <strong>5 MB</strong>.
+    Documents are reviewed by admin before your account is fully approved. Re-uploading resets verification status.
+</div>
+
+<div class="row g-3">
+    @foreach (var type in allTypes)
+    {
+        var existing = docDict.TryGetValue(type, out var doc) ? doc : null;
+        var isExpired = existing?.ExpiryDate.HasValue == true && existing.ExpiryDate!.Value < DateTime.UtcNow;
+        var expiringSoon = existing?.ExpiryDate.HasValue == true && !isExpired &&
+                           (existing.ExpiryDate!.Value - DateTime.UtcNow).Days <= 30;
+
+        string borderColor = existing == null ? "#e2e8f0"
+            : existing.IsRejected      ? "#fca5a5"
+            : isExpired                ? "#fcd34d"
+            : existing.IsVerified      ? "#86efac"
+            : "#93c5fd";
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100" style="border-radius:14px;border-left:4px solid @borderColor !important;">
+                <div class="card-body p-4">
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <div style="width:32px;height:32px;border-radius:8px;background:#eff6ff;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <i class="bi bi-file-earmark-text text-primary" style="font-size:.85rem;"></i>
+                            </div>
+                            <h6 class="fw-bold mb-0" style="font-size:.85rem;">@type.ToString().Replace("Vehicle", "Vehicle ").Replace("Driving", "Driving ")</h6>
+                        </div>
+                        <span class="badge" style="border-radius:100px;font-size:.65rem;padding:3px 10px;
+                            background:@(existing == null ? "#f1f5f9" : existing.IsRejected ? "#fee2e2" : isExpired ? "#fffbeb" : existing.IsVerified ? "#dcfce7" : "#eff6ff");
+                            color:@(existing == null ? "#64748b" : existing.IsRejected ? "#991b1b" : isExpired ? "#92400e" : existing.IsVerified ? "#166534" : "#1d4ed8");">
+                            @(existing == null ? "Not Uploaded" : existing.IsRejected ? "Rejected" : isExpired ? "Expired" : existing.IsVerified ? "✓ Verified" : "Pending Review")
+                        </span>
+                    </div>
+
+                    @if (existing != null)
+                    {
+                        <!-- Upload date + expiry info -->
+                        <div class="d-flex flex-wrap gap-3 mb-3 small text-muted">
+                            <span><i class="bi bi-calendar3 me-1"></i>Uploaded @existing.UploadedAt.ToString("dd MMM yyyy")</span>
+                            @if (existing.VerifiedAt.HasValue)
                             {
-                                if (existing.IsVerified)
-                                {
-                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Verified</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning text-dark"><i class="bi bi-clock me-1"></i>Pending Review</span>
-                                }
+                                <span class="text-success"><i class="bi bi-check2 me-1"></i>Verified @existing.VerifiedAt.Value.ToString("dd MMM yyyy")</span>
                             }
-                            else
+                            @if (existing.ExpiryDate.HasValue)
                             {
-                                <span class="badge bg-secondary">Not Uploaded</span>
+                                var expLabel = isExpired ? "text-danger" : expiringSoon ? "text-warning" : "text-muted";
+                                <span class="@expLabel fw-semibold">
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                    @if (isExpired) { <span>Expired @existing.ExpiryDate.Value.ToString("dd MMM yyyy")</span> }
+                                    else { <span>Expires @existing.ExpiryDate.Value.ToString("dd MMM yyyy")</span> }
+                                </span>
                             }
                         </div>
 
-                        @if (existing != null)
+                        @if (existing.IsRejected && !string.IsNullOrEmpty(existing.RejectionReason))
                         {
-                            <p class="text-muted small mb-3">
-                                <i class="bi bi-calendar3 me-1"></i>Uploaded @existing.UploadedAt.ToString("dd MMM yyyy")
-                                @if (existing.VerifiedAt.HasValue)
-                                {
-                                    <span class="ms-2"><i class="bi bi-check2 me-1 text-success"></i>Verified @existing.VerifiedAt.Value.ToString("dd MMM yyyy")</span>
-                                }
-                            </p>
+                            <div class="alert alert-danger py-2 small border-0 rounded-3 mb-3">
+                                <i class="bi bi-x-circle me-1"></i><strong>Rejection Reason:</strong> @existing.RejectionReason
+                            </div>
+                        }
+
+                        <!-- Preview -->
+                        @if (!string.IsNullOrEmpty(existing.FilePath))
+                        {
                             @if (existing.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
                             {
-                                <a href="@existing.FilePath" target="_blank" class="btn btn-sm btn-outline-secondary mb-3">
-                                    <i class="bi bi-file-pdf me-1"></i>View PDF
+                                <a href="@existing.FilePath" target="_blank" class="btn btn-sm btn-outline-secondary mb-3 w-100">
+                                    <i class="bi bi-file-pdf me-1 text-danger"></i>View PDF
                                 </a>
                             }
                             else
                             {
-                                <img src="@existing.FilePath" alt="@type document" class="img-thumbnail mb-3" style="max-height:120px;" />
+                                <a href="@existing.FilePath" target="_blank">
+                                    <img src="@existing.FilePath" alt="@type" class="img-thumbnail mb-3 w-100" style="max-height:120px;object-fit:cover;" />
+                                </a>
                             }
                         }
 
-                        <form asp-action="UploadDocument" method="post" enctype="multipart/form-data">
-                            <input type="hidden" name="documentType" value="@type" />
+                        <!-- Quick expiry update (if doc exists and type needs expiry) -->
+                        @if (needsExpiry.Contains(type))
+                        {
+                            <form asp-action="UpdateDocumentExpiry" method="post" class="d-flex gap-2 mb-3">
+                                <input type="hidden" name="documentType" value="@type" />
+                                <input type="date" name="expiryDate" class="form-control form-control-sm"
+                                       value="@existing.ExpiryDate?.ToString("yyyy-MM-dd")"
+                                       style="font-size:.78rem;" required />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap">
+                                    <i class="bi bi-calendar-check me-1"></i>Update Expiry
+                                </button>
+                            </form>
+                        }
+                    }
+
+                    <!-- Upload form -->
+                    <form asp-action="UploadDocument" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="documentType" value="@type" />
+                        <div class="mb-2">
                             <div class="input-group input-group-sm">
-                                <input type="file" name="file" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.pdf" required />
-                                <button type="submit" class="btn btn-primary btn-sm">
+                                <input type="file" name="file" class="form-control form-control-sm"
+                                       accept=".jpg,.jpeg,.png,.pdf" required />
+                                <button type="submit" class="btn btn-primary btn-sm fw-semibold">
                                     <i class="bi bi-upload me-1"></i>@(existing != null ? "Replace" : "Upload")
                                 </button>
                             </div>
-                        </form>
-                    </div>
+                        </div>
+                        @if (needsExpiry.Contains(type) && existing == null)
+                        {
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text" style="font-size:.72rem;">Expiry Date</span>
+                                <input type="date" name="expiryDate" class="form-control form-control-sm" style="font-size:.78rem;" />
+                            </div>
+                            <div style="font-size:.65rem;color:#94a3b8;margin-top:2px;">Optional but recommended for cert tracking</div>
+                        }
+                    </form>
                 </div>
             </div>
-        }
-    </div>
+        </div>
+    }
 </div>

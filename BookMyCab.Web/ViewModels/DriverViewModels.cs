@@ -102,4 +102,75 @@ public class DriverDashboardViewModel
     public dynamic? Earnings { get; set; }
     public IEnumerable<Booking> RecentBookings { get; set; } = new List<Booking>();
     public IEnumerable<Booking> PendingRequests { get; set; } = new List<Booking>();
+    public Booking? ActiveBooking { get; set; }
+}
+
+public class EditVehicleViewModel
+{
+    public int DriverId { get; set; }
+
+    [Required, Display(Name = "Make"), StringLength(50)]
+    public string Make { get; set; } = string.Empty;
+
+    [Required, Display(Name = "Model"), StringLength(50)]
+    public string Model { get; set; } = string.Empty;
+
+    [Required, Display(Name = "Color"), StringLength(30)]
+    public string Color { get; set; } = string.Empty;
+
+    [Required, Display(Name = "Registration Number"), StringLength(20)]
+    public string RegistrationNumber { get; set; } = string.Empty;
+
+    [Required, Range(2000, 2030), Display(Name = "Year")]
+    public int Year { get; set; }
+
+    [Required, Display(Name = "Cab Type")]
+    public int CabTypeId { get; set; }
+
+    [Display(Name = "Insurance Expiry")]
+    public DateTime? InsuranceExpiry { get; set; }
+
+    [Display(Name = "PUC / Pollution Expiry")]
+    public DateTime? PollutionExpiry { get; set; }
+
+    [Display(Name = "Fitness Certificate Expiry")]
+    public DateTime? FitnessExpiry { get; set; }
+
+    [Display(Name = "RC Expiry")]
+    public DateTime? RCExpiry { get; set; }
+
+    [Display(Name = "Permit Expiry")]
+    public DateTime? PermitExpiry { get; set; }
+
+    public IEnumerable<CabType> CabTypes { get; set; } = new List<CabType>();
+}
+
+public class PayoutRequestViewModel
+{
+    [Required, Range(1, 500000, ErrorMessage = "Amount must be between ₹1 and ₹5,00,000.")]
+    [Display(Name = "Amount (₹)")]
+    public decimal Amount { get; set; }
+
+    [Required, Display(Name = "Period From")]
+    public DateTime PeriodFrom { get; set; } = DateTime.Today.AddMonths(-1);
+
+    [Required, Display(Name = "Period To")]
+    public DateTime PeriodTo { get; set; } = DateTime.Today;
+
+    public decimal AvailableEarnings { get; set; }
+    public IEnumerable<BookMyCab.Domain.Entities.DriverPayout> PayoutHistory { get; set; } = new List<BookMyCab.Domain.Entities.DriverPayout>();
+}
+
+public class UpdateDocumentExpiryViewModel
+{
+    public BookMyCab.Domain.Enums.DocumentType DocumentType { get; set; }
+
+    [Required, Display(Name = "Expiry Date")]
+    public DateTime ExpiryDate { get; set; }
+}
+
+public class UpdateProfilePhotoViewModel
+{
+    [Required]
+    public IFormFile Photo { get; set; } = null!;
 }

@@ -226,6 +226,91 @@ public class ServiceOfferingViewModel
     public int SortOrder { get; set; }
 }
 
+public class AdminExtraChargeInputItem
+{
+    public ExtraChargeType Type { get; set; }
+    public string? Description { get; set; }
+    public decimal Amount { get; set; }
+}
+
+public class AdminCustomBookingViewModel
+{
+    // Customer
+    [Required, Display(Name = "Customer")]
+    public int CustomerId { get; set; }
+
+    // Route
+    [Required, StringLength(300), Display(Name = "Pickup Address")]
+    public string PickupAddress { get; set; } = string.Empty;
+
+    [StringLength(300), Display(Name = "Drop Address")]
+    public string? DropAddress { get; set; }
+
+    // Schedule
+    [Required, Display(Name = "Pickup Date & Time")]
+    public DateTime ScheduledAt { get; set; } = DateTime.Now.AddHours(1);
+
+    // Cab & type
+    [Required, Display(Name = "Cab Type")]
+    public int CabTypeId { get; set; }
+
+    [Display(Name = "Booking Type")]
+    public BookingType BookingType { get; set; } = BookingType.OneWay;
+
+    // Passengers
+    [Range(1, 100), Display(Name = "Passengers")]
+    public int PassengerCount { get; set; } = 1;
+
+    [Display(Name = "AC Required")]
+    public bool IsAcRequired { get; set; }
+
+    // Pricing — all manually controlled by admin
+    [Range(0, 99999), Display(Name = "Distance (km)")]
+    public double DistanceKm { get; set; }
+
+    [Required, Range(0, 9999999), Display(Name = "Base Fare (₹)")]
+    public decimal BaseFare { get; set; }
+
+    [Range(0, 100), Display(Name = "Tax %")]
+    public decimal TaxPercent { get; set; } = 5;
+
+    [Range(0, 9999999), Display(Name = "Tax Amount (₹)")]
+    public decimal TaxAmount { get; set; }
+
+    [Range(0, 9999999), Display(Name = "Discount (₹)")]
+    public decimal DiscountAmount { get; set; }
+
+    // Extra charges rows (JSON-encoded from JS, parsed on POST)
+    public string ExtraChargesJson { get; set; } = "[]";
+
+    // Payment
+    [Display(Name = "Payment Method")]
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Cash;
+
+    // Passenger details
+    [StringLength(100), Display(Name = "Passenger Name")]
+    public string? PassengerName { get; set; }
+
+    [StringLength(10), RegularExpression(@"^\d{10}$", ErrorMessage = "Must be 10 digits")]
+    [Display(Name = "Passenger Mobile")]
+    public string? PassengerMobile { get; set; }
+
+    [StringLength(60), EmailAddress, Display(Name = "Passenger Email")]
+    public string? PassengerEmail { get; set; }
+
+    [StringLength(500), Display(Name = "Notes / Instructions")]
+    public string? Notes { get; set; }
+
+    // Optional driver assignment
+    [Display(Name = "Assign Driver")]
+    public int? DriverId { get; set; }
+
+    // Dropdowns (populated by controller)
+    public IEnumerable<User> Customers { get; set; } = new List<User>();
+    public IEnumerable<CabType> CabTypes { get; set; } = new List<CabType>();
+    public IEnumerable<Driver> Drivers { get; set; } = new List<Driver>();
+}
+
 public class AdminDashboardViewModel
 {
     public int TotalBookings { get; set; }

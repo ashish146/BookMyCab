@@ -17,7 +17,7 @@
                         <div class="mb-4">
                             <label asp-for="ActualKm" class="form-label fw-semibold"></label>
                             <div class="input-group">
-                                <input asp-for="ActualKm" class="form-control" type="number" step="0.1" placeholder="12.5" />
+                                <input asp-for="ActualKm" class="form-control" type="number" step="0.1" min="0.1" placeholder="12.5" />
                                 <span class="input-group-text">km</span>
                             </div>
                             <span asp-validation-for="ActualKm" class="text-danger small"></span>

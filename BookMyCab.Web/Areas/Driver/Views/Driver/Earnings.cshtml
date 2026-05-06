@@ -1,74 +1,138 @@
 @using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
 @model IEnumerable<Booking>
 @{
     ViewData["Title"] = "My Earnings";
     dynamic summary = ViewBag.Summary;
-    dynamic driver = ViewBag.Driver;
+    dynamic driver  = ViewBag.Driver;
+    string period   = ViewBag.Period ?? "all";
 }
 
-<div class="container py-4">
-    <h4 class="fw-bold mb-4"><i class="bi bi-cash-coin me-2"></i>Earnings Dashboard</h4>
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-3">
+        <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#1a1f3c,#2d3561);display:flex;align-items:center;justify-content:center;">
+            <i class="bi bi-cash-coin text-white fs-5"></i>
+        </div>
+        <div>
+            <h5 class="fw-bold mb-0">Earnings Dashboard</h5>
+            <div class="text-muted small">Track your trip income and history</div>
+        </div>
+    </div>
+</div>
 
-    <div class="row g-4 mb-5">
-        <div class="col-sm-6 col-md-3">
-            <div class="card border-0 shadow-sm text-center p-3 bg-success text-white">
-                <div class="fs-2 fw-bold">₹@(((decimal)(summary?.TodayEarnings ?? 0m)).ToString("F0"))</div>
-                <div class="small">Today</div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-md-3">
-            <div class="card border-0 shadow-sm text-center p-3 bg-primary text-white">
-                <div class="fs-2 fw-bold">₹@(((decimal)(summary?.WeekEarnings ?? 0m)).ToString("F0"))</div>
-                <div class="small">This Week</div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-md-3">
-            <div class="card border-0 shadow-sm text-center p-3 bg-warning text-dark">
-                <div class="fs-2 fw-bold">₹@(((decimal)(summary?.MonthEarnings ?? 0m)).ToString("F0"))</div>
-                <div class="small">This Month</div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-md-3">
-            <div class="card border-0 shadow-sm text-center p-3 bg-info text-white">
-                <div class="fs-2 fw-bold">@(summary?.TotalTrips ?? 0)</div>
-                <div class="small">Total Trips</div>
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-white" style="border-radius:14px;background:linear-gradient(135deg,#10b981,#059669);">
+            <div class="card-body p-3 text-center">
+                <div class="fs-3 fw-bold">₹@(((decimal)(summary?.TodayEarnings ?? 0m)).ToString("F0"))</div>
+                <div class="small opacity-75">Today</div>
+                <div class="small opacity-60">@((int)(summary?.TodayTrips ?? 0)) trip@((int)(summary?.TodayTrips ?? 0) == 1 ? "" : "s")</div>
             </div>
         </div>
     </div>
-
-    <!-- Trips Table -->
-    <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-bottom py-3">
-            <h6 class="mb-0 fw-bold">Trip History</h6>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-white" style="border-radius:14px;background:linear-gradient(135deg,#6366f1,#8b5cf6);">
+            <div class="card-body p-3 text-center">
+                <div class="fs-3 fw-bold">₹@(((decimal)(summary?.WeekEarnings ?? 0m)).ToString("F0"))</div>
+                <div class="small opacity-75">This Week</div>
+            </div>
         </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead class="table-light">
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-white" style="border-radius:14px;background:linear-gradient(135deg,#f59e0b,#f97316);">
+            <div class="card-body p-3 text-center">
+                <div class="fs-3 fw-bold">₹@(((decimal)(summary?.MonthEarnings ?? 0m)).ToString("F0"))</div>
+                <div class="small opacity-75">This Month</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-white" style="border-radius:14px;background:linear-gradient(135deg,#06b6d4,#3b82f6);">
+            <div class="card-body p-3 text-center">
+                <div class="fs-3 fw-bold">@(summary?.TotalTrips ?? 0)</div>
+                <div class="small opacity-75">Total Trips</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="cp-card mb-3">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex gap-1 flex-wrap">
+            @foreach (var (label, value) in new[] { ("All Time","all"), ("Today","today"), ("This Week","week"), ("This Month","month") })
+            {
+                <a asp-action="Earnings" asp-route-period="@value"
+                   class="btn btn-sm @(period == value ? "btn-primary" : "btn-outline-secondary")"
+                   style="border-radius:100px;font-size:.76rem;">
+                    @label
+                </a>
+            }
+        </div>
+        <div class="text-muted small fw-semibold">
+            @Model.Count() trip@(Model.Count() == 1 ? "" : "s")
+            &nbsp;·&nbsp;
+            <span class="text-success">₹@(Model.Sum(t => (t.FinalFare ?? 0) * 0.8m).ToString("F0")) earned</span>
+        </div>
+    </div>
+</div>
+
+<!-- Trip History Table -->
+<div class="cp-card">
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-cash-coin fs-1 text-muted"></i>
+            <p class="text-muted mt-3 mb-0">No completed trips for the selected period.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" style="font-size:.84rem;">
+                <thead class="table-light">
+                    <tr>
+                        <th>Booking #</th>
+                        <th>Customer</th>
+                        <th class="d-none d-md-table-cell">Route</th>
+                        <th class="d-none d-sm-table-cell">Date</th>
+                        <th>Fare</th>
+                        <th class="text-success">Your Share</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var trip in Model.OrderByDescending(t => t.CompletedAt))
+                    {
                         <tr>
-                            <th>Booking #</th>
-                            <th>Customer</th>
-                            <th>Route</th>
-                            <th>Date</th>
-                            <th>Fare</th>
-                            <th>Your Share (80%)</th>
+                            <td class="fw-semibold">#@trip.BookingNumber</td>
+                            <td>@trip.Customer?.FullName</td>
+                            <td class="text-muted small d-none d-md-table-cell" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                @trip.PickupAddress → @(trip.DropAddress ?? "Rental")
+                            </td>
+                            <td class="text-muted small d-none d-sm-table-cell">@trip.CompletedAt?.ToString("dd MMM")</td>
+                            <td>₹@(trip.FinalFare?.ToString("F0") ?? "—")</td>
+                            <td class="fw-semibold text-success">₹@(((trip.FinalFare ?? 0) * 0.8m).ToString("F0"))</td>
+                            <td>
+                                <a asp-action="TripDetail" asp-route-id="@trip.Id"
+                                   class="btn btn-sm btn-outline-secondary" style="border-radius:8px;font-size:.72rem;">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var trip in Model.Where(t => t.Status == BookMyCab.Domain.Enums.BookingStatus.Completed))
-                        {
-                            <tr>
-                                <td class="fw-semibold">#@trip.BookingNumber</td>
-                                <td>@trip.Customer?.FullName</td>
-                                <td class="small">@trip.PickupAddress → @(trip.DropAddress ?? "—")</td>
-                                <td class="small">@trip.CompletedAt?.ToString("dd MMM")</td>
-                                <td>₹@(trip.FinalFare?.ToString("F0") ?? "—")</td>
-                                <td class="fw-semibold text-success">₹@(((trip.FinalFare ?? 0) * 0.8m).ToString("F0"))</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                    }
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="4" class="fw-semibold text-end d-none d-sm-table-cell">Total</td>
+                        <td colspan="3" class="fw-semibold text-end d-table-cell d-sm-none">Total</td>
+                        <td class="fw-bold">₹@(Model.Sum(t => t.FinalFare ?? 0).ToString("F0"))</td>
+                        <td class="fw-bold text-success">₹@(Model.Sum(t => (t.FinalFare ?? 0) * 0.8m).ToString("F0"))</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
         </div>
-    </div>
+    }
 </div>

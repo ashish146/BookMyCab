@@ -24,7 +24,7 @@ public static class SeedData
             Email = "admin@bookmycab.com",
             PasswordHash = adminHash,
             Phone = "9000000001",
-            Role = UserRole.Admin
+            Role = UserRole.Admin | UserRole.Driver | UserRole.Customer
         };
 
         var driver1User = new User { FullName = "Rahul Sharma", Email = "rahul@bookmycab.com", PasswordHash = driverHash, Phone = "9000000002", Role = UserRole.Driver };
@@ -55,6 +55,7 @@ public static class SeedData
 
         var coupons = new List<Coupon>
         {
+            new() { Code = "FIRST20", Description = "20% off your first ride (max ₹200)", IsPercentage = true, DiscountValue = 20, MaxDiscountAmount = 200, MinOrderAmount = 200, IsOneTimePerUser = true, ValidFrom = DateTime.UtcNow.AddDays(-30), ValidTo = DateTime.UtcNow.AddYears(1) },
             new() { Code = "FIRST50", Description = "50% off your first ride (max ₹100)", IsPercentage = true, DiscountValue = 50, MaxDiscountAmount = 100, MinOrderAmount = 100, UsageLimit = 1000, ValidFrom = DateTime.UtcNow.AddDays(-30), ValidTo = DateTime.UtcNow.AddYears(1) },
             new() { Code = "FLAT100", Description = "₹100 flat off on rides above ₹300", IsPercentage = false, DiscountValue = 100, MinOrderAmount = 300, ValidFrom = DateTime.UtcNow.AddDays(-30), ValidTo = DateTime.UtcNow.AddYears(1) }
         };

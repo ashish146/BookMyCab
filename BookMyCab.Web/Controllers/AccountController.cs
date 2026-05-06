@@ -33,16 +33,7 @@ public class AccountController(IAuthService authService, IUnitOfWork uow, IWebHo
             return View(model);
         }
 
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.FullName),
-            new(ClaimTypes.Email, user.Email),
-            new(ClaimTypes.Role, user.Role.ToString())
-        };
-        if (!string.IsNullOrEmpty(user.ProfilePhotoPath))
-            claims.Add(new Claim("ProfilePhotoPath", user.ProfilePhotoPath));
-
+        var claims = BuildClaims(user.Id, user.FullName, user.Email, user.Role, user.ProfilePhotoPath);
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         var principal = new ClaimsPrincipal(identity);
 
@@ -54,13 +45,78 @@ public class AccountController(IAuthService authService, IUnitOfWork uow, IWebHo
         if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return Redirect(model.ReturnUrl);
 
-        return user.Role.ToString() switch
-        {
-            "Admin" => RedirectToAction("Index", "Dashboard", new { area = "" }),
-            "Driver" => RedirectToAction("Dashboard", "Driver"),
-            _ => RedirectToAction("Index", "Home")
-        };
+        return PanelRedirect(DefaultPanel(user.Role));
     }
+
+    [HttpPost, Authorize, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SwitchPanel(string panel)
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var user = await uow.Users.GetByIdAsync(userId);
+        if (user == null) return NotFound();
+
+        var allowedPanels = ActivePanels(user.Role);
+        if (!allowedPanels.Contains(panel)) return Forbid();
+
+        var claims = BuildClaims(user.Id, user.FullName, user.Email, user.Role, user.ProfilePhotoPath, panel);
+        var result = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)),
+            result.Properties);
+
+        return PanelRedirect(panel);
+    }
+
+    private static List<Claim> BuildClaims(int userId, string fullName, string email, UserRole role, string? photo, string? activePanel = null)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, userId.ToString()),
+            new(ClaimTypes.Name, fullName),
+            new(ClaimTypes.Email, email)
+        };
+
+        // Emit one ClaimTypes.Role claim per individual flag so [Authorize(Roles="X")] works.
+        foreach (UserRole flag in Enum.GetValues<UserRole>())
+            if (role.HasFlag(flag))
+                claims.Add(new(ClaimTypes.Role, flag.ToString()));
+
+        activePanel ??= DefaultPanel(role);
+        claims.Add(new("ActivePanel", activePanel));
+
+        if (!string.IsNullOrEmpty(photo))
+            claims.Add(new("ProfilePhotoPath", photo));
+
+        return claims;
+    }
+
+    private static string DefaultPanel(UserRole role)
+    {
+        bool hasAdmin    = role.HasFlag(UserRole.Admin);
+        bool hasDriver   = role.HasFlag(UserRole.Driver);
+        bool hasCustomer = role.HasFlag(UserRole.Customer);
+
+        if (hasAdmin && !hasDriver && !hasCustomer) return "Admin";   // Admin-only
+        if (hasAdmin) return "Customer";                              // Admin + other roles
+        if (hasDriver) return "Driver";                               // Driver (±Customer, no Admin)
+        return "Customer";
+    }
+
+    private static List<string> ActivePanels(UserRole role)
+    {
+        var list = new List<string>();
+        if (role.HasFlag(UserRole.Admin))    list.Add("Admin");
+        if (role.HasFlag(UserRole.Driver))   list.Add("Driver");
+        if (role.HasFlag(UserRole.Customer)) list.Add("Customer");
+        return list;
+    }
+
+    private IActionResult PanelRedirect(string panel) => panel switch
+    {
+        "Admin"  => RedirectToAction("Index", "Dashboard", new { area = "Admin" }),
+        "Driver" => RedirectToAction("Dashboard", "Driver", new { area = "Driver" }),
+        _        => RedirectToAction("Dashboard", "Customer", new { area = "Customer" })
+    };
 
     [HttpGet]
     public IActionResult Register() => User.Identity?.IsAuthenticated == true
@@ -90,7 +146,7 @@ public class AccountController(IAuthService authService, IUnitOfWork uow, IWebHo
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         TempData["Info"] = "You have been logged out.";
-        return RedirectToAction(nameof(Login));
+        return RedirectToAction("Index", "Home");
     }
 
     [Authorize]
@@ -173,15 +229,8 @@ public class AccountController(IAuthService authService, IUnitOfWork uow, IWebHo
         uow.Users.Update(user);
         await uow.SaveChangesAsync();
 
-        var updatedClaims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.FullName),
-            new(ClaimTypes.Email, user.Email),
-            new(ClaimTypes.Role, user.Role.ToString())
-        };
-        if (!string.IsNullOrEmpty(user.ProfilePhotoPath))
-            updatedClaims.Add(new Claim("ProfilePhotoPath", user.ProfilePhotoPath));
+        var activePanel = User.FindFirstValue("ActivePanel");
+        var updatedClaims = BuildClaims(user.Id, user.FullName, user.Email, user.Role, user.ProfilePhotoPath, activePanel);
         var result = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(new ClaimsIdentity(updatedClaims, CookieAuthenticationDefaults.AuthenticationScheme)),

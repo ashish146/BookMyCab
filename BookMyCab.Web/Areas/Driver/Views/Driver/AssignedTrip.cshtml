@@ -1,0 +1,227 @@
+@using BookMyCab.Domain.Enums
+@model BookMyCab.Domain.Entities.Booking
+@{
+    ViewData["Title"] = "Active Trip";
+    dynamic driver = ViewBag.Driver;
+    bool isOnTrip = Model.Status == BookingStatus.OnTrip;
+    bool isConfirmed = Model.Status == BookingStatus.Confirmed || Model.Status == BookingStatus.DriverAssigned;
+}
+
+<style>
+    .trip-status-banner {
+        border-radius: 16px; padding: 1.1rem 1.4rem;
+        position: relative; overflow: hidden; margin-bottom: 1.25rem;
+    }
+    .trip-status-banner::before {
+        content: ''; position: absolute; top: -30px; right: -30px;
+        width: 130px; height: 130px; border-radius: 50%;
+        background: rgba(255,255,255,.08);
+    }
+    .trip-info-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: .75rem; }
+    .trip-info-icon {
+        width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center; font-size: .85rem;
+    }
+    .trip-card { background: #fff; border-radius: 16px; box-shadow: 0 6px 28px rgba(0,0,0,.07); padding: 1.25rem 1.4rem; margin-bottom: 1.25rem; }
+</style>
+
+<!-- Status Banner -->
+<div class="trip-status-banner @(isOnTrip ? "bg-success" : "bg-warning")">
+    <div class="d-flex align-items-center gap-3">
+        <div style="width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="bi bi-car-front-fill text-white fs-4"></i>
+        </div>
+        <div>
+            <div style="font-size:.62rem;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;opacity:.7;color:#fff;">Active Trip</div>
+            <div style="font-size:1.1rem;font-weight:700;color:#fff;">
+                @if (isOnTrip) { <span><i class="bi bi-circle-fill me-1" style="font-size:.5rem;"></i>Trip In Progress</span> }
+                else { <span><i class="bi bi-clock-fill me-1" style="font-size:.75rem;"></i>Booking Confirmed — Waiting to Start</span> }
+            </div>
+            <div style="font-size:.75rem;color:rgba(255,255,255,.75);">Booking #@Model.BookingNumber</div>
+        </div>
+        <div class="ms-auto d-none d-md-block text-end">
+            <div style="font-size:1.6rem;font-weight:800;color:#fff;">₹@Model.EstimatedFare.ToString("F0")</div>
+            <div style="font-size:.7rem;color:rgba(255,255,255,.7);">Estimated Fare</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Left: Customer & Route -->
+    <div class="col-lg-7">
+
+        <!-- Customer Info -->
+        <div class="trip-card">
+            <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="bi bi-person-fill text-white"></i>
+                </div>
+                <div>
+                    <div class="fw-bold" style="font-size:.95rem;">@(Model.PassengerName ?? Model.Customer?.FullName)</div>
+                    <div class="text-muted small">@(Model.PassengerMobile ?? Model.Customer?.Phone)</div>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.PassengerMobile ?? Model.Customer?.Phone))
+                {
+                    <a href="tel:@(Model.PassengerMobile ?? Model.Customer?.Phone)" class="btn btn-sm btn-outline-success ms-auto">
+                        <i class="bi bi-telephone-fill me-1"></i>Call
+                    </a>
+                }
+            </div>
+
+            <div class="trip-info-row">
+                <div class="trip-info-icon" style="background:#dcfce7;color:#166534;"><i class="bi bi-geo-alt-fill"></i></div>
+                <div>
+                    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#64748b;">Pickup</div>
+                    <div class="fw-semibold" style="font-size:.88rem;">@Model.PickupAddress</div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.DropAddress))
+            {
+                <div class="trip-info-row">
+                    <div class="trip-info-icon" style="background:#fee2e2;color:#991b1b;"><i class="bi bi-geo-fill"></i></div>
+                    <div>
+                        <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#64748b;">Drop</div>
+                        <div class="fw-semibold" style="font-size:.88rem;">@Model.DropAddress</div>
+                    </div>
+                </div>
+            }
+
+            @if (Model.EstimatedDistanceKm.HasValue)
+            {
+                <div class="trip-info-row mt-1">
+                    <div class="trip-info-icon" style="background:#eff6ff;color:#1d4ed8;"><i class="bi bi-signpost"></i></div>
+                    <div>
+                        <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#64748b;">Distance</div>
+                        <div class="fw-semibold" style="font-size:.88rem;">~@Model.EstimatedDistanceKm.Value.ToString("F1") km</div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Trip Metadata -->
+        <div class="trip-card">
+            <h6 class="fw-bold mb-3" style="font-size:.85rem;">Trip Details</h6>
+            <div class="row g-2">
+                <div class="col-6 col-md-3">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Cab Type</div>
+                    <div class="fw-semibold small">@Model.CabType?.Name</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Passengers</div>
+                    <div class="fw-semibold small">@Model.PassengerCount</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">AC</div>
+                    <div class="fw-semibold small">@(Model.IsAcRequired ? "Required" : "Not Required")</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Scheduled</div>
+                    <div class="fw-semibold small">@Model.ScheduledAt.ToString("dd MMM, hh:mm tt")</div>
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.SpecialInstructions))
+            {
+                <div class="mt-3 p-2 rounded" style="background:#fffbeb;border-left:3px solid #f59e0b;">
+                    <div style="font-size:.72rem;font-weight:700;color:#92400e;">Special Instructions</div>
+                    <div class="small text-muted">@Model.SpecialInstructions</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Right: Actions -->
+    <div class="col-lg-5">
+        <div class="trip-card">
+            <h6 class="fw-bold mb-3" style="font-size:.85rem;">Trip Actions</h6>
+
+            @if (isConfirmed)
+            {
+                <form asp-action="StartTrip" method="post" class="mb-2">
+                    <input type="hidden" name="bookingId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-success w-100 fw-semibold py-2">
+                        <i class="bi bi-play-circle-fill me-2"></i>Start Trip
+                    </button>
+                </form>
+
+                <button class="btn btn-outline-danger w-100 fw-semibold py-2" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                    <i class="bi bi-x-circle me-2"></i>Cancel This Trip
+                </button>
+            }
+
+            @if (isOnTrip)
+            {
+                <a asp-action="EndTrip" asp-route-bookingId="@Model.Id"
+                   class="btn btn-primary w-100 fw-semibold py-2 mb-2">
+                    <i class="bi bi-flag-fill me-2"></i>End Trip
+                </a>
+
+                @if (Model.StartedAt.HasValue)
+                {
+                    <div class="text-center text-muted small mt-2">
+                        <i class="bi bi-clock me-1"></i>Trip started at @Model.StartedAt.Value.ToString("hh:mm tt")
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Fare Estimate -->
+        <div class="trip-card">
+            <h6 class="fw-bold mb-3" style="font-size:.85rem;">Fare Breakdown</h6>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">Base Fare</span>
+                <span class="fw-semibold">₹@Model.CabType?.BaseFare.ToString("F0")</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">Per Km Rate</span>
+                <span class="fw-semibold">₹@Model.CabType?.PerKmRate.ToString("F1") / km</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-2 pb-2 border-bottom">
+                <span class="text-muted">Estimated Distance</span>
+                <span class="fw-semibold">~@(Model.EstimatedDistanceKm?.ToString("F1") ?? "—") km</span>
+            </div>
+            <div class="d-flex justify-content-between fw-bold">
+                <span>Estimated Total</span>
+                <span class="text-success">₹@Model.EstimatedFare.ToString("F0")</span>
+            </div>
+            <div class="d-flex justify-content-between text-muted small mt-1">
+                <span>Your Share (80%)</span>
+                <span class="fw-semibold text-primary">₹@((Model.EstimatedFare * 0.8m).ToString("F0"))</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>window.hasActiveTrip = true;</script>
+}
+
+<!-- Cancel Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius:16px;">
+            <div class="modal-header border-0 pb-0">
+                <h6 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Cancel Trip?</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="CancelTrip" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="bookingId" value="@Model.Id" />
+                    <p class="text-muted small mb-3">This will release the booking back to the queue. Please provide a reason.</p>
+                    <select name="reason" class="form-select form-select-sm" required>
+                        <option value="">-- Select Reason --</option>
+                        <option>Vehicle breakdown</option>
+                        <option>Emergency</option>
+                        <option>Customer not reachable</option>
+                        <option>Route not feasible</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Keep Trip</button>
+                    <button type="submit" class="btn btn-sm btn-danger fw-semibold">Confirm Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

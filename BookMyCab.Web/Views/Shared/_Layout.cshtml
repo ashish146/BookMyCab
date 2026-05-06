@@ -26,119 +26,159 @@
     </div>
 
     <!-- Navbar -->
+    @{
+        var _ctrl   = ViewContext.RouteData.Values["controller"]?.ToString();
+        var _action = ViewContext.RouteData.Values["action"]?.ToString();
+        var _area   = ViewContext.RouteData.Values["area"]?.ToString();
+        string NavActive(string ctrl, string action = "", string area = "")
+        {
+            bool areaMatch = string.IsNullOrEmpty(area) ? string.IsNullOrEmpty(_area) : string.Equals(_area, area, StringComparison.OrdinalIgnoreCase);
+            bool ctrlMatch = string.Equals(_ctrl, ctrl, StringComparison.OrdinalIgnoreCase);
+            bool actMatch  = string.IsNullOrEmpty(action) || string.Equals(_action, action, StringComparison.OrdinalIgnoreCase);
+            return areaMatch && ctrlMatch && actMatch ? "active" : "";
+        }
+        var _navRoles       = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(c => c.Value).ToList();
+        var _navActivePanel = User.FindFirstValue("ActivePanel") ?? "";
+        bool _isMultiRole   = _navRoles.Count > 1;
+    }
     <nav class="navbar navbar-expand-lg navbar-dark bmc-navbar sticky-top">
-        <div class="container">
-            <a class="navbar-brand fw-bold fs-4" asp-controller="Home" asp-action="Index">
-                <i class="bi bi-taxi-front-fill me-2"></i>BookMyCab
+        <div class="container-fluid px-3 px-lg-4">
+            <a class="navbar-brand d-flex align-items-center fw-bold" asp-controller="Home" asp-action="Index">
+                <span class="bmc-logo-icon me-2"><i class="bi bi-taxi-front-fill"></i></span>
+                <span>BookMyCab</span>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                     aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link" asp-controller="Home" asp-action="Index">
+                        <a class="nav-link @NavActive("Home","Index")" asp-controller="Home" asp-action="Index">
                             <i class="bi bi-house me-1"></i>Home
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" asp-controller="Home" asp-action="Services">
+                        <a class="nav-link @NavActive("Home","Services")" asp-controller="Home" asp-action="Services">
                             <i class="bi bi-grid-3x2-gap me-1"></i>Services
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" asp-controller="Home" asp-action="Tours">
+                        <a class="nav-link @NavActive("Home","Tours")" asp-controller="Home" asp-action="Tours">
                             <i class="bi bi-compass me-1"></i>Tour Packages
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" asp-controller="Home" asp-action="Contact">
+                        <a class="nav-link @NavActive("Home","Contact")" asp-controller="Home" asp-action="Contact">
                             <i class="bi bi-envelope me-1"></i>Contact
                         </a>
                     </li>
-                    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Customer"))
+                    @if (User.Identity?.IsAuthenticated == true && _navActivePanel == "Customer")
                     {
+                        <li class="bmc-nav-sep d-none d-lg-flex"><span></span></li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="Customer" asp-controller="Customer" asp-action="Dashboard">
+                            <a class="nav-link @NavActive("Customer","Dashboard","Customer")" asp-area="Customer" asp-controller="Customer" asp-action="Dashboard">
                                 <i class="bi bi-speedometer2 me-1"></i>My Dashboard
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Booking" asp-action="Create">
-                                <i class="bi bi-taxi-front me-1"></i>Book a Cab
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Rental" asp-action="Index">
-                                <i class="bi bi-clock me-1"></i>Rent a Cab
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Booking" asp-action="Index">
+                            <a class="nav-link @NavActive("Customer","Rides","Customer")" asp-area="Customer" asp-controller="Customer" asp-action="Rides">
                                 <i class="bi bi-list-ul me-1"></i>My Bookings
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Booking" asp-action="Track">
+                            <a class="nav-link @NavActive("Customer","TrackRide","Customer")" asp-area="Customer" asp-controller="Customer" asp-action="TrackRide">
                                 <i class="bi bi-geo-alt me-1"></i>Track
+                            </a>
+                        </li>
+                        <li class="nav-item ms-1">
+                            <a class="bmc-nav-booknow" asp-controller="Booking" asp-action="Create">
+                                <i class="bi bi-taxi-front-fill bmc-booknow-icon"></i>
+                                Book Now
                             </a>
                         </li>
                     }
                     @if (User.Identity?.IsAuthenticated != true)
                     {
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Booking" asp-action="Track">
+                            <a class="nav-link @NavActive("Booking","Track")" asp-controller="Booking" asp-action="Track">
                                 <i class="bi bi-geo-alt me-1"></i>Track Booking
                             </a>
                         </li>
+                        <li class="nav-item ms-1">
+                            <a class="bmc-nav-booknow" asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Booking/Create">
+                                <i class="bi bi-taxi-front-fill bmc-booknow-icon"></i>
+                                Book Now
+                            </a>
+                        </li>
                     }
-                    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Driver"))
+                    @if (User.Identity?.IsAuthenticated == true && _navActivePanel == "Driver")
                     {
+                        <li class="bmc-nav-sep d-none d-lg-flex"><span></span></li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="Driver" asp-controller="Driver" asp-action="Dashboard">
+                            <a class="nav-link @NavActive("Driver","Dashboard","Driver")" asp-area="Driver" asp-controller="Driver" asp-action="Dashboard">
                                 <i class="bi bi-speedometer2 me-1"></i>Dashboard
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="Driver" asp-controller="Driver" asp-action="Requests">
+                            <a class="nav-link @NavActive("Driver","Requests","Driver")" asp-area="Driver" asp-controller="Driver" asp-action="Requests">
                                 <i class="bi bi-bell me-1"></i>Requests
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="Driver" asp-controller="Driver" asp-action="Earnings">
+                            <a class="nav-link @NavActive("Driver","Earnings","Driver")" asp-area="Driver" asp-controller="Driver" asp-action="Earnings">
                                 <i class="bi bi-cash-coin me-1"></i>Earnings
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="Driver" asp-controller="Driver" asp-action="Documents">
+                            <a class="nav-link @NavActive("Driver","Documents","Driver")" asp-area="Driver" asp-controller="Driver" asp-action="Documents">
                                 <i class="bi bi-folder2-open me-1"></i>Documents
                             </a>
                         </li>
                     }
-                    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+                    @if (User.Identity?.IsAuthenticated == true && _navActivePanel == "Admin")
                     {
+                        <li class="bmc-nav-sep d-none d-lg-flex"><span></span></li>
                         <li class="nav-item">
-                            <a class="nav-link" href="/Admin">
+                            <a class="nav-link @(_area == "Admin" ? "active" : "")" href="/Admin">
                                 <i class="bi bi-shield-lock me-1"></i>Admin Panel
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Booking" asp-action="Index">
+                            <a class="nav-link @NavActive("Booking","Index")" asp-controller="Booking" asp-action="Index">
                                 <i class="bi bi-list-ul me-1"></i>My Bookings
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Booking" asp-action="Track">
+                            <a class="nav-link @NavActive("Booking","Track")" asp-controller="Booking" asp-action="Track">
                                 <i class="bi bi-geo-alt me-1"></i>Track
                             </a>
                         </li>
                     }
                 </ul>
-                <ul class="navbar-nav ms-auto">
+                <ul class="navbar-nav ms-auto align-items-center gap-1">
                     @{ var _navPhoto = User.FindFirst("ProfilePhotoPath")?.Value; }
                     @if (User.Identity?.IsAuthenticated == true)
                     {
+                        @if (_isMultiRole)
+                        {
+                            <li class="nav-item d-flex align-items-center gap-1 me-2">
+                                @foreach (var _rp in new[] { ("Admin","bi-shield-fill"), ("Driver","bi-person-badge-fill"), ("Customer","bi-person-fill") })
+                                {
+                                    @if (_navRoles.Contains(_rp.Item1))
+                                    {
+                                        <form method="post" asp-controller="Account" asp-action="SwitchPanel" asp-area="" class="d-inline">
+                                            <input type="hidden" name="panel" value="@_rp.Item1" />
+                                            <button type="submit" class="bmc-panel-pill @(_navActivePanel == _rp.Item1 ? "bmc-panel-pill-active" : "")"
+                                                    title="Switch to @_rp.Item1 panel">
+                                                <i class="bi @_rp.Item2"></i>
+                                                <span class="d-none d-lg-inline ms-1">@_rp.Item1</span>
+                                            </button>
+                                        </form>
+                                    }
+                                }
+                            </li>
+                        }
                         <li class="nav-item me-1 dropdown">
                             <button class="nav-link btn btn-link position-relative p-2" id="notifDropdownBtn"
                                     data-bs-toggle="dropdown" data-bs-auto-close="outside"
@@ -193,14 +233,30 @@
                                     <div class="bmc-dh-info">
                                         <div class="bmc-dh-name fw-semibold">@User.Identity.Name</div>
                                         <div class="bmc-dh-role">
-                                            @if (User.IsInRole("Admin")) { <span><i class="bi bi-shield-fill-check me-1"></i>Administrator</span> }
-                                            else if (User.IsInRole("Driver")) { <span><i class="bi bi-car-front-fill me-1"></i>Driver</span> }
-                                            else { <span><i class="bi bi-person-fill me-1"></i>Customer</span> }
+                                            @if (_navActivePanel == "Admin")       { <span><i class="bi bi-shield-fill-check me-1"></i>Administrator</span> }
+                                            else if (_navActivePanel == "Driver")  { <span><i class="bi bi-car-front-fill me-1"></i>Driver</span> }
+                                            else                                   { <span><i class="bi bi-person-fill me-1"></i>Customer</span> }
                                         </div>
                                     </div>
                                 </li>
                                 <li class="bmc-dropdown-body px-2 py-2">
-                                    @if (User.IsInRole("Customer"))
+                                    @if (_navActivePanel == "Admin")
+                                    {
+                                        <a class="bmc-drop-item" href="/Admin">
+                                            <span class="bmc-drop-icon bmc-icon-blue"><i class="bi bi-speedometer2"></i></span>
+                                            <span class="bmc-drop-label">Admin Dashboard</span>
+                                            <i class="bi bi-chevron-right bmc-drop-arrow"></i>
+                                        </a>
+                                    }
+                                    else if (_navActivePanel == "Driver")
+                                    {
+                                        <a class="bmc-drop-item" asp-area="Driver" asp-controller="Driver" asp-action="Dashboard">
+                                            <span class="bmc-drop-icon bmc-icon-blue"><i class="bi bi-speedometer2"></i></span>
+                                            <span class="bmc-drop-label">Driver Dashboard</span>
+                                            <i class="bi bi-chevron-right bmc-drop-arrow"></i>
+                                        </a>
+                                    }
+                                    else
                                     {
                                         <a class="bmc-drop-item" asp-area="Customer" asp-controller="Customer" asp-action="Dashboard">
                                             <span class="bmc-drop-icon bmc-icon-blue"><i class="bi bi-speedometer2"></i></span>

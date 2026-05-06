@@ -67,13 +67,15 @@
 <section class="bmc-quick-book py-4 bg-white shadow-sm">
     <div class="container">
         <form asp-controller="Booking" asp-action="Create" method="get" class="row g-3 align-items-end">
-            <div class="col-md-4">
+            <div class="col-md-4 position-relative">
                 <label class="form-label fw-semibold small text-muted"><i class="bi bi-geo-alt-fill text-success me-1"></i>Pickup Location</label>
-                <input type="text" class="form-control" name="pickup" placeholder="Enter pickup address" />
+                <input type="text" class="form-control" id="homePickupInput" name="pickup" placeholder="Enter pickup address" autocomplete="off" />
+                <div id="homePickupSuggestions" class="list-group position-absolute w-100 z-3" style="top:100%;left:0;"></div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-4 position-relative">
                 <label class="form-label fw-semibold small text-muted"><i class="bi bi-geo-fill text-danger me-1"></i>Drop Location</label>
-                <input type="text" class="form-control" name="drop" placeholder="Enter drop address" />
+                <input type="text" class="form-control" id="homeDropInput" name="drop" placeholder="Enter drop address" autocomplete="off" />
+                <div id="homeDropSuggestions" class="list-group position-absolute w-100 z-3" style="top:100%;left:0;"></div>
             </div>
             <div class="col-md-2">
                 <label class="form-label fw-semibold small text-muted"><i class="bi bi-calendar3 me-1"></i>Date &amp; Time</label>
@@ -183,13 +185,41 @@
 ════════════════════════════════════════ -->
 <section class="py-5 bg-light">
     <div class="container">
-        <div class="text-center mb-5 reveal">
+        <div class="text-center mb-4 reveal">
             <span class="section-tag">Our Fleet</span>
             <h2 class="fw-bold">Choose Your Ride</h2>
             <div class="section-divider"></div>
             <p class="text-muted">Select from our wide range of vehicles for every need and budget</p>
         </div>
-        <div class="row g-4">
+        <!-- Fleet Filters -->
+        <div class="d-flex flex-wrap justify-content-center gap-2 mb-4 reveal" id="fleetFilters">
+            <button class="btn btn-primary btn-sm px-3 fleet-filter-btn active" data-filter="all">
+                <i class="bi bi-grid-3x2-gap me-1"></i>All Rides
+            </button>
+            <button class="btn btn-outline-secondary btn-sm px-3 fleet-filter-btn" data-filter="4">
+                <i class="bi bi-people me-1"></i>4 Seats
+            </button>
+            <button class="btn btn-outline-secondary btn-sm px-3 fleet-filter-btn" data-filter="6">
+                <i class="bi bi-people me-1"></i>6 Seats
+            </button>
+            <button class="btn btn-outline-secondary btn-sm px-3 fleet-filter-btn" data-filter="12">
+                <i class="bi bi-people me-1"></i>12 Seats
+            </button>
+            <button class="btn btn-outline-warning btn-sm px-3 fleet-filter-btn" data-filter="custom" id="fleetCustomBtn">
+                <i class="bi bi-sliders me-1"></i>Customize
+            </button>
+        </div>
+        <!-- Custom seat input (hidden by default) -->
+        <div class="d-flex justify-content-center mb-4 d-none" id="fleetCustomInput">
+            <div class="input-group" style="max-width:280px;">
+                <span class="input-group-text"><i class="bi bi-people-fill"></i></span>
+                <input type="number" class="form-control" id="fleetCustomSeats" placeholder="Min seats (e.g. 5)" min="1" max="20">
+                <button class="btn btn-warning" id="fleetCustomApply">Apply</button>
+            </div>
+        </div>
+        <!-- No results message -->
+        <p class="text-center text-muted d-none" id="fleetNoResults"><i class="bi bi-search me-1"></i>No vehicles match that seat count.</p>
+        <div class="row g-4" id="fleetGrid">
             @{
                 int cabIdx = 0;
                 var cabColors = new[]
@@ -207,7 +237,7 @@
             @foreach (var cab in Model)
             {
                 var (grad, accent, accentBg) = cabColors[cabIdx % cabColors.Length];
-                <div class="col-md-6 col-lg-3 reveal stagger-@((cabIdx % 4) + 1)">
+                <div class="col-md-6 col-lg-3 reveal stagger-@((cabIdx % 4) + 1) fleet-card-col" data-seats="@cab.Capacity">
                     <div class="card h-100 border-0 shadow-sm text-center overflow-hidden" style="border-radius:16px;transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-6px)';this.style.boxShadow='0 12px 32px rgba(0,0,0,.15)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
                         <!-- Coloured header strip -->
                         <div style="background:@grad;padding:24px 16px 16px;position:relative;">
@@ -241,7 +271,7 @@
                                 @if (cab.HasMusic) { <span class="badge rounded-pill bg-opacity-10 border border-opacity-25" style="font-size:0.68rem;background:rgba(156,39,176,0.1);color:#9c27b0;border-color:rgba(156,39,176,0.25);"><i class="bi bi-music-note-beamed me-1"></i>Music</span> }
                             </div>
                             <p class="fw-bold mb-3" style="color:@accent;font-size:1.1rem;">Starting ₹@cab.MinimumFare</p>
-                            <a asp-controller="Booking" asp-action="Create" asp-route-cabTypeId="@cab.Id"
+                            <a asp-controller="Booking" asp-action="Create" asp-route-cabTypeId="@cab.Id" asp-route-isAC="@cab.IsAC.ToString().ToLower()"
                                class="btn btn-sm w-100 fw-semibold text-white" style="background:@grad;border:none;">Book Now</a>
                         </div>
                     </div>
@@ -253,150 +283,126 @@
 </section>
 
 <!-- ═══════════════════════════════════════
-     POPULAR SERVICES
+     POPULAR SERVICES (MARQUEE)
 ════════════════════════════════════════ -->
-<section class="py-5 bg-white">
+<section class="py-5 bg-white overflow-hidden">
     <div class="container">
-        <div class="text-center mb-5 reveal">
+        <div class="text-center mb-4 reveal">
             <span class="section-tag">What We Offer</span>
             <h2 class="fw-bold">Popular Services</h2>
             <div class="section-divider"></div>
             <p class="text-muted">From daily commutes to special occasions — we've got you covered</p>
         </div>
-        <div class="row g-4">
-            <div class="col-sm-6 col-lg-3 reveal stagger-1">
-                <a asp-controller="Home" asp-action="Services" class="text-decoration-none">
-                    <div class="service-card shadow-sm" style="background:linear-gradient(135deg,#1a1f3c,#2d3561);">
-                        <div class="service-card-body">
-                            <span class="service-tag">POPULAR</span>
-                            <span class="service-card-icon"><i class="bi bi-airplane-fill text-warning"></i></span>
-                            <h6 class="fw-bold text-white mb-1">Airport Transfer</h6>
-                            <p class="text-white-50 small mb-0">Timely pickups &amp; drops. Flight tracking included.</p>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-sm-6 col-lg-3 reveal stagger-2">
-                <a asp-controller="Home" asp-action="Services" class="text-decoration-none">
-                    <div class="service-card shadow-sm" style="background:linear-gradient(135deg,#0d3d6e,#1565c0);">
-                        <div class="service-card-body">
-                            <span class="service-tag">BUSINESS</span>
-                            <span class="service-card-icon"><i class="bi bi-briefcase-fill text-warning"></i></span>
-                            <h6 class="fw-bold text-white mb-1">Corporate Travel</h6>
-                            <p class="text-white-50 small mb-0">Professional, punctual, premium rides for your team.</p>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-sm-6 col-lg-3 reveal stagger-3">
-                <a asp-controller="Home" asp-action="Services" class="text-decoration-none">
-                    <div class="service-card shadow-sm" style="background:linear-gradient(135deg,#1a5c2e,#28a745);">
-                        <div class="service-card-body">
-                            <span class="service-tag">OUTSTATION</span>
-                            <span class="service-card-icon"><i class="bi bi-signpost-2-fill text-warning"></i></span>
-                            <h6 class="fw-bold text-white mb-1">Outstation Trips</h6>
-                            <p class="text-white-50 small mb-0">Long-distance rides to nearby cities, comfortable &amp; safe.</p>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            <div class="col-sm-6 col-lg-3 reveal stagger-4">
-                <a asp-controller="Home" asp-action="Services" class="text-decoration-none">
-                    <div class="service-card shadow-sm" style="background:linear-gradient(135deg,#b71c1c,#e53935);">
-                        <div class="service-card-body">
-                            <span class="service-tag">PILGRIMAGE</span>
-                            <span class="service-card-icon"><i class="bi bi-compass-fill text-warning"></i></span>
-                            <h6 class="fw-bold text-white mb-1">Pilgrimage Tours</h6>
-                            <p class="text-white-50 small mb-0">Kashi, Ayodhya, Vrindavan & more holy destinations.</p>
-                        </div>
-                    </div>
-                </a>
+    </div>
+    @{
+        var marqueeSvcs = new (string Name, string Tag, string Icon, string Grad, string Slug, string Desc)[]
+        {
+            ("Airport Pickup & Drop",         "POPULAR",    "bi-airplane-fill",     "linear-gradient(135deg,#1a1f3c,#2d3561)", "airport-pickup-drop",         "Timely pickups & drops. Flight tracking included."),
+            ("Corporate Travel",              "BUSINESS",   "bi-briefcase-fill",    "linear-gradient(135deg,#4a148c,#7b1fa2)", "corporate-travel",            "Professional, punctual, premium rides for your team."),
+            ("Outstation One-Way",            "OUTSTATION", "bi-signpost-2-fill",   "linear-gradient(135deg,#1a5c2e,#28a745)", "outstation-one-way",          "Long-distance rides to nearby cities, comfortable & safe."),
+            ("Pilgrimage & Tour",             "PILGRIMAGE", "bi-compass-fill",      "linear-gradient(135deg,#b71c1c,#e53935)", "pilgrimage-tour",             "Kashi, Ayodhya, Vrindavan & more holy destinations."),
+            ("Railway Station Pickup & Drop", "TRANSPORT",  "bi-train-front-fill",  "linear-gradient(135deg,#0d3d6e,#1565c0)", "railway-station-pickup-drop", "Hassle-free cabs to/from all major railway stations."),
+            ("Wedding & Events",              "PREMIUM",    "bi-balloon-heart-fill","linear-gradient(135deg,#f57f17,#ff8f00)", "wedding-events",              "Premium decorated fleet for weddings & special occasions."),
+        };
+    }
+    <div class="container">
+        <div class="services-marquee-outer">
+            <div class="services-marquee-track">
+                @for (int _r = 0; _r < 2; _r++)
+                {
+                    foreach (var (name, tag, icon, grad, slug, desc) in marqueeSvcs)
+                    {
+                        <a href="/Home/Services?service=@slug" class="text-decoration-none flex-shrink-0">
+                            <div class="service-card shadow-sm" style="background:@grad;">
+                                <div class="service-card-body">
+                                    <span class="service-tag">@tag</span>
+                                    <span class="service-card-icon"><i class="bi @icon text-warning"></i></span>
+                                    <h6 class="fw-bold text-white mb-1">@name</h6>
+                                    <p class="text-white-50 small mb-0">@desc</p>
+                                </div>
+                            </div>
+                        </a>
+                    }
+                }
             </div>
         </div>
-        <div class="text-center mt-4 reveal">
-            <a asp-controller="Home" asp-action="Services" class="btn btn-outline-primary fw-semibold px-4">
-                <i class="bi bi-grid-3x2-gap me-2"></i>View All Services
-            </a>
-        </div>
+    </div>
+    <div class="text-center mt-4 container reveal">
+        <a asp-controller="Home" asp-action="Services" class="btn btn-outline-primary fw-semibold px-4">
+            <i class="bi bi-grid-3x2-gap me-2"></i>View All Services
+        </a>
     </div>
 </section>
 
 <!-- ═══════════════════════════════════════
-     TOUR PACKAGES
+     TOUR PACKAGES (MARQUEE)
 ════════════════════════════════════════ -->
-<section class="py-5 bg-light">
+<section class="py-5 bg-light overflow-hidden">
     <div class="container">
-        <div class="text-center mb-5 reveal">
+        <div class="text-center mb-4 reveal">
             <span class="section-tag">Pilgrimage &amp; Sightseeing</span>
             <h2 class="fw-bold">Popular Tour Packages</h2>
             <div class="section-divider"></div>
             <p class="text-muted">Curated darshan packages with verified local drivers who know every temple &amp; route</p>
         </div>
-        <div class="row g-4">
-            <div class="col-md-6 col-lg-4 reveal stagger-1">
-                <div class="card border-0 shadow-sm h-100 tour-card-home">
-                    <div class="card-body p-4">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                 style="width:52px;height:52px;background:linear-gradient(135deg,#1a1f3c,#2d3561);">
-                                <i class="bi bi-lamp text-warning fs-4"></i>
-                            </div>
-                            <div>
-                                <h6 class="fw-bold mb-0">Kashi Darshan</h6>
-                                <small class="text-muted"><i class="bi bi-geo-alt text-danger me-1"></i>Varanasi</small>
-                            </div>
-                        </div>
-                        <p class="text-muted small mb-3">Kashi Vishwanath • Dashashwamedh Ghat Aarti • Sarnath • Ghats</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div><small class="text-muted">Starting</small><div class="fw-bold text-success">₹1,499</div></div>
-                            <span class="badge bg-light text-muted small"><i class="bi bi-clock me-1"></i>8 hrs</span>
-                        </div>
-                    </div>
+        @{
+            var tourPkgs = ViewBag.TourPackages as List<BookMyCab.Domain.Entities.TourPackage>;
+            string[] pkgGradients = {
+                "linear-gradient(135deg,#1a1f3c,#2d3561)",
+                "linear-gradient(135deg,#b71c1c,#e53935)",
+                "linear-gradient(135deg,#1565c0,#0d47a1)",
+                "linear-gradient(135deg,#1b5e20,#2e7d32)",
+                "linear-gradient(135deg,#4a148c,#7b1fa2)",
+                "linear-gradient(135deg,#e65100,#f57c00)"
+            };
+        }
+        @if (tourPkgs != null && tourPkgs.Any())
+        {
+            <div class="services-marquee-outer">
+                <div class="services-marquee-track tour-marquee-track">
+                    @for (int _r = 0; _r < 2; _r++)
+                    {
+                        for (int i = 0; i < tourPkgs.Count; i++)
+                        {
+                            var pkg = tourPkgs[i];
+                            var places = pkg.CoveredPlaces?.Split('|', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
+                            var gradient = pkgGradients[i % pkgGradients.Length];
+                            var iconClass = string.IsNullOrWhiteSpace(pkg.IconClass) ? "bi bi-compass" : pkg.IconClass;
+                            <a asp-controller="Home" asp-action="TourDetail" asp-route-id="@pkg.Id"
+                               class="text-decoration-none flex-shrink-0">
+                                <div class="card border-0 shadow-sm h-100 tour-marquee-card">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex align-items-center gap-3 mb-3">
+                                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                                 style="width:52px;height:52px;background:@gradient;">
+                                                <i class="@iconClass text-warning fs-4"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="fw-bold mb-0 text-dark">@pkg.Name</h6>
+                                                <small class="text-muted">
+                                                    @if (places.Any())
+                                                    {
+                                                        <i class="bi bi-geo-alt text-danger me-1"></i>@string.Join(" · ", places)
+                                                    }
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <p class="text-muted small mb-3">@pkg.ShortDescription</p>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <small class="text-muted">Starting</small>
+                                                <div class="fw-bold text-success">₹@pkg.BasePrice.ToString("N0")</div>
+                                            </div>
+                                            <span class="badge bg-light text-muted small"><i class="bi bi-clock me-1"></i>@pkg.DurationHours hrs</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                    }
                 </div>
             </div>
-            <div class="col-md-6 col-lg-4 reveal stagger-2">
-                <div class="card border-0 shadow-sm h-100 tour-card-home">
-                    <div class="card-body p-4">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                 style="width:52px;height:52px;background:linear-gradient(135deg,#b71c1c,#e53935);">
-                                <i class="bi bi-heart-fill text-warning fs-4"></i>
-                            </div>
-                            <div>
-                                <h6 class="fw-bold mb-0">Ayodhya Darshan</h6>
-                                <small class="text-muted"><i class="bi bi-geo-alt text-danger me-1"></i>Ayodhya</small>
-                            </div>
-                        </div>
-                        <p class="text-muted small mb-3">Ram Janmabhoomi • Hanuman Garhi • Kanak Bhavan • Saryu Ghat</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div><small class="text-muted">Starting</small><div class="fw-bold text-success">₹1,799</div></div>
-                            <span class="badge bg-light text-muted small"><i class="bi bi-clock me-1"></i>8 hrs</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-4 reveal stagger-3">
-                <div class="card border-0 shadow-sm h-100 tour-card-home">
-                    <div class="card-body p-4">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                 style="width:52px;height:52px;background:linear-gradient(135deg,#1565c0,#0d47a1);">
-                                <i class="bi bi-star-fill text-warning fs-4"></i>
-                            </div>
-                            <div>
-                                <h6 class="fw-bold mb-0">Vrindavan-Mathura</h6>
-                                <small class="text-muted"><i class="bi bi-geo-alt text-danger me-1"></i>Mathura · Vrindavan</small>
-                            </div>
-                        </div>
-                        <p class="text-muted small mb-3">Krishna Janmabhoomi • Banke Bihari • ISKCON • Prem Mandir</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div><small class="text-muted">Starting</small><div class="fw-bold text-success">₹2,199</div></div>
-                            <span class="badge bg-light text-muted small"><i class="bi bi-clock me-1"></i>10 hrs</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        }
         <div class="text-center mt-4 reveal">
             <a asp-controller="Home" asp-action="Tours" class="btn btn-primary fw-semibold px-4">
                 <i class="bi bi-compass me-2"></i>View All Tour Packages
@@ -543,7 +549,7 @@
                         }
                         else
                         {
-                            <a asp-controller="Booking" asp-action="Create" class="btn btn-dark btn-lg fw-bold">
+                            <a asp-controller="Booking" asp-action="Create" asp-route-coupon="FIRST20" class="btn btn-dark btn-lg fw-bold">
                                 <i class="bi bi-taxi-front me-2"></i>Book &amp; Apply Code
                             </a>
                         }
@@ -828,6 +834,58 @@
 
 @section Scripts {
 <script>
+    // Fleet seat filter
+    (function () {
+        var filterBtns = document.querySelectorAll('.fleet-filter-btn');
+        var cards = document.querySelectorAll('.fleet-card-col');
+        var customInput = document.getElementById('fleetCustomInput');
+        var customSeatsInput = document.getElementById('fleetCustomSeats');
+        var customApply = document.getElementById('fleetCustomApply');
+        var noResults = document.getElementById('fleetNoResults');
+
+        function filterCards(seatFilter) {
+            var visible = 0;
+            cards.forEach(function (col) {
+                var seats = parseInt(col.dataset.seats, 10);
+                var show = seatFilter === 'all' || seats === seatFilter;
+                col.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            noResults.classList.toggle('d-none', visible > 0);
+        }
+
+        filterBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                filterBtns.forEach(function (b) {
+                    b.classList.remove('active', 'btn-primary', 'btn-warning');
+                    b.classList.add(b.dataset.filter === 'custom' ? 'btn-outline-warning' : 'btn-outline-secondary');
+                });
+                this.classList.add('active');
+                this.classList.remove('btn-outline-secondary', 'btn-outline-warning');
+                this.classList.add(this.dataset.filter === 'custom' ? 'btn-warning' : 'btn-primary');
+
+                var f = this.dataset.filter;
+                if (f === 'custom') {
+                    customInput.classList.remove('d-none');
+                    customSeatsInput.focus();
+                    filterCards('all');
+                } else {
+                    customInput.classList.add('d-none');
+                    customSeatsInput.value = '';
+                    filterCards(f === 'all' ? 'all' : parseInt(f, 10));
+                }
+            });
+        });
+
+        customApply.addEventListener('click', function () {
+            var v = parseInt(customSeatsInput.value, 10);
+            if (!isNaN(v) && v > 0) filterCards(v);
+        });
+        customSeatsInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') customApply.click();
+        });
+    })();
+
     // Promo code copy
     document.getElementById('promoCode')?.addEventListener('click', function () {
         navigator.clipboard?.writeText('FIRST20').then(function () {
@@ -835,5 +893,47 @@
             if (copied) { copied.style.display = 'block'; setTimeout(function () { copied.style.display = 'none'; }, 2000); }
         });
     });
+
+    // Quick-search Nominatim autocomplete
+    (function () {
+        function setupHomeAutocomplete(inputId, suggestionsId) {
+            var timeout;
+            document.getElementById(inputId).addEventListener('input', function () {
+                var q = this.value.trim();
+                var $s = document.getElementById(suggestionsId);
+                $s.innerHTML = '';
+                if (q.length < 3) return;
+                clearTimeout(timeout);
+                timeout = setTimeout(function () {
+                    fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&limit=5&countrycodes=in')
+                        .then(function (r) { return r.json(); })
+                        .then(function (results) {
+                            $s.innerHTML = '';
+                            results.slice(0, 5).forEach(function (r) {
+                                var btn = document.createElement('button');
+                                btn.type = 'button';
+                                btn.className = 'list-group-item list-group-item-action border-0 py-2 small';
+                                btn.textContent = r.display_name;
+                                btn.addEventListener('click', function () {
+                                    document.getElementById(inputId).value = r.display_name;
+                                    $s.innerHTML = '';
+                                });
+                                $s.appendChild(btn);
+                            });
+                        })
+                        .catch(function () {});
+                }, 400);
+            });
+        }
+        setupHomeAutocomplete('homePickupInput', 'homePickupSuggestions');
+        setupHomeAutocomplete('homeDropInput', 'homeDropSuggestions');
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('#homePickupInput, #homePickupSuggestions'))
+                document.getElementById('homePickupSuggestions').innerHTML = '';
+            if (!e.target.closest('#homeDropInput, #homeDropSuggestions'))
+                document.getElementById('homeDropSuggestions').innerHTML = '';
+        });
+    })();
 </script>
 }

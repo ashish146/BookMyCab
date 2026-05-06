@@ -1,6 +1,7 @@
 namespace BookMyCab.Domain.Enums;
 
-public enum UserRole { Admin, Driver, Customer }
+[Flags]
+public enum UserRole { Admin = 1, Driver = 2, Customer = 4 }
 
 public enum BookingStatus
 {

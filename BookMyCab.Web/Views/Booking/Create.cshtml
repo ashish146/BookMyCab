@@ -1,5 +1,6 @@
 @using BookMyCab.Domain.Enums
 @model BookMyCab.Web.ViewModels.BookingCreateViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Book a Cab";
 
@@ -18,6 +19,29 @@
 }
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+.cab-type-card-new.cab-suggested {
+    border: 2px solid #22c55e !important;
+    box-shadow: 0 0 0 3px rgba(34,197,94,.18) !important;
+    position: relative;
+}
+.cab-type-card-new.cab-suggested::after {
+    content: '✓ Best fit';
+    position: absolute;
+    top: -1px; right: -1px;
+    background: #22c55e;
+    color: #fff;
+    font-size: .6rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 0 8px 0 8px;
+    letter-spacing: .3px;
+}
+.cab-type-card-new.cab-needs-multiple {
+    border: 2px solid #f59e0b !important;
+    opacity: .75;
+}
+</style>
 
 <!-- Page Header -->
 <div class="booking-page-header">
@@ -150,9 +174,22 @@
                                         </div>
                                         <span asp-validation-for="ScheduledAt" class="text-danger small"></span>
                                     </div>
-                                    <!-- AC toggle: shown for Rental only -->
-                                    <div class="border rounded p-2 bg-light" id="rentalAcSection" style="display:none">
-                                        <div class="fw-semibold small text-muted mb-2"><i class="bi bi-thermometer-snow me-1"></i>Climate</div>
+                                    <!-- Passengers (moved into Trip Details) -->
+                                    <div class="mb-3">
+                                        <label asp-for="PassengerCount" class="form-label fw-semibold small text-muted">Passengers</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <button type="button" class="btn btn-outline-secondary px-3 py-1 fw-bold" id="passDec" style="font-size:1rem;line-height:1.4;border-radius:8px">−</button>
+                                            <input asp-for="PassengerCount" id="passengerCountInput" type="number" min="1" max="100"
+                                                   class="form-control text-center fw-bold"
+                                                   style="width:64px;font-size:1rem;border-radius:8px;padding:6px 4px" />
+                                            <button type="button" class="btn btn-outline-secondary px-3 py-1 fw-bold" id="passInc" style="font-size:1rem;line-height:1.4;border-radius:8px">+</button>
+                                            <span class="text-muted small" id="passengerLabel">passenger</span>
+                                        </div>
+                                        <span asp-validation-for="PassengerCount" class="text-danger small"></span>
+                                    </div>
+                                    <!-- AC toggle: shown for all booking types -->
+                                    <div class="border rounded p-2 bg-light" id="rentalAcSection">
+                                        <div class="fw-semibold small text-muted mb-2"><i class="bi bi-thermometer-snow me-1"></i>Climate Preference</div>
                                         <div class="ac-toggle-group w-100">
                                             <button type="button" class="ac-toggle-btn active flex-fill" id="btnNonAC" data-ac="false">
                                                 <i class="bi bi-wind"></i>Non-AC
@@ -161,7 +198,7 @@
                                                 <i class="bi bi-thermometer-snow"></i>AC
                                             </button>
                                         </div>
-                                        <div class="text-muted mt-1" style="font-size:0.7rem"><i class="bi bi-info-circle me-1"></i>AC adds 10% for rental packages</div>
+                                        <div class="text-muted mt-1" style="font-size:0.7rem" id="acHintText"><i class="bi bi-info-circle me-1"></i>AC adds 10% to fare</div>
                                     </div>
                                     <input type="hidden" name="IsAcRequired" id="isAcRequired" value="false" />
                                 </div>
@@ -180,6 +217,10 @@
                                 You can select multiple ride types
                             </div>
 
+                            <!-- Cab suggestion banner -->
+                            <div id="cabSuggestionBanner" style="display:none" class="mb-3 rounded-3 px-3 py-2" style="background:linear-gradient(90deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac">
+                            </div>
+
                             <!-- Cab Type -->
                             <div class="mb-4">
                                 <div class="row g-2" id="cabTypeSelector">
@@ -194,6 +235,7 @@
                                                    data-cab-id="@cab.Id"
                                                    data-base-fare="@cab.BaseFare" data-per-km="@cab.PerKmRate"
                                                    data-min-fare="@cab.MinimumFare"
+                                                   data-capacity="@seats"
                                                    data-ac="false">
                                                 @if (hasTag)
                                                 {
@@ -208,13 +250,25 @@
                                                     <i class="bi bi-people-fill"></i>@seats seats
                                                 </span>
                                             </label>
-                                            <div class="cab-ac-pill" id="acPill_@cab.Id" style="display:none">
-                                                <button type="button" class="cab-ac-pill-btn active" data-cab-id="@cab.Id" data-ac="false">
-                                                    <i class="bi bi-wind me-1"></i>Non-AC
-                                                </button>
-                                                <button type="button" class="cab-ac-pill-btn" data-cab-id="@cab.Id" data-ac="true">
-                                                    <i class="bi bi-thermometer-snow me-1"></i>AC
-                                                </button>
+                                            <div class="cab-qty-panel" id="qtyPanel_@cab.Id" style="display:none">
+                                                <div class="d-flex gap-1">
+                                                    <div class="cab-qty-group flex-fill">
+                                                        <span class="qty-label"><i class="bi bi-wind"></i> Non-AC</span>
+                                                        <div class="qty-controls">
+                                                            <button type="button" class="qty-btn" data-cab-id="@cab.Id" data-ac="false" data-action="dec">−</button>
+                                                            <span class="qty-val" id="qty_@(cab.Id)_0">0</span>
+                                                            <button type="button" class="qty-btn" data-cab-id="@cab.Id" data-ac="false" data-action="inc">+</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="cab-qty-group flex-fill">
+                                                        <span class="qty-label"><i class="bi bi-thermometer-snow"></i> AC</span>
+                                                        <div class="qty-controls">
+                                                            <button type="button" class="qty-btn" data-cab-id="@cab.Id" data-ac="true" data-action="dec">−</button>
+                                                            <span class="qty-val" id="qty_@(cab.Id)_1">0</span>
+                                                            <button type="button" class="qty-btn" data-cab-id="@cab.Id" data-ac="true" data-action="inc">+</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     }
@@ -242,28 +296,11 @@
                                 </div>
                             </div>
 
-                            <!-- Section 4: Passengers -->
+                            <!-- Section 4: Passengers & Contact -->
                             <div class="form-section-divider">
                                 <div class="fsd-num">4</div>
-                                <span class="fsd-label">Passengers</span>
+                                <span class="fsd-label">Passenger Details</span>
                                 <div class="fsd-line"></div>
-                            </div>
-
-                            <!-- Passengers -->
-                            <div class="mb-3">
-                                <label asp-for="PassengerCount" class="form-label fw-semibold small text-muted">Number of Passengers</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border-end-0">
-                                        <i class="bi bi-people text-primary"></i>
-                                    </span>
-                                    <select asp-for="PassengerCount" class="form-select border-start-0">
-                                        @for (int i = 1; i <= 7; i++)
-                                        {
-                                            <option value="@i">@i passenger@(i > 1 ? "s" : "")</option>
-                                        }
-                                        <option value="8">More than 7+</option>
-                                    </select>
-                                </div>
                             </div>
 
                             <!-- Book for someone else -->
@@ -432,8 +469,124 @@
 @section Scripts {
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        @if (ViewBag.AutoApplyCoupon != null)
+        {
+            <text>window.autoCouponCode = '@ViewBag.AutoApplyCoupon';</text>
+        }
+        window.bookingMapConfig = {
+            countryCode: '@Configuration["MapConfig:CountryCode"]',
+            countryName: '@Configuration["MapConfig:CountryName"]',
+            latMin: @Configuration["MapConfig:LatMin"],
+            latMax: @Configuration["MapConfig:LatMax"],
+            lngMin: @Configuration["MapConfig:LngMin"],
+            lngMax: @Configuration["MapConfig:LngMax"]
+        };
+    </script>
     <script src="~/js/booking.js" asp-append-version="true"></script>
     <script>
+        // Passenger stepper + cab suggestion engine
+        (function () {
+            var input  = document.getElementById('passengerCountInput');
+            var label  = document.getElementById('passengerLabel');
+            var banner = document.getElementById('cabSuggestionBanner');
+
+            // Build cab data from DOM once
+            function getCabData() {
+                return Array.from(document.querySelectorAll('#cabTypeSelector label.cab-type-card-new')).map(function (el) {
+                    return {
+                        id:       el.dataset.cabId,
+                        name:     el.querySelector('.cab-card-name')?.textContent?.trim() || '',
+                        capacity: parseInt(el.dataset.capacity) || 4
+                    };
+                });
+            }
+
+            function updateLabel() {
+                var v = parseInt(input.value) || 1;
+                label.textContent = v === 1 ? 'passenger' : 'passengers';
+            }
+
+            function suggestCabs(count) {
+                var cabs = getCabData();
+                if (!cabs.length || count <= 1) { banner.style.display = 'none'; clearHighlights(); return; }
+
+                // Separate cabs that fit vs. need multiples
+                var fits    = cabs.filter(function (c) { return c.capacity >= count; });
+                var partial = cabs.filter(function (c) { return c.capacity < count; });
+
+                // Highlight matching cab cards
+                cabs.forEach(function (c) {
+                    var lbl = document.querySelector('label[data-cab-id="' + c.id + '"]');
+                    if (!lbl) return;
+                    lbl.classList.remove('cab-suggested', 'cab-needs-multiple');
+                    if (c.capacity >= count)  lbl.classList.add('cab-suggested');
+                    else                       lbl.classList.add('cab-needs-multiple');
+                });
+
+                // Build banner message
+                var html = '';
+                if (fits.length) {
+                    var names = fits.map(function (c) { return '<strong>' + c.name + '</strong> (' + c.capacity + ' seats)'; }).join(', ');
+                    html += '<div style="display:flex;align-items:flex-start;gap:10px">' +
+                            '<i class="bi bi-lightbulb-fill text-success mt-1" style="font-size:1rem;flex-shrink:0"></i>' +
+                            '<div><div class="fw-semibold small text-success mb-1">Recommended for ' + count + ' passengers</div>' +
+                            '<div class="small text-success-emphasis">' + names + ' can fit everyone in a single vehicle.</div></div></div>';
+                }
+                if (partial.length) {
+                    // Best cab by capacity
+                    var best = partial.reduce(function (a, b) { return a.capacity >= b.capacity ? a : b; });
+                    var needed = Math.ceil(count / best.capacity);
+                    html += (html ? '<hr style="border-color:#bbf7d0;margin:8px 0">' : '') +
+                            '<div style="display:flex;align-items:flex-start;gap:10px">' +
+                            '<i class="bi bi-info-circle-fill text-warning mt-1" style="font-size:1rem;flex-shrink:0"></i>' +
+                            '<div class="small text-warning-emphasis"><strong>' + best.name + '</strong>: need <strong>' + needed + ' vehicles</strong> (' + best.capacity + ' seats each) for ' + count + ' passengers.</div></div>';
+                }
+
+                banner.style.cssText = 'display:block;background:linear-gradient(90deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;border-radius:10px;padding:10px 14px;margin-bottom:12px';
+                banner.innerHTML = html;
+            }
+
+            function clearHighlights() {
+                document.querySelectorAll('label.cab-type-card-new').forEach(function (el) {
+                    el.classList.remove('cab-suggested', 'cab-needs-multiple');
+                });
+            }
+
+            function onPassengerChange() {
+                var v = parseInt(input.value);
+                if (isNaN(v) || v < 1) { input.value = 1; v = 1; }
+                if (v > 100) { input.value = 100; v = 100; }
+                updateLabel();
+                suggestCabs(v);
+            }
+
+            document.getElementById('passDec').addEventListener('click', function () {
+                var v = parseInt(input.value) || 1;
+                if (v > 1) { input.value = v - 1; onPassengerChange(); }
+            });
+            document.getElementById('passInc').addEventListener('click', function () {
+                var v = parseInt(input.value) || 1;
+                if (v < 100) { input.value = v + 1; onPassengerChange(); }
+            });
+            input.addEventListener('input', onPassengerChange);
+            updateLabel();
+        })();
+
+        // Update AC hint text based on booking type
+        (function () {
+            function updateAcHint() {
+                var isRental = document.getElementById('rental').checked;
+                var hint = document.getElementById('acHintText');
+                if (hint) hint.innerHTML = isRental
+                    ? '<i class="bi bi-info-circle me-1"></i>AC adds 10% for rental packages'
+                    : '<i class="bi bi-info-circle me-1"></i>AC preference sent to assigned driver';
+            }
+            document.getElementById('oneWay').addEventListener('change', updateAcHint);
+            document.getElementById('rental').addEventListener('change', updateAcHint);
+            updateAcHint();
+        })();
+
         document.getElementById('bookForOtherToggle').addEventListener('change', function () {
             var section = document.getElementById('passengerDetailsSection');
             section.style.display = this.checked ? 'block' : 'none';
@@ -441,5 +594,32 @@
                 section.querySelectorAll('input').forEach(function (el) { el.value = ''; });
             }
         });
+
+        // Auto-select cab and AC preference when arriving from the home page fleet cards
+        (function () {
+            var params = new URLSearchParams(window.location.search);
+            var cabTypeId = params.get('cabTypeId');
+            var isAC = params.get('isAC') === 'true';
+            if (!cabTypeId) return;
+
+            var checkbox = document.getElementById('cab_' + cabTypeId);
+            if (!checkbox) return;
+
+            // Check the cab checkbox (triggers the booking.js change handler)
+            checkbox.checked = true;
+            checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+
+            if (isAC) {
+                // Increment AC first so total qty never hits 0 (which would trigger auto-deselect)
+                var incAc    = document.querySelector('.qty-btn[data-cab-id="' + cabTypeId + '"][data-ac="true"][data-action="inc"]');
+                var decNonAc = document.querySelector('.qty-btn[data-cab-id="' + cabTypeId + '"][data-ac="false"][data-action="dec"]');
+                if (incAc)    incAc.click();
+                if (decNonAc) decNonAc.click();
+            }
+
+            // Scroll the cab selector into view
+            var label = document.querySelector('label[for="cab_' + cabTypeId + '"]');
+            if (label) label.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        })();
     </script>
 }

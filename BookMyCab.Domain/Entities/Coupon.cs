@@ -14,6 +14,7 @@ public class Coupon
     public DateTime ValidFrom { get; set; }
     public DateTime ValidTo { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool IsOneTimePerUser { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Booking> Bookings { get; set; } = new List<Booking>();

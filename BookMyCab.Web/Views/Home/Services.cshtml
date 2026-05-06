@@ -35,12 +35,15 @@
     }
     else
     {
+        @functions {
+            string SvcSlug(string n) => n.ToLower().Replace(" & ", "-").Replace(" ", "-");
+        }
         <div class="row g-4 mb-5">
             @{int idx = 0;}
             @foreach (var svc in Model)
             {
                 var features = svc.Features.Split('|', StringSplitOptions.RemoveEmptyEntries);
-                <div class="col-md-6 col-lg-4 reveal stagger-@((idx % 3) + 1)">
+                <div class="col-md-6 col-lg-4 reveal stagger-@((idx % 3) + 1)" id="svc-@SvcSlug(svc.Name)">
                     <div class="card border-0 shadow-sm h-100 svc-detail-card">
                         <div class="card-header border-0 py-4 px-4 rounded-top-3"
                              style="background:@(string.IsNullOrWhiteSpace(svc.GradientStyle) ? "linear-gradient(135deg,#1a1f3c,#2d3561)" : svc.GradientStyle)">
@@ -107,4 +110,20 @@
     .svc-detail-card { transition: transform .25s, box-shadow .25s; }
     .svc-detail-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,.12) !important; }
 </style>
+}
+
+@section Scripts {
+<script>
+(function () {
+    var slug = new URLSearchParams(window.location.search).get('service');
+    if (!slug) return;
+    var el = document.getElementById('svc-' + slug);
+    if (!el) return;
+    setTimeout(function () {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('svc-highlighted');
+        setTimeout(function () { el.classList.remove('svc-highlighted'); }, 4000);
+    }, 300);
+})();
+</script>
 }

@@ -1,54 +1,116 @@
 @using BookMyCab.Domain.Entities
 @model IEnumerable<Review>
 @{
-    ViewData["Title"] = "My Ratings";
+    ViewData["Title"] = "Ratings & Reviews";
     dynamic driver = ViewBag.Driver;
+    double avgRating = driver?.Rating ?? 0.0;
+    int totalRatings = driver?.TotalRatings ?? 0;
+    var list = Model.ToList();
+    int[] dist = new int[5];
+    foreach (var r in list) { if (r.Rating >= 1 && r.Rating <= 5) dist[r.Rating - 1]++; }
 }
 
-<div class="container py-4">
-    <div class="d-flex align-items-center mb-4 gap-4">
-        <h4 class="fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>My Ratings</h4>
-        <div class="ms-auto text-end">
-            <div class="fs-3 fw-bold text-warning">@driver?.Rating?.ToString("F1")</div>
-            <div class="text-muted small">@driver?.TotalRatings reviews</div>
+<div class="d-flex align-items-center gap-3 mb-4">
+    <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#1a1f3c,#2d3561);display:flex;align-items:center;justify-content:center;">
+        <i class="bi bi-star-fill text-warning fs-5"></i>
+    </div>
+    <div>
+        <h5 class="fw-bold mb-0">Ratings &amp; Reviews</h5>
+        <div class="text-muted small">Customer feedback from your completed trips</div>
+    </div>
+</div>
+
+<!-- Summary Row -->
+@if (list.Any())
+{
+    <div class="cp-card mb-4">
+        <div class="row align-items-center g-3">
+            <!-- Big score -->
+            <div class="col-auto text-center px-4" style="border-right:1px solid #e2e8f0;">
+                <div style="font-size:3.5rem;font-weight:800;line-height:1;color:#1a1f3c;">@avgRating.ToString("F1")</div>
+                <div class="text-warning my-1">
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        if (i <= Math.Floor(avgRating))
+                        {
+                            <i class="bi bi-star-fill"></i>
+                        }
+                        else if (i - avgRating < 1)
+                        {
+                            <i class="bi bi-star-half"></i>
+                        }
+                        else
+                        {
+                            <i class="bi bi-star"></i>
+                        }
+                    }
+                </div>
+                <div class="text-muted small">@totalRatings review@(totalRatings == 1 ? "" : "s")</div>
+            </div>
+            <!-- Distribution bars -->
+            <div class="col">
+                @for (int star = 5; star >= 1; star--)
+                {
+                    int count = dist[star - 1];
+                    double pct = totalRatings > 0 ? (count * 100.0 / totalRatings) : 0;
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="text-warning" style="font-size:.75rem;width:60px;text-align:right;flex-shrink:0;">
+                            @for (int s = 1; s <= star; s++) { <i class="bi bi-star-fill" style="font-size:.6rem;"></i> }
+                        </div>
+                        <div class="flex-grow-1" style="height:8px;background:#f1f5f9;border-radius:100px;overflow:hidden;">
+                            <div style="width:@pct.ToString("F0")%;height:100%;background:linear-gradient(90deg,#ffc107,#e67e00);border-radius:100px;"></div>
+                        </div>
+                        <div class="text-muted" style="font-size:.72rem;width:28px;text-align:right;flex-shrink:0;">@count</div>
+                    </div>
+                }
+            </div>
         </div>
     </div>
+}
 
-    @if (!Model.Any())
-    {
-        <div class="text-center py-5">
-            <i class="bi bi-star fs-1 text-muted"></i>
-            <p class="text-muted mt-3">No reviews yet. Complete trips to get rated.</p>
-        </div>
-    }
-    else
-    {
-        <div class="row g-3">
-            @foreach (var review in Model)
-            {
-                <div class="col-md-6">
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <div>
-                                    <p class="fw-semibold mb-0">@review.Customer?.FullName</p>
-                                    <small class="text-muted">@review.CreatedAt.ToString("dd MMM yyyy")</small>
-                                </div>
-                                <div class="text-warning">
-                                    @for (int i = 1; i <= 5; i++)
-                                    {
-                                        <i class="bi bi-star@(i <= review.Rating ? "-fill" : "")"></i>
-                                    }
-                                </div>
+<!-- Review Cards -->
+@if (!list.Any())
+{
+    <div class="cp-card text-center py-5">
+        <i class="bi bi-star fs-1 text-muted"></i>
+        <p class="text-muted mt-3 mb-0">No reviews yet. Complete trips to get rated by customers.</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var review in list)
+        {
+            <div class="col-md-6">
+                <div class="cp-card h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-semibold" style="font-size:.9rem;">@review.Customer?.FullName</div>
+                            <div class="text-muted" style="font-size:.73rem;">@review.CreatedAt.ToString("dd MMM yyyy")</div>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <div class="text-warning">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <i class="bi bi-star@(i <= review.Rating ? "-fill" : "")" style="font-size:.8rem;"></i>
+                                }
                             </div>
-                            @if (!string.IsNullOrEmpty(review.Comment))
-                            {
-                                <p class="text-muted small mb-0 fst-italic">"@review.Comment"</p>
-                            }
+                            <span class="fw-bold small">@review.Rating</span>
                         </div>
                     </div>
+                    @if (!string.IsNullOrEmpty(review.Comment))
+                    {
+                        <p class="text-muted small mb-2 fst-italic">"@review.Comment"</p>
+                    }
+                    @if (review.Booking != null)
+                    {
+                        <a asp-action="TripDetail" asp-route-id="@review.BookingId"
+                           class="text-primary" style="font-size:.72rem;text-decoration:none;">
+                            <i class="bi bi-arrow-right me-1"></i>View Trip #@review.Booking.BookingNumber
+                        </a>
+                    }
                 </div>
-            }
-        </div>
-    }
-</div>
+            </div>
+        }
+    </div>
+}

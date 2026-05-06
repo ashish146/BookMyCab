@@ -247,7 +247,7 @@ public class BookingService(IUnitOfWork uow, INotificationService notifications)
     }
 
     public async Task<(bool Success, string Message, decimal Discount)> ApplyCouponAsync(
-        string code, decimal orderAmount)
+        string code, decimal orderAmount, int? userId = null)
     {
         var coupon = await uow.Coupons.Query()
             .AsNoTracking()
@@ -259,6 +259,16 @@ public class BookingService(IUnitOfWork uow, INotificationService notifications)
             return (false, $"Minimum order amount is ₹{coupon.MinOrderAmount}.", 0);
         if (coupon.UsageLimit.HasValue && coupon.UsageCount >= coupon.UsageLimit)
             return (false, "Coupon usage limit reached.", 0);
+
+        if (coupon.IsOneTimePerUser && userId.HasValue)
+        {
+            var alreadyUsed = await uow.Bookings.Query()
+                .AsNoTracking()
+                .AnyAsync(b => b.CouponId == coupon.Id && b.CustomerId == userId.Value
+                    && b.Status != BookMyCab.Domain.Enums.BookingStatus.Cancelled);
+            if (alreadyUsed)
+                return (false, "You have already used this coupon.", 0);
+        }
 
         decimal discount = coupon.IsPercentage
             ? orderAmount * coupon.DiscountValue / 100

@@ -32,4 +32,15 @@ public interface IDriverService
         DateTime? insuranceExpiry = null, DateTime? pollutionExpiry = null,
         DateTime? fitnessExpiry = null, DateTime? rcExpiry = null, DateTime? permitExpiry = null);
     Task<(bool Success, string Message)> UpdateProfilePhotoAsync(int driverId, string photoPath);
+    Task<(bool Success, string Message)> UpdateVehicleAsync(int driverId, string make, string model,
+        string color, string registrationNumber, int year, int cabTypeId,
+        DateTime? insuranceExpiry, DateTime? pollutionExpiry, DateTime? fitnessExpiry,
+        DateTime? rcExpiry, DateTime? permitExpiry);
+    Task<(bool Success, string Message)> UpdateDocumentExpiryAsync(int driverId, DocumentType type, DateTime expiryDate);
+    Task<Booking?> GetActiveBookingAsync(int driverId);
+    Task<Booking?> GetTripDetailAsync(int bookingId, int driverId);
+    Task<IEnumerable<DriverPayout>> GetDriverPayoutsAsync(int driverId);
+    Task<(bool Success, string Message)> RequestPayoutAsync(int driverId, decimal amount, DateTime periodFrom, DateTime periodTo);
+    Task<(bool Success, string Message)> CancelAssignedTripAsync(int bookingId, int driverId, string reason);
+    Task RecalculateRatingAsync(int driverId);
 }

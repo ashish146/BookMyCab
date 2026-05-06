@@ -208,14 +208,25 @@ public class DriverService(IUnitOfWork uow, INotificationService notificationSer
         return driver.OnlineStatus;
     }
 
-    public async Task<IEnumerable<Booking>> GetPendingRequestsAsync(int driverId) =>
-        await uow.Bookings.Query()
+    public async Task<IEnumerable<Booking>> GetPendingRequestsAsync(int driverId)
+    {
+        var driver = await uow.Drivers.Query()
+            .AsNoTracking()
+            .Include(d => d.Vehicle)
+            .FirstOrDefaultAsync(d => d.Id == driverId);
+
+        var query = uow.Bookings.Query()
             .AsNoTracking()
             .Include(b => b.Customer)
             .Include(b => b.CabType)
-            .Where(b => b.Status == BookingStatus.Pending && b.DriverId == null)
-            .OrderBy(b => b.ScheduledAt)
-            .ToListAsync();
+            .Where(b => b.Status == BookingStatus.Pending && b.DriverId == null);
+
+        // Filter by driver's cab type when possible
+        if (driver?.Vehicle?.CabTypeId != null)
+            query = query.Where(b => b.CabTypeId == driver.Vehicle.CabTypeId);
+
+        return await query.OrderBy(b => b.ScheduledAt).ToListAsync();
+    }
 
     public async Task<(bool Success, string Message)> AcceptBookingAsync(int bookingId, int driverId)
     {
@@ -316,6 +327,7 @@ public class DriverService(IUnitOfWork uow, INotificationService notificationSer
             Remarks = $"Trip completed. Distance: {actualKm} km"
         });
         await uow.SaveChangesAsync();
+        await RecalculateRatingAsync(driverId);
         return (true, "Trip completed.");
     }
 
@@ -434,6 +446,139 @@ public class DriverService(IUnitOfWork uow, INotificationService notificationSer
         uow.Drivers.Update(driver);
         await uow.SaveChangesAsync();
         return (true, "Profile photo updated.");
+    }
+
+    public async Task<(bool Success, string Message)> UpdateVehicleAsync(
+        int driverId, string make, string model, string color,
+        string registrationNumber, int year, int cabTypeId,
+        DateTime? insuranceExpiry, DateTime? pollutionExpiry,
+        DateTime? fitnessExpiry, DateTime? rcExpiry, DateTime? permitExpiry)
+    {
+        var vehicle = await uow.Vehicles.Query()
+            .FirstOrDefaultAsync(v => v.DriverId == driverId);
+        if (vehicle == null) return (false, "Vehicle not found.");
+
+        vehicle.Make = make;
+        vehicle.Model = model;
+        vehicle.Color = color;
+        vehicle.RegistrationNumber = registrationNumber;
+        vehicle.Year = year;
+        vehicle.CabTypeId = cabTypeId;
+        vehicle.InsuranceExpiry = insuranceExpiry;
+        vehicle.PollutionExpiry = pollutionExpiry;
+        vehicle.FitnessExpiry = fitnessExpiry;
+        vehicle.RCExpiry = rcExpiry;
+        vehicle.PermitExpiry = permitExpiry;
+        uow.Vehicles.Update(vehicle);
+        await uow.SaveChangesAsync();
+        return (true, "Vehicle details updated.");
+    }
+
+    public async Task<(bool Success, string Message)> UpdateDocumentExpiryAsync(int driverId, DocumentType type, DateTime expiryDate)
+    {
+        var doc = await uow.Documents.Query()
+            .FirstOrDefaultAsync(d => d.DriverId == driverId && d.DocumentType == type);
+        if (doc == null) return (false, "Document not found. Please upload the document first.");
+        doc.ExpiryDate = expiryDate;
+        uow.Documents.Update(doc);
+        await uow.SaveChangesAsync();
+        return (true, "Expiry date updated.");
+    }
+
+    public async Task<Booking?> GetActiveBookingAsync(int driverId) =>
+        await uow.Bookings.Query()
+            .AsNoTracking()
+            .Include(b => b.Customer)
+            .Include(b => b.CabType)
+            .Where(b => b.DriverId == driverId &&
+                        (b.Status == BookingStatus.Confirmed ||
+                         b.Status == BookingStatus.DriverAssigned ||
+                         b.Status == BookingStatus.OnTrip))
+            .OrderByDescending(b => b.UpdatedAt)
+            .FirstOrDefaultAsync();
+
+    public async Task<Booking?> GetTripDetailAsync(int bookingId, int driverId) =>
+        await uow.Bookings.Query()
+            .AsNoTracking()
+            .Include(b => b.Customer)
+            .Include(b => b.CabType)
+            .Include(b => b.Review)
+            .Include(b => b.Payment)
+            .Include(b => b.StatusHistory)
+            .Include(b => b.ExtraCharges)
+            .FirstOrDefaultAsync(b => b.Id == bookingId && b.DriverId == driverId);
+
+    public async Task<IEnumerable<DriverPayout>> GetDriverPayoutsAsync(int driverId) =>
+        await uow.DriverPayouts.Query()
+            .AsNoTracking()
+            .Where(p => p.DriverId == driverId)
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync();
+
+    public async Task<(bool Success, string Message)> RequestPayoutAsync(
+        int driverId, decimal amount, DateTime periodFrom, DateTime periodTo)
+    {
+        var driver = await uow.Drivers.GetByIdAsync(driverId);
+        if (driver == null) return (false, "Driver not found.");
+        if (amount <= 0) return (false, "Amount must be greater than zero.");
+
+        var pendingExists = await uow.DriverPayouts.Query()
+            .AnyAsync(p => p.DriverId == driverId && p.Status == PayoutStatus.Pending);
+        if (pendingExists) return (false, "You already have a pending payout request.");
+
+        await uow.DriverPayouts.AddAsync(new DriverPayout
+        {
+            DriverId = driverId,
+            Amount = amount,
+            PeriodFrom = periodFrom,
+            PeriodTo = periodTo,
+            Status = PayoutStatus.Pending
+        });
+        await uow.SaveChangesAsync();
+        return (true, "Payout request submitted successfully.");
+    }
+
+    public async Task<(bool Success, string Message)> CancelAssignedTripAsync(int bookingId, int driverId, string reason)
+    {
+        var booking = await uow.Bookings.GetByIdAsync(bookingId);
+        if (booking == null || booking.DriverId != driverId)
+            return (false, "Booking not found.");
+        if (booking.Status == BookingStatus.OnTrip)
+            return (false, "Cannot cancel a trip that has already started.");
+        if (booking.Status != BookingStatus.Confirmed && booking.Status != BookingStatus.DriverAssigned)
+            return (false, "Booking cannot be cancelled at this stage.");
+
+        booking.DriverId = null;
+        booking.Status = BookingStatus.Pending;
+        booking.UpdatedAt = DateTime.UtcNow;
+        uow.Bookings.Update(booking);
+        await uow.BookingStatusHistories.AddAsync(new BookingStatusHistory
+        {
+            BookingId = bookingId,
+            Status = BookingStatus.Pending,
+            Remarks = $"Driver cancelled: {reason}"
+        });
+        await uow.SaveChangesAsync();
+        return (true, "Trip cancelled. Booking is back in the queue.");
+    }
+
+    public async Task RecalculateRatingAsync(int driverId)
+    {
+        var reviews = await uow.Reviews.Query()
+            .AsNoTracking()
+            .Where(r => r.DriverId == driverId)
+            .Select(r => r.Rating)
+            .ToListAsync();
+
+        if (reviews.Count == 0) return;
+
+        var driver = await uow.Drivers.GetByIdAsync(driverId);
+        if (driver == null) return;
+
+        driver.Rating = Math.Round(reviews.Average(), 2);
+        driver.TotalRatings = reviews.Count;
+        uow.Drivers.Update(driver);
+        await uow.SaveChangesAsync();
     }
 
     public async Task<object> GetEarningsSummaryAsync(int driverId)

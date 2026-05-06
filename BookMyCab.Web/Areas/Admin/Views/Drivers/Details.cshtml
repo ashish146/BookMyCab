@@ -56,7 +56,8 @@
     <span class="status-badge status-@onlineColor">
         <i class="bi bi-circle-fill pulse-dot"></i>@Model.OnlineStatus
     </span>
-    <button class="btn btn-light btn-sm px-3 fw-semibold" id="btnEditDriver">
+    <button type="button" class="btn btn-light btn-sm px-3 fw-semibold" id="btnEditDriver"
+            data-bs-toggle="modal" data-bs-target="#editModal">
         <i class="bi bi-pencil-square me-1"></i>Edit Driver
     </button>
 }
@@ -790,8 +791,8 @@
 </div>
 
 <!-- ── Edit Modal ── -->
-<div class=”modal fade” id=”editModal” tabindex=”-1”>
-    <div class=”modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable”>
+<div class=”modal fade” id=”editModal” tabindex=”-1” aria-hidden=”true”>
+    <div class=”modal-dialog modal-lg modal-dialog-centered”>
         <div class=”modal-content edit-modal-card”>
             <form asp-controller=”Drivers” asp-action=”Update” method=”post”>
                 <input type=”hidden” name=”DriverId” value=”@Model.Id” />
@@ -1396,14 +1397,6 @@
         btn.addEventListener('click', function () { switchEditTab(this.getAttribute('data-target')); });
     });
 
-    // Open edit modal
-    var btnEditDriver = document.getElementById('btnEditDriver');
-    if (btnEditDriver) {
-        btnEditDriver.addEventListener('click', function () {
-            bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).show();
-        });
-    }
-
     // Reset validation state when modal opens
     var editModalEl = document.getElementById('editModal');
     if (editModalEl) {
@@ -1499,7 +1492,10 @@
     function openRejectDoc(docId, label) {
         document.getElementById('rejectDocId').value = docId;
         document.getElementById('rejectDocLabel').textContent = label;
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('rejectDocModal')).show();
+        var rejectDocEl = document.getElementById('rejectDocModal');
+        var existing = bootstrap.Modal.getInstance(rejectDocEl);
+        if (existing) existing.dispose();
+        new bootstrap.Modal(rejectDocEl).show();
     }
 
     // Clear error on input

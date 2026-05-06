@@ -1,0 +1,159 @@
+@using BookMyCab.Domain.Enums
+@model BookMyCab.Domain.Entities.Booking
+@{
+    ViewData["Title"] = $"Trip #{Model.BookingNumber}";
+    var statusColor = Model.Status switch {
+        BookingStatus.Completed  => ("#dcfce7","#166534"),
+        BookingStatus.Cancelled  => ("#fee2e2","#991b1b"),
+        BookingStatus.OnTrip     => ("#eff6ff","#1d4ed8"),
+        _                        => ("#f1f5f9","#475569")
+    };
+    var driverShare = (Model.FinalFare ?? 0) * 0.8m;
+}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+    <a asp-action="Earnings" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+    <div>
+        <h5 class="fw-bold mb-0">Trip #@Model.BookingNumber</h5>
+        <div class="text-muted small">@Model.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")</div>
+    </div>
+    <span class="badge ms-auto" style="background:@statusColor.Item1;color:@statusColor.Item2;padding:6px 14px;border-radius:100px;font-size:.78rem;">
+        @Model.Status
+    </span>
+</div>
+
+<div class="row g-3">
+    <!-- Left -->
+    <div class="col-lg-7">
+
+        <!-- Customer & Route -->
+        <div class="cp-card mb-3">
+            <h6 class="fw-bold mb-3" style="font-size:.85rem;"><i class="bi bi-person-fill me-2 text-primary"></i>Customer</h6>
+            <div class="fw-semibold">@(Model.PassengerName ?? Model.Customer?.FullName)</div>
+            <div class="text-muted small mb-3">@(Model.PassengerMobile ?? Model.Customer?.Phone)</div>
+
+            <div class="d-flex gap-2 align-items-start mb-2">
+                <i class="bi bi-geo-alt-fill text-success mt-1"></i>
+                <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Pickup</div>
+                <div class="small fw-semibold">@Model.PickupAddress</div></div>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.DropAddress))
+            {
+                <div class="d-flex gap-2 align-items-start">
+                    <i class="bi bi-geo-fill text-danger mt-1"></i>
+                    <div><div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Drop</div>
+                    <div class="small fw-semibold">@Model.DropAddress</div></div>
+                </div>
+            }
+        </div>
+
+        <!-- Trip Details -->
+        <div class="cp-card mb-3">
+            <h6 class="fw-bold mb-3" style="font-size:.85rem;"><i class="bi bi-info-circle me-2 text-primary"></i>Trip Info</h6>
+            <div class="row g-2">
+                <div class="col-6">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Cab Type</div>
+                    <div class="fw-semibold small">@Model.CabType?.Name</div>
+                </div>
+                <div class="col-6">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Passengers</div>
+                    <div class="fw-semibold small">@Model.PassengerCount</div>
+                </div>
+                <div class="col-6">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Est. Distance</div>
+                    <div class="fw-semibold small">@(Model.EstimatedDistanceKm?.ToString("F1") ?? "—") km</div>
+                </div>
+                <div class="col-6">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Actual Distance</div>
+                    <div class="fw-semibold small">@(Model.ActualDistanceKm?.ToString("F1") ?? "—") km</div>
+                </div>
+                <div class="col-6">
+                    <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Scheduled</div>
+                    <div class="fw-semibold small">@Model.ScheduledAt.ToString("dd MMM, hh:mm tt")</div>
+                </div>
+                @if (Model.CompletedAt.HasValue)
+                {
+                    <div class="col-6">
+                        <div style="font-size:.65rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Completed</div>
+                        <div class="fw-semibold small">@Model.CompletedAt.Value.ToString("dd MMM, hh:mm tt")</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Customer Review -->
+        @if (Model.Review != null)
+        {
+            <div class="cp-card">
+                <h6 class="fw-bold mb-3" style="font-size:.85rem;"><i class="bi bi-star-fill text-warning me-2"></i>Customer Review</h6>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="text-warning">
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            <i class="bi bi-star@(i <= Model.Review.Rating ? "-fill" : "")"></i>
+                        }
+                    </div>
+                    <span class="fw-bold">@Model.Review.Rating / 5</span>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Review.Comment))
+                {
+                    <p class="text-muted small fst-italic mb-0">"@Model.Review.Comment"</p>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Right: Fare -->
+    <div class="col-lg-5">
+        <div class="cp-card mb-3">
+            <h6 class="fw-bold mb-3" style="font-size:.85rem;"><i class="bi bi-receipt me-2 text-primary"></i>Fare Breakdown</h6>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">Actual Fare</span>
+                <span>₹@(Model.ActualFare?.ToString("F0") ?? "—")</span>
+            </div>
+            @if (Model.DiscountAmount is > 0)
+            {
+                <div class="d-flex justify-content-between small mb-2 text-success">
+                    <span>Discount</span>
+                    <span>– ₹@Model.DiscountAmount.Value.ToString("F0")</span>
+                </div>
+            }
+            @if (Model.TaxAmount is > 0)
+            {
+                <div class="d-flex justify-content-between small mb-2">
+                    <span class="text-muted">Tax (5%)</span>
+                    <span>₹@Model.TaxAmount.Value.ToString("F0")</span>
+                </div>
+            }
+            <div class="d-flex justify-content-between fw-bold border-top pt-2 mb-2">
+                <span>Final Fare</span>
+                <span class="text-success">₹@(Model.FinalFare?.ToString("F0") ?? "—")</span>
+            </div>
+            <div class="d-flex justify-content-between small p-2 rounded" style="background:#eff6ff;">
+                <span class="text-primary fw-semibold">Your Earnings (80%)</span>
+                <span class="fw-bold text-primary">₹@driverShare.ToString("F0")</span>
+            </div>
+        </div>
+
+        <!-- Status Timeline -->
+        @if (Model.StatusHistory.Any())
+        {
+            <div class="cp-card">
+                <h6 class="fw-bold mb-3" style="font-size:.85rem;"><i class="bi bi-clock-history me-2 text-primary"></i>Status Timeline</h6>
+                @foreach (var h in Model.StatusHistory.OrderBy(h => h.Id))
+                {
+                    <div class="d-flex gap-2 mb-2">
+                        <div style="width:8px;height:8px;border-radius:50%;background:#6366f1;margin-top:5px;flex-shrink:0;"></div>
+                        <div>
+                            <div class="fw-semibold" style="font-size:.8rem;">@h.Status</div>
+                            @if (!string.IsNullOrEmpty(h.Remarks))
+                            {
+                                <div class="text-muted" style="font-size:.73rem;">@h.Remarks</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

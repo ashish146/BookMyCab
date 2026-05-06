@@ -1,9 +1,11 @@
 ﻿using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using BookMyCab.Application.Interfaces;
 using BookMyCab.Domain.Entities;
 using BookMyCab.Domain.Enums;
 using BookMyCab.Web.Hubs;
+using BookMyCab.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
@@ -17,6 +19,7 @@ public class BookingsController(
     IBookingService bookingService,
     IDriverService driverService,
     IAccountService accountService,
+    IUnitOfWork uow,
     IHubContext<BookingHub> hubContext) : Controller
 {
     [Route("~/Admin/Bookings")]
@@ -232,6 +235,113 @@ public class BookingsController(
                 url = $"/Admin/Bookings/Details/{b.Id}"
             });
         return View(events);
+    }
+
+    [HttpGet]
+    [Route("~/Admin/Bookings/CreateCustom")]
+    public async Task<IActionResult> CreateCustom()
+    {
+        var vm = await BuildCustomBookingVmAsync();
+        return View(vm);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [Route("~/Admin/Bookings/CreateCustom")]
+    public async Task<IActionResult> CreateCustom(AdminCustomBookingViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            var reloaded = await BuildCustomBookingVmAsync();
+            model.Customers = reloaded.Customers;
+            model.CabTypes  = reloaded.CabTypes;
+            model.Drivers   = reloaded.Drivers;
+            return View(model);
+        }
+
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var adminUserId))
+        {
+            TempData["Error"] = "Unable to identify admin user.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var taxAmount    = Math.Round(model.BaseFare * model.TaxPercent / 100m, 2);
+        var finalFare    = model.BaseFare + taxAmount - model.DiscountAmount;
+
+        var booking = new Booking
+        {
+            CustomerId          = model.CustomerId,
+            CabTypeId           = model.CabTypeId,
+            BookingType         = model.BookingType,
+            IsAcRequired        = model.IsAcRequired,
+            PickupAddress       = model.PickupAddress.Trim(),
+            DropAddress         = string.IsNullOrWhiteSpace(model.DropAddress) ? null : model.DropAddress.Trim(),
+            ScheduledAt         = model.ScheduledAt,
+            PassengerCount      = model.PassengerCount,
+            EstimatedDistanceKm = model.DistanceKm > 0 ? model.DistanceKm : null,
+            EstimatedFare       = model.BaseFare,
+            DiscountAmount      = model.DiscountAmount > 0 ? model.DiscountAmount : null,
+            TaxAmount           = taxAmount,
+            FinalFare           = finalFare > 0 ? finalFare : 0,
+            SpecialInstructions = string.IsNullOrWhiteSpace(model.Notes) ? null : model.Notes.Trim(),
+            PassengerName       = string.IsNullOrWhiteSpace(model.PassengerName) ? null : model.PassengerName.Trim(),
+            PassengerMobile     = string.IsNullOrWhiteSpace(model.PassengerMobile) ? null : model.PassengerMobile.Trim(),
+            PassengerEmail      = string.IsNullOrWhiteSpace(model.PassengerEmail) ? null : model.PassengerEmail.Trim()
+        };
+
+        var (success, message, created) = await bookingService.CreateBookingAsync(booking);
+        if (!success || created == null)
+        {
+            TempData["Error"] = message;
+            var reloaded = await BuildCustomBookingVmAsync();
+            model.Customers = reloaded.Customers;
+            model.CabTypes  = reloaded.CabTypes;
+            model.Drivers   = reloaded.Drivers;
+            return View(model);
+        }
+
+        await bookingService.CreatePaymentAsync(created.Id, model.PaymentMethod);
+
+        // Parse and add extra charges
+        if (!string.IsNullOrWhiteSpace(model.ExtraChargesJson) && model.ExtraChargesJson != "[]")
+        {
+            try
+            {
+                var charges = JsonSerializer.Deserialize<List<AdminExtraChargeInputItem>>(
+                    model.ExtraChargesJson,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (charges != null)
+                {
+                    var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+                    foreach (var c in charges.Where(x => x.Amount > 0))
+                        await bookingService.AddExtraChargeAsync(created.Id, c.Type, c.Description, c.Amount, adminUserId, ip);
+                }
+            }
+            catch { /* ignore malformed JSON */ }
+        }
+
+        // Optionally assign driver
+        if (model.DriverId.HasValue && model.DriverId > 0)
+            await bookingService.AssignDriverAsync(created.Id, model.DriverId.Value);
+
+        TempData["Success"] = $"Custom booking #{created.BookingNumber} created successfully!";
+        return RedirectToAction(nameof(Details), new { id = created.Id });
+    }
+
+    private async Task<AdminCustomBookingViewModel> BuildCustomBookingVmAsync()
+    {
+        var allUsers = await uow.Users.FindAllAsync(u => u.IsActive);
+        var users = allUsers.Where(u => (u.Role & BookMyCab.Domain.Enums.UserRole.Customer) == BookMyCab.Domain.Enums.UserRole.Customer);
+        var cabs    = await uow.CabTypes.FindAllAsync(c => c.IsActive);
+        var drivers = (await driverService.GetAllDriversAsync())
+            .Where(d => d.Status == DriverStatus.Approved)
+            .ToList();
+        return new AdminCustomBookingViewModel
+        {
+            Customers = users,
+            CabTypes  = cabs,
+            Drivers   = drivers
+        };
     }
 
     [HttpGet]

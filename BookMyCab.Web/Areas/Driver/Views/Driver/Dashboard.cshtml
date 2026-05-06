@@ -76,6 +76,35 @@
         }
     </div>
 
+    <!-- Active Trip Banner -->
+    @if (Model.ActiveBooking != null)
+    {
+        <a asp-action="AssignedTrip" class="d-block text-decoration-none mb-4">
+            <div class="border-0 rounded-3 p-3 d-flex align-items-center gap-3"
+                 style="background:linear-gradient(135deg,#0f172a,#1e293b);">
+                <div style="width:40px;height:40px;border-radius:10px;background:rgba(16,185,129,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="bi bi-car-front-fill" style="color:#34d399;font-size:1.1rem;"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div style="font-size:.7rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#34d399;">
+                        @(Model.ActiveBooking.Status == BookMyCab.Domain.Enums.BookingStatus.OnTrip ? "Trip In Progress" : "Booking Confirmed")
+                    </div>
+                    <div class="fw-semibold text-white small">
+                        @Model.ActiveBooking.PickupAddress
+                        @if (!string.IsNullOrEmpty(Model.ActiveBooking.DropAddress))
+                        {
+                            <span class="opacity-60"> → @Model.ActiveBooking.DropAddress</span>
+                        }
+                    </div>
+                </div>
+                <div class="text-end flex-shrink-0">
+                    <div class="fw-bold text-white">₹@Model.ActiveBooking.EstimatedFare.ToString("F0")</div>
+                    <div style="font-size:.7rem;color:#34d399;">View Trip →</div>
+                </div>
+            </div>
+        </a>
+    }
+
     <!-- Status Alerts -->
     @if (Model.Driver?.Status == DriverStatus.Pending)
     {
@@ -252,8 +281,28 @@
 
 @section Scripts {
     <script>
+        window.driverOnline  = @((Model.Driver?.OnlineStatus == BookMyCab.Domain.Enums.OnlineStatus.Online).ToString().ToLower());
+        window.hasActiveTrip = @((Model.ActiveBooking != null).ToString().ToLower());
+        var _rvt = $('meta[name="request-verification-token"]').attr('content');
+
+        function syncSidebarStatus(online) {
+            var pill = document.getElementById('dpStatusPill');
+            var txt  = document.getElementById('dpStatusText');
+            if (!pill) return;
+            if (online) {
+                pill.className = 'dp-status-pill online';
+                txt.textContent = 'Online';
+            } else {
+                pill.className = 'dp-status-pill offline';
+                txt.textContent = 'Offline';
+            }
+        }
+
+        // Set sidebar pill on page load
+        syncSidebarStatus(window.driverOnline);
+
         $('#toggleStatusBtn').on('click', function () {
-            $.post('@Url.Action("ToggleStatus", "Driver")', $('form').serialize(), function (res) {
+            $.post('@Url.Action("ToggleStatus", "Driver")', { __RequestVerificationToken: _rvt }, function (res) {
                 if (res.success) {
                     const online = res.status === 'Online';
                     $('#statusBadge')
@@ -264,6 +313,7 @@
                         .removeClass('btn-outline-success btn-outline-danger')
                         .addClass(online ? 'btn-outline-danger' : 'btn-outline-success')
                         .html(`<i class="bi bi-toggle-${online ? 'on' : 'off'} me-1"></i>Go ${online ? 'Offline' : 'Online'}`);
+                    syncSidebarStatus(online);
                     toastr.success('Status updated to ' + res.status);
                 }
             });

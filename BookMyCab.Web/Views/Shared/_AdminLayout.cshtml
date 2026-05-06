@@ -61,8 +61,13 @@
 
                     <div class="nav-category">Management</div>
                     <li>
-                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Bookings" && ViewContext.RouteData.Values["action"]?.ToString() != "Calendar" ? "active" : "")" href="/Admin/Bookings">
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Bookings" && ViewContext.RouteData.Values["action"]?.ToString() != "Calendar" && ViewContext.RouteData.Values["action"]?.ToString() != "CreateCustom" ? "active" : "")" href="/Admin/Bookings">
                             <i class="bi bi-journal-text"></i><span class="link-text">Bookings</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["action"]?.ToString() == "CreateCustom" ? "active" : "")" href="/Admin/Bookings/CreateCustom">
+                            <i class="bi bi-plus-square-dotted"></i><span class="link-text">Custom Booking</span>
                         </a>
                     </li>
                     <li>
@@ -210,6 +215,39 @@
                     <span class="topbar-page-title d-none d-md-block">@ViewData["Title"]</span>
                 </div>
                 <div class="topbar-right">
+                    @{
+                        var _adminRoleClaims = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(c => c.Value).ToList();
+                        var _adminActivePanel = User.FindFirstValue("ActivePanel") ?? "Admin";
+                    }
+                    @if (_adminRoleClaims.Count > 1)
+                    {
+                        <div class="dropdown me-2">
+                            <button class="btn btn-sm d-flex align-items-center gap-1 dropdown-toggle"
+                                    data-bs-toggle="dropdown"
+                                    style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:8px;font-size:.76rem;padding:.3rem .7rem;">
+                                <i class="bi bi-grid-3x3-gap-fill me-1"></i>
+                                @_adminActivePanel Panel
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width:160px;border-radius:10px;font-size:.82rem;">
+                                <li><h6 class="dropdown-header" style="font-size:.68rem;">Switch Panel</h6></li>
+                                @foreach (var _rp in new[] { ("Admin","bi-shield-fill","Admin"), ("Driver","bi-person-badge-fill","Driver"), ("Customer","bi-person-fill","Customer") })
+                                {
+                                    @if (_adminRoleClaims.Contains(_rp.Item1))
+                                    {
+                                        <li>
+                                            <form method="post" asp-controller="Account" asp-action="SwitchPanel" asp-area="">
+                                                <input type="hidden" name="panel" value="@_rp.Item1" />
+                                                <button type="submit" class="dropdown-item d-flex align-items-center gap-2 @(_adminActivePanel == _rp.Item1 ? "active" : "")">
+                                                    <i class="bi @_rp.Item2"></i> @_rp.Item3
+                                                    @if (_adminActivePanel == _rp.Item1) { <i class="bi bi-check2 ms-auto"></i> }
+                                                </button>
+                                            </form>
+                                        </li>
+                                    }
+                                }
+                            </ul>
+                        </div>
+                    }
                     <a asp-controller="Notifications" asp-action="Index" class="topbar-notif-btn" title="Notifications">
                         <i class="bi bi-bell" style="font-size:1.05rem;"></i>
                         <span id="adminNotifDot" class="notif-dot"></span>

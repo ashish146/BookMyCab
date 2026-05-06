@@ -563,6 +563,9 @@ namespace BookMyCab.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsOneTimePerUser")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsPercentage")
                         .HasColumnType("bit");
 

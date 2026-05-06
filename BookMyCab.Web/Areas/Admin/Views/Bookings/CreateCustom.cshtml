@@ -1,0 +1,500 @@
+@using BookMyCab.Domain.Enums
+@model BookMyCab.Web.ViewModels.AdminCustomBookingViewModel
+@{
+    ViewData["Title"] = "Create Custom Booking";
+    ViewData["HeroIcon"] = "bi-plus-square-dotted";
+    ViewData["HeroSubtitle"] = "Manually build a booking with full pricing control";
+    Layout = "_AdminLayout";
+}
+
+@section HeroActions {
+    <a href="/Admin/Bookings" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+}
+
+@section Styles {
+<style>
+.cb-section {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    padding: 24px 28px;
+    margin-bottom: 20px;
+}
+.cb-section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #64748b;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.cb-section-title i { font-size: 1rem; color: var(--bmc-accent, #f59e0b); }
+.fare-summary-box {
+    background: linear-gradient(135deg,#0f172a,#1e293b);
+    border-radius: 14px;
+    padding: 20px 24px;
+    color: #fff;
+    position: sticky;
+    top: 90px;
+}
+.fare-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    font-size: .88rem;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.fare-row:last-child { border-bottom: none; }
+.fare-total {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #fbbf24;
+}
+.extra-charge-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 110px 36px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.extra-row-add {
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: center;
+    cursor: pointer;
+    color: #94a3b8;
+    font-size: .85rem;
+    transition: all .2s;
+}
+.extra-row-add:hover { border-color: #f59e0b; color: #f59e0b; }
+.qty-stepper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.qty-stepper button {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 1rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all .15s;
+}
+.qty-stepper button:hover { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+.qty-stepper input {
+    width: 64px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 5px 4px;
+}
+</style>
+}
+
+<form asp-area="Admin" asp-controller="Bookings" asp-action="CreateCustom" method="post" id="customBookingForm">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+    <input type="hidden" id="extraChargesJsonInput" name="ExtraChargesJson" value="[]" />
+
+    <div class="row g-4">
+
+        <!-- Left column: form sections -->
+        <div class="col-xl-8">
+
+            <!-- 1. Customer -->
+            <div class="cb-section">
+                <div class="cb-section-title">
+                    <i class="bi bi-person-fill"></i>Customer
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="CustomerId" class="form-label fw-semibold small text-muted">Select Customer</label>
+                        <select asp-for="CustomerId" class="form-select">
+                            <option value="">-- Choose customer --</option>
+                            @foreach (var u in Model.Customers.OrderBy(u => u.FullName))
+                            {
+                                <option value="@u.Id">@u.FullName (@u.Email)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CustomerId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-muted">Booking Type</label>
+                        <div class="d-flex gap-2 mt-1">
+                            <div class="form-check">
+                                <input asp-for="BookingType" value="OneWay" class="form-check-input" type="radio" id="btOneWay" checked />
+                                <label class="form-check-label small" for="btOneWay">One Way</label>
+                            </div>
+                            <div class="form-check ms-3">
+                                <input asp-for="BookingType" value="Rental" class="form-check-input" type="radio" id="btRental" />
+                                <label class="form-check-label small" for="btRental">Rental</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Route -->
+            <div class="cb-section">
+                <div class="cb-section-title">
+                    <i class="bi bi-geo-alt-fill"></i>Route
+                </div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="PickupAddress" class="form-label fw-semibold small text-muted">Pickup Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-geo-alt-fill text-success"></i></span>
+                            <input asp-for="PickupAddress" class="form-control" placeholder="Full pickup address" />
+                        </div>
+                        <span asp-validation-for="PickupAddress" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="DropAddress" class="form-label fw-semibold small text-muted">Drop Address <span class="text-muted fw-normal">(optional for rental)</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-geo-fill text-danger"></i></span>
+                            <input asp-for="DropAddress" class="form-control" placeholder="Full drop address" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ScheduledAt" class="form-label fw-semibold small text-muted">Pickup Date & Time</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-calendar3 text-primary"></i></span>
+                            <input asp-for="ScheduledAt" type="datetime-local" class="form-control" />
+                        </div>
+                        <span asp-validation-for="ScheduledAt" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="DistanceKm" class="form-label fw-semibold small text-muted">Distance (km)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-arrows-expand text-primary"></i></span>
+                            <input asp-for="DistanceKm" type="number" min="0" step="0.1" class="form-control" placeholder="0.0" id="distanceInput" />
+                            <span class="input-group-text">km</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Cab & Passengers -->
+            <div class="cb-section">
+                <div class="cb-section-title">
+                    <i class="bi bi-car-front-fill"></i>Vehicle & Passengers
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="CabTypeId" class="form-label fw-semibold small text-muted">Cab Type</label>
+                        <select asp-for="CabTypeId" class="form-select" id="cabTypeSelect">
+                            <option value="">-- Choose cab type --</option>
+                            @foreach (var c in Model.CabTypes)
+                            {
+                                <option value="@c.Id"
+                                        data-base-fare="@c.BaseFare"
+                                        data-per-km="@c.PerKmRate"
+                                        data-capacity="@c.Capacity">
+                                    @c.Name (₹@c.PerKmRate/km, cap: @c.Capacity)
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="CabTypeId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="PassengerCount" class="form-label fw-semibold small text-muted">Passengers</label>
+                        <div class="qty-stepper">
+                            <button type="button" id="adminPassDec">−</button>
+                            <input asp-for="PassengerCount" id="adminPassInput" type="number" min="1" max="100" />
+                            <button type="button" id="adminPassInc">+</button>
+                        </div>
+                        <span asp-validation-for="PassengerCount" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small text-muted">Climate</label>
+                        <div class="form-check form-switch mt-2">
+                            <input asp-for="IsAcRequired" class="form-check-input" role="switch" id="acSwitch" />
+                            <label class="form-check-label small" for="acSwitch">AC Required</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="DriverId" class="form-label fw-semibold small text-muted">Assign Driver <span class="text-muted fw-normal">(optional)</span></label>
+                        <select asp-for="DriverId" class="form-select">
+                            <option value="">-- Assign later --</option>
+                            @foreach (var d in Model.Drivers.OrderBy(d => d.User?.FullName))
+                            {
+                                <option value="@d.Id">@d.User?.FullName (@d.Vehicle?.RegistrationNumber)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Pricing -->
+            <div class="cb-section">
+                <div class="cb-section-title">
+                    <i class="bi bi-calculator-fill"></i>Custom Pricing
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="BaseFare" class="form-label fw-semibold small text-muted">Base Fare (₹)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">₹</span>
+                            <input asp-for="BaseFare" type="number" min="0" step="0.01" class="form-control fw-bold" id="baseFareInput" placeholder="0.00" />
+                        </div>
+                        <span asp-validation-for="BaseFare" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TaxPercent" class="form-label fw-semibold small text-muted">Tax %</label>
+                        <div class="input-group">
+                            <input asp-for="TaxPercent" type="number" min="0" max="100" step="0.1" class="form-control" id="taxPercentInput" />
+                            <span class="input-group-text bg-light">%</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TaxAmount" class="form-label fw-semibold small text-muted">Tax Amount (₹) <span class="text-muted fw-normal small">auto</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light">₹</span>
+                            <input asp-for="TaxAmount" type="number" min="0" step="0.01" class="form-control" id="taxAmountInput" />
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DiscountAmount" class="form-label fw-semibold small text-muted">Discount (₹)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-success"><i class="bi bi-tag-fill"></i></span>
+                            <input asp-for="DiscountAmount" type="number" min="0" step="0.01" class="form-control" id="discountInput" placeholder="0.00" />
+                        </div>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="autoCalcBtn">
+                            <i class="bi bi-magic me-1"></i>Auto-calculate from cab rate
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Extra Charges -->
+            <div class="cb-section">
+                <div class="cb-section-title">
+                    <i class="bi bi-plus-circle-fill"></i>Extra Charges
+                </div>
+                <div id="extraChargesContainer"></div>
+                <div class="extra-row-add mt-2" id="addExtraChargeBtn">
+                    <i class="bi bi-plus-circle me-1"></i>Add Extra Charge (Toll, Parking, Other)
+                </div>
+            </div>
+
+            <!-- 6. Payment & Passenger Details -->
+            <div class="cb-section">
+                <div class="cb-section-title">
+                    <i class="bi bi-credit-card-fill"></i>Payment & Passenger Details
+                </div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small text-muted">Payment Method</label>
+                        <div class="d-flex gap-3 flex-wrap">
+                            @foreach (var pm in Enum.GetValues<PaymentMethod>())
+                            {
+                                <div class="form-check">
+                                    <input asp-for="PaymentMethod" value="@pm" class="form-check-input" type="radio" id="pm_@pm" />
+                                    <label class="form-check-label small" for="pm_@pm">
+                                        @(pm == PaymentMethod.Cash ? "💵 Cash" : pm == PaymentMethod.Card ? "💳 Card" : "📱 UPI")
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PassengerName" class="form-label fw-semibold small text-muted">Passenger Name</label>
+                        <input asp-for="PassengerName" class="form-control" placeholder="If different from customer" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PassengerMobile" class="form-label fw-semibold small text-muted">Passenger Mobile</label>
+                        <input asp-for="PassengerMobile" class="form-control" placeholder="10-digit number" maxlength="10" />
+                        <span asp-validation-for="PassengerMobile" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PassengerEmail" class="form-label fw-semibold small text-muted">Passenger Email</label>
+                        <input asp-for="PassengerEmail" class="form-control" placeholder="optional" type="email" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Notes" class="form-label fw-semibold small text-muted">Notes / Special Instructions</label>
+                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Toll route required, night trip, fragile luggage..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right column: live fare summary -->
+        <div class="col-xl-4">
+            <div class="fare-summary-box">
+                <div class="cb-section-title" style="color:rgba(255,255,255,.6);border-bottom-color:rgba(255,255,255,.1);margin-bottom:16px">
+                    <i class="bi bi-receipt" style="color:#fbbf24"></i>Fare Summary
+                </div>
+                <div class="fare-row">
+                    <span class="text-white-50">Base Fare</span>
+                    <span id="summaryBase">₹0.00</span>
+                </div>
+                <div class="fare-row">
+                    <span class="text-white-50">Tax (<span id="summaryTaxPct">5</span>%)</span>
+                    <span id="summaryTax">₹0.00</span>
+                </div>
+                <div class="fare-row" id="summaryDiscRow" style="display:none">
+                    <span class="text-success"><i class="bi bi-tag-fill me-1"></i>Discount</span>
+                    <span class="text-success" id="summaryDisc">-₹0.00</span>
+                </div>
+                <div class="fare-row" id="summaryExtrasRow" style="display:none">
+                    <span class="text-warning"><i class="bi bi-plus-circle me-1"></i>Extra Charges</span>
+                    <span id="summaryExtras">₹0.00</span>
+                </div>
+                <div class="fare-row mt-3" style="border-top:1px solid rgba(255,255,255,.2);padding-top:14px">
+                    <span class="fw-bold">Total Payable</span>
+                    <span class="fare-total" id="summaryTotal">₹0.00</span>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-warning w-100 fw-bold py-3" style="border-radius:12px;font-size:1rem">
+                    <i class="bi bi-check-circle-fill me-2"></i>Create Custom Booking
+                </button>
+                <a href="/Admin/Bookings" class="btn btn-outline-secondary w-100 mt-2" style="border-radius:12px">
+                    Cancel
+                </a>
+            </div>
+        </div>
+
+    </div>
+</form>
+
+@section Scripts {
+@{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+<script>
+(function () {
+    // ── Passenger stepper ─────────────────────────────
+    var pInp = document.getElementById('adminPassInput');
+    document.getElementById('adminPassDec').onclick = function () {
+        var v = parseInt(pInp.value) || 1;
+        if (v > 1) pInp.value = v - 1;
+    };
+    document.getElementById('adminPassInc').onclick = function () {
+        var v = parseInt(pInp.value) || 1;
+        if (v < 100) pInp.value = v + 1;
+    };
+
+    // ── Fare summary live update ───────────────────────
+    function fmt(n) { return '₹' + parseFloat(n || 0).toFixed(2); }
+    function recalcSummary() {
+        var base    = parseFloat(document.getElementById('baseFareInput').value) || 0;
+        var taxPct  = parseFloat(document.getElementById('taxPercentInput').value) || 0;
+        var taxAmt  = parseFloat(document.getElementById('taxAmountInput').value) || 0;
+        var disc    = parseFloat(document.getElementById('discountInput').value) || 0;
+
+        var extrasTotal = extraCharges.reduce(function (s, c) { return s + (parseFloat(c.amount) || 0); }, 0);
+
+        document.getElementById('summaryBase').textContent    = fmt(base);
+        document.getElementById('summaryTaxPct').textContent  = taxPct;
+        document.getElementById('summaryTax').textContent     = fmt(taxAmt);
+
+        var discRow = document.getElementById('summaryDiscRow');
+        if (disc > 0) {
+            discRow.style.display = 'flex';
+            document.getElementById('summaryDisc').textContent = '-' + fmt(disc);
+        } else { discRow.style.display = 'none'; }
+
+        var extRow = document.getElementById('summaryExtrasRow');
+        if (extrasTotal > 0) {
+            extRow.style.display = 'flex';
+            document.getElementById('summaryExtras').textContent = fmt(extrasTotal);
+        } else { extRow.style.display = 'none'; }
+
+        var total = base + taxAmt - disc + extrasTotal;
+        document.getElementById('summaryTotal').textContent = fmt(Math.max(0, total));
+    }
+
+    // Auto-sync tax amount when base or tax% changes
+    document.getElementById('baseFareInput').addEventListener('input', function () {
+        syncTaxAmount(); recalcSummary();
+    });
+    document.getElementById('taxPercentInput').addEventListener('input', function () {
+        syncTaxAmount(); recalcSummary();
+    });
+    document.getElementById('taxAmountInput').addEventListener('input', recalcSummary);
+    document.getElementById('discountInput').addEventListener('input', recalcSummary);
+
+    function syncTaxAmount() {
+        var base   = parseFloat(document.getElementById('baseFareInput').value) || 0;
+        var taxPct = parseFloat(document.getElementById('taxPercentInput').value) || 0;
+        document.getElementById('taxAmountInput').value = (base * taxPct / 100).toFixed(2);
+    }
+
+    // Auto-calculate from cab rate + distance
+    document.getElementById('autoCalcBtn').addEventListener('click', function () {
+        var sel = document.getElementById('cabTypeSelect');
+        var opt = sel.options[sel.selectedIndex];
+        if (!opt || !opt.dataset.baseFare) { alert('Please select a cab type first.'); return; }
+
+        var baseFare = parseFloat(opt.dataset.baseFare) || 0;
+        var perKm    = parseFloat(opt.dataset.perKm) || 0;
+        var dist     = parseFloat(document.getElementById('distanceInput').value) || 0;
+        var fare     = baseFare + (perKm * dist);
+        document.getElementById('baseFareInput').value = fare.toFixed(2);
+        syncTaxAmount();
+        recalcSummary();
+    });
+
+    // ── Extra charges ──────────────────────────────────
+    var extraCharges = [];
+
+    function renderExtraCharges() {
+        var container = document.getElementById('extraChargesContainer');
+        container.innerHTML = '';
+        if (extraCharges.length === 0) {
+            container.innerHTML = '<p class="text-muted small mb-0">No extra charges added yet.</p>';
+        }
+        extraCharges.forEach(function (c, idx) {
+            var row = document.createElement('div');
+            row.className = 'extra-charge-row';
+            row.innerHTML =
+                '<select class="form-select form-select-sm" onchange="window._ecTypeChange(' + idx + ',this.value)">' +
+                    ['Toll', 'Parking', 'Other'].map(function (t) {
+                        return '<option value="' + t + '"' + (c.type === t ? ' selected' : '') + '>' + t + '</option>';
+                    }).join('') +
+                '</select>' +
+                '<input type="text" class="form-control form-control-sm" placeholder="Description" value="' + (c.description || '') + '"' +
+                ' onchange="window._ecDescChange(' + idx + ',this.value)" />' +
+                '<div class="input-group input-group-sm">' +
+                '<span class="input-group-text">₹</span>' +
+                '<input type="number" min="0" step="0.01" class="form-control" value="' + (c.amount || 0) + '"' +
+                ' onchange="window._ecAmtChange(' + idx + ',this.value)" />' +
+                '</div>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm" onclick="window._ecRemove(' + idx + ')">' +
+                '<i class="bi bi-x"></i></button>';
+            container.appendChild(row);
+        });
+        // sync hidden input
+        document.getElementById('extraChargesJsonInput').value = JSON.stringify(extraCharges);
+        recalcSummary();
+    }
+
+    window._ecTypeChange = function (idx, val) { extraCharges[idx].type = val; renderExtraCharges(); };
+    window._ecDescChange = function (idx, val) { extraCharges[idx].description = val; };
+    window._ecAmtChange  = function (idx, val) { extraCharges[idx].amount = parseFloat(val) || 0; renderExtraCharges(); };
+    window._ecRemove     = function (idx) { extraCharges.splice(idx, 1); renderExtraCharges(); };
+
+    document.getElementById('addExtraChargeBtn').addEventListener('click', function () {
+        extraCharges.push({ type: 'Toll', description: '', amount: 0 });
+        renderExtraCharges();
+    });
+
+    renderExtraCharges();
+    recalcSummary();
+})();
+</script>
+}

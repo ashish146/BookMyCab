@@ -15,7 +15,7 @@ public interface IBookingService
     Task<(bool Success, string Message)> UpdateBookingStatusAsync(int bookingId, BookingStatus status, int? changedByUserId = null, string? remarks = null);
     Task<(bool Success, string Message)> AssignDriverAsync(int bookingId, int driverId);
     Task<decimal> EstimateFareAsync(int cabTypeId, double distanceKm, int? rentalPackageId = null);
-    Task<(bool Success, string Message, decimal Discount)> ApplyCouponAsync(string code, decimal orderAmount);
+    Task<(bool Success, string Message, decimal Discount)> ApplyCouponAsync(string code, decimal orderAmount, int? userId = null);
     Task<(bool Success, string Message)> CreatePaymentAsync(int bookingId, PaymentMethod method);
     Task<(bool Success, string Message)> UpdateActualDistanceAsync(int bookingId, double actualDistanceKm, string? remarks, int changedByUserId, string? ipAddress = null);
     Task<(bool Success, string Message)> UpdatePaymentAsync(int bookingId, PaymentMethod method, decimal paidAmount, string? transactionReference, string? notes, PaymentStatus? forceStatus, int changedByUserId, string? ipAddress = null);

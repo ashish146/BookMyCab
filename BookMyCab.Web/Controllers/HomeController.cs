@@ -11,6 +11,8 @@ public class HomeController(IUnitOfWork uow, IBackgroundTaskQueue emailQueue) : 
     public async Task<IActionResult> Index()
     {
         var cabTypes = await uow.CabTypes.FindAllAsync(c => c.IsActive);
+        var tourPackages = await uow.TourPackages.FindAllAsync(t => t.IsActive);
+        ViewBag.TourPackages = tourPackages.OrderBy(t => t.SortOrder).ThenBy(t => t.Name).ToList();
         return View(cabTypes);
     }
 

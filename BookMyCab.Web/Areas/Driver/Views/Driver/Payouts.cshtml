@@ -1,0 +1,126 @@
+@using BookMyCab.Domain.Enums
+@model BookMyCab.Web.ViewModels.PayoutRequestViewModel
+@{
+    ViewData["Title"] = "Payouts";
+    var hasPending = Model.PayoutHistory.Any(p => p.Status == PayoutStatus.Pending);
+}
+
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <div style="width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#1a1f3c,#2d3561);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="bi bi-wallet2 text-white fs-5"></i>
+    </div>
+    <div>
+        <h5 class="fw-bold mb-0">Payouts</h5>
+        <div class="text-muted small">Request and track your earnings withdrawals</div>
+    </div>
+    <div class="ms-auto text-end">
+        <div class="fw-bold fs-4 text-success">₹@Model.AvailableEarnings.ToString("F0")</div>
+        <div class="text-muted small">Total Earnings</div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Request Form -->
+    <div class="col-lg-5">
+        <div class="cp-card">
+            <h6 class="fw-bold mb-3" style="font-size:.85rem;"><i class="bi bi-plus-circle me-2 text-primary"></i>Request Payout</h6>
+
+            @if (hasPending)
+            {
+                <div class="alert alert-warning py-2 small border-0 rounded-3">
+                    <i class="bi bi-clock-fill me-2"></i>You have a pending payout request. Wait for it to be processed before requesting again.
+                </div>
+            }
+            else
+            {
+                <form asp-action="RequestPayout" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small rounded-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Amount" class="form-label small fw-semibold"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input asp-for="Amount" class="form-control" type="number" step="1" min="1" max="@Model.AvailableEarnings" placeholder="Enter amount" />
+                        </div>
+                        <span asp-validation-for="Amount" class="text-danger small"></span>
+                        <div class="text-muted small mt-1">Available: ₹@Model.AvailableEarnings.ToString("F0")</div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="PeriodFrom" class="form-label small fw-semibold"></label>
+                            <input asp-for="PeriodFrom" class="form-control form-control-sm" type="date" />
+                            <span asp-validation-for="PeriodFrom" class="text-danger small"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="PeriodTo" class="form-label small fw-semibold"></label>
+                            <input asp-for="PeriodTo" class="form-control form-control-sm" type="date" />
+                            <span asp-validation-for="PeriodTo" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="p-2 rounded mb-3 small" style="background:#eff6ff;">
+                        <i class="bi bi-info-circle text-primary me-1"></i>
+                        Payouts are processed by admin within 3–5 business days.
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                        <i class="bi bi-send-fill me-2"></i>Submit Payout Request
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- History -->
+    <div class="col-lg-7">
+        <div class="cp-card">
+            <h6 class="fw-bold mb-3" style="font-size:.85rem;"><i class="bi bi-clock-history me-2 text-primary"></i>Payout History</h6>
+
+            @if (!Model.PayoutHistory.Any())
+            {
+                <div class="text-center py-4">
+                    <i class="bi bi-wallet2 fs-2 text-muted"></i>
+                    <p class="text-muted small mt-2 mb-0">No payout requests yet.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="font-size:.75rem;">Amount</th>
+                                <th style="font-size:.75rem;">Period</th>
+                                <th style="font-size:.75rem;">Requested</th>
+                                <th style="font-size:.75rem;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.PayoutHistory)
+                            {
+                                var (bg, fg) = p.Status switch {
+                                    PayoutStatus.Paid       => ("#dcfce7","#166534"),
+                                    PayoutStatus.Processing => ("#eff6ff","#1d4ed8"),
+                                    PayoutStatus.Cancelled  => ("#fee2e2","#991b1b"),
+                                    _                       => ("#fffbeb","#92400e")
+                                };
+                                <tr>
+                                    <td class="fw-bold small">₹@p.Amount.ToString("F0")</td>
+                                    <td class="small text-muted">@p.PeriodFrom.ToString("dd MMM") – @p.PeriodTo.ToString("dd MMM yyyy")</td>
+                                    <td class="small text-muted">@p.CreatedAt.ToString("dd MMM yyyy")</td>
+                                    <td>
+                                        <span class="badge" style="background:@bg;color:@fg;border-radius:100px;font-size:.68rem;padding:3px 9px;">
+                                            @p.Status
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

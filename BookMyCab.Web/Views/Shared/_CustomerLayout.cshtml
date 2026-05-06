@@ -226,6 +226,40 @@
                 <i class="bi bi-taxi-front-fill me-2"></i>BookMyCab
             </a>
             <div class="d-flex align-items-center gap-2 ms-auto">
+                <!-- Panel Switcher (multi-role users only) -->
+                @{
+                    var _allRoleClaims = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(c => c.Value).ToList();
+                    var _activePanel   = User.FindFirstValue("ActivePanel") ?? "Customer";
+                }
+                @if (_allRoleClaims.Count > 1)
+                {
+                    <div class="dropdown me-1">
+                        <button class="btn btn-sm d-flex align-items-center gap-1 dropdown-toggle"
+                                data-bs-toggle="dropdown"
+                                style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;font-size:.76rem;padding:.3rem .7rem;">
+                            <i class="bi bi-grid-3x3-gap-fill me-1"></i>
+                            @_activePanel Panel
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width:160px;border-radius:10px;font-size:.82rem;">
+                            <li><h6 class="dropdown-header" style="font-size:.68rem;">Switch Panel</h6></li>
+                            @foreach (var _rp in new[] { ("Admin","bi-shield-fill","Admin","Admin/Dashboard/Index"), ("Driver","bi-person-badge-fill","Driver","Driver/Dashboard"), ("Customer","bi-person-fill","Customer","Customer/Dashboard") })
+                            {
+                                @if (_allRoleClaims.Contains(_rp.Item1))
+                                {
+                                    <li>
+                                        <form method="post" asp-controller="Account" asp-action="SwitchPanel" asp-area="">
+                                            <input type="hidden" name="panel" value="@_rp.Item1" />
+                                            <button type="submit" class="dropdown-item d-flex align-items-center gap-2 @(_activePanel == _rp.Item1 ? "active" : "")">
+                                                <i class="bi @_rp.Item2"></i> @_rp.Item3
+                                                @if (_activePanel == _rp.Item1) { <i class="bi bi-check2 ms-auto"></i> }
+                                            </button>
+                                        </form>
+                                    </li>
+                                }
+                            }
+                        </ul>
+                    </div>
+                }
                 <!-- Notifications -->
                 <div class="dropdown">
                     <button class="nav-link btn btn-link position-relative p-2" id="notifDropdownBtn"
@@ -254,16 +288,35 @@
                     </div>
                 </div>
                 <!-- User dropdown -->
+                @{ var _navPhoto2 = User.FindFirst("ProfilePhotoPath")?.Value; }
                 <div class="dropdown">
                     <a class="nav-link bmc-user-toggle dropdown-toggle d-flex align-items-center gap-2" href="#"
                        data-bs-toggle="dropdown" aria-expanded="false"
                        style="color:rgba(255,255,255,.9);text-decoration:none;">
-                        <span class="bmc-avatar-sm"><i class="bi bi-person-fill"></i></span>
+                        <span class="bmc-avatar-sm">
+                            @if (!string.IsNullOrEmpty(_navPhoto2))
+                            {
+                                <img src="@_navPhoto2" alt="Profile" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-person-fill"></i>
+                            }
+                        </span>
                         <span class="d-none d-md-inline" style="font-size:.82rem;font-weight:600;">@User.Identity!.Name</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end bmc-user-dropdown p-0">
                         <li class="bmc-dropdown-header px-3 py-3">
-                            <div class="bmc-dh-avatar"><i class="bi bi-person-fill fs-4"></i></div>
+                            <div class="bmc-dh-avatar">
+                                @if (!string.IsNullOrEmpty(_navPhoto2))
+                                {
+                                    <img src="@_navPhoto2" alt="Profile" style="width:48px;height:48px;border-radius:50%;object-fit:cover;" />
+                                }
+                                else
+                                {
+                                    <i class="bi bi-person-fill fs-4"></i>
+                                }
+                            </div>
                             <div class="bmc-dh-info">
                                 <div class="bmc-dh-name fw-semibold">@User.Identity.Name</div>
                                 <div class="bmc-dh-role"><span><i class="bi bi-person-fill me-1"></i>Customer</span></div>

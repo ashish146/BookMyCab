@@ -24,15 +24,21 @@ public class BookingController(IBookingService bookingService, IUnitOfWork uow) 
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(BookingType type = BookingType.OneWay)
+    public async Task<IActionResult> Create(BookingType type = BookingType.OneWay,
+        string? pickup = null, string? drop = null, string? datetime = null, string? coupon = null)
     {
         var vm = new BookingCreateViewModel
         {
             BookingType = type,
             CabTypes = await uow.CabTypes.FindAllAsync(c => c.IsActive),
             RentalPackages = await uow.RentalPackages.FindAllAsync(r => r.IsActive),
-            ScheduledAt = DateTime.Now.AddMinutes(30)
+            ScheduledAt = DateTime.TryParse(datetime, out var dt) ? dt : DateTime.Now.AddMinutes(30),
+            PickupAddress = pickup ?? string.Empty,
+            DropAddress = drop,
+            CouponCode = coupon?.ToUpper()
         };
+        if (!string.IsNullOrEmpty(coupon))
+            ViewBag.AutoApplyCoupon = coupon.ToUpper();
         return View(vm);
     }
 
@@ -260,7 +266,7 @@ public class BookingController(IBookingService bookingService, IUnitOfWork uow) 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ApplyCoupon([FromBody] ApplyCouponRequest req)
     {
-        var (success, message, discount) = await bookingService.ApplyCouponAsync(req.Code, req.Amount);
+        var (success, message, discount) = await bookingService.ApplyCouponAsync(req.Code, req.Amount, CurrentUserId);
         return Json(new { success, message, discount });
     }
 
