@@ -1,0 +1,188 @@
+@model object
+@{
+    ViewData["Title"] = "Customer Retention";
+    ViewData["HeroIcon"] = "bi-people-fill";
+    ViewData["HeroSubtitle"] = "Repeat vs new customer analysis";
+    Layout = "_AdminLayout";
+    var from = (DateTime)ViewBag.From;
+    var to = (DateTime)ViewBag.To;
+
+    T Get<T>(object obj, string prop) {
+        var val = obj?.GetType().GetProperty(prop)?.GetValue(obj);
+        return val is T t ? t : default!;
+    }
+    T GetNested<T>(object obj, string parentProp, string childProp) {
+        var parent = obj?.GetType().GetProperty(parentProp)?.GetValue(obj);
+        var val = parent?.GetType().GetProperty(childProp)?.GetValue(parent);
+        return val is T t ? t : default!;
+    }
+
+    var totalCustomers = Get<int>(Model, "TotalCustomers");
+    var newCustomers = Get<int>(Model, "NewCustomers");
+    var returningCustomers = Get<int>(Model, "ReturningCustomers");
+    var retentionRate = Get<double>(Model, "RetentionRate");
+
+    var once = GetNested<int>(Model, "BookingsByFrequency", "Once");
+    var twoToFive = GetNested<int>(Model, "BookingsByFrequency", "TwoToFive");
+    var sixPlus = GetNested<int>(Model, "BookingsByFrequency", "SixPlus");
+
+    var topCustomers = Model.GetType().GetProperty("TopCustomers")?.GetValue(Model) as System.Collections.IEnumerable;
+}
+
+@section HeroActions {
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <input type="date" name="from" value="@from.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:130px;" />
+        <input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width:130px;" />
+        <button type="submit" class="btn btn-primary btn-sm px-3">Apply</button>
+    </form>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;">
+            <div class="fs-2 fw-bold text-primary">@totalCustomers</div>
+            <div class="small text-muted">Unique Customers</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid #10b981;">
+            <div class="fs-2 fw-bold text-success">@newCustomers</div>
+            <div class="small text-muted">New Customers</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid #6366f1;">
+            <div class="fs-2 fw-bold text-primary">@returningCustomers</div>
+            <div class="small text-muted">Returning Customers</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid #f59e0b;">
+            <div class="fs-2 fw-bold text-warning">@retentionRate%</div>
+            <div class="small text-muted">Retention Rate</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100" style="border-radius:16px;">
+            <div class="card-header"><h6 class="card-title mb-0"><i class="bi bi-bar-chart me-2"></i>Booking Frequency</h6></div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="frequencyChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100" style="border-radius:16px;">
+            <div class="card-header"><h6 class="card-title mb-0"><i class="bi bi-pie-chart me-2"></i>New vs Returning</h6></div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="retentionChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100" style="border-radius:16px;">
+            <div class="card-header"><h6 class="card-title mb-0"><i class="bi bi-info-circle me-2"></i>Summary</h6></div>
+            <div class="card-body">
+                <div class="d-flex flex-column gap-3">
+                    <div class="p-3 rounded-3" style="background:#f0fdf4;">
+                        <div class="small text-muted">1 booking only</div>
+                        <div class="fs-4 fw-bold text-success">@once</div>
+                    </div>
+                    <div class="p-3 rounded-3" style="background:#eff6ff;">
+                        <div class="small text-muted">2–5 bookings</div>
+                        <div class="fs-4 fw-bold text-primary">@twoToFive</div>
+                    </div>
+                    <div class="p-3 rounded-3" style="background:#faf5ff;">
+                        <div class="small text-muted">6+ bookings</div>
+                        <div class="fs-4 fw-bold" style="color:#7c3aed;">@sixPlus</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="border-radius:16px;">
+    <div class="card-header"><h6 class="card-title mb-0"><i class="bi bi-trophy me-2"></i>Top Customers (by bookings in period)</h6></div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="topCustomersTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Customer</th>
+                        <th>Email</th>
+                        <th>Bookings</th>
+                        <th>First Booking</th>
+                        <th>Last Booking</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{int rank = 1;}
+                    @if (topCustomers != null)
+                    {
+                        foreach (var c in topCustomers)
+                        {
+                            var bookingCount = Get<int>(c, "BookingCount");
+                            <tr>
+                                <td>
+                                    @if (rank == 1) { <i class="bi bi-trophy-fill text-warning"></i> }
+                                    else if (rank == 2) { <i class="bi bi-trophy-fill text-secondary"></i> }
+                                    else if (rank == 3) { <i class="bi bi-trophy-fill" style="color:#cd7f32"></i> }
+                                    else { <span class="text-muted">@rank</span> }
+                                </td>
+                                <td class="fw-semibold">@c.GetType().GetProperty("Name")?.GetValue(c)</td>
+                                <td class="text-muted small">@c.GetType().GetProperty("Email")?.GetValue(c)</td>
+                                <td>
+                                    <span class="badge bg-primary" style="font-size:0.85rem;">@bookingCount</span>
+                                </td>
+                                <td class="small text-muted">@(((DateTime)c.GetType().GetProperty("FirstBooking")!.GetValue(c)!).ToString("dd MMM yyyy"))</td>
+                                <td class="small text-muted">@(((DateTime)c.GetType().GetProperty("LastBooking")!.GetValue(c)!).ToString("dd MMM yyyy"))</td>
+                            </tr>
+                            rank++;
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+new Chart(document.getElementById('frequencyChart'), {
+    type: 'bar',
+    data: {
+        labels: ['1 booking', '2–5 bookings', '6+ bookings'],
+        datasets: [{
+            data: [@once, @twoToFive, @sixPlus],
+            backgroundColor: ['#10b981', '#6366f1', '#7c3aed'],
+            borderRadius: 8
+        }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+});
+
+new Chart(document.getElementById('retentionChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['New', 'Returning'],
+        datasets: [{
+            data: [@newCustomers, @returningCustomers],
+            backgroundColor: ['#10b981', '#6366f1'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        cutout: '65%',
+        plugins: {
+            legend: { position: 'bottom', labels: { font: { family: 'Poppins', size: 12 } } }
+        }
+    }
+});
+
+$('#topCustomersTable').DataTable({ pageLength: 20, order: [[3, 'desc']] });
+</script>
+}

@@ -1,0 +1,1516 @@
+﻿@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@using System.Collections.Generic
+@model Driver
+@{
+    ViewData["Title"] = Model.User?.FullName ?? "Driver Details";
+    ViewData["HeroIcon"] = "bi-person-badge";
+    ViewData["HeroSubtitle"] = $"License: {Model.LicenseNumber}";
+    Layout = "_AdminLayout";
+    var cabTypes = ViewBag.CabTypes as IEnumerable<CabType> ?? Enumerable.Empty<CabType>();
+    var allBookings    = Model.Bookings?.OrderByDescending(b => b.CreatedAt).ToList() ?? new();
+    var completedTrips = allBookings.Count(b => b.Status == BookingStatus.Completed);
+    var activeTrips    = allBookings.Where(b => b.Status is BookingStatus.Confirmed or BookingStatus.DriverAssigned or BookingStatus.OnTrip).ToList();
+    var pastTrips      = allBookings.Where(b => b.Status is BookingStatus.Completed or BookingStatus.Cancelled).ToList();
+    var statusColor = Model.Status switch {
+        DriverStatus.Approved => "success",
+        DriverStatus.Pending  => "warning",
+        DriverStatus.Rejected => "danger",
+        DriverStatus.Blocked  => "danger",
+        _                     => "secondary"
+    };
+    var statusIcon = Model.Status switch {
+        DriverStatus.Approved => "bi-patch-check-fill",
+        DriverStatus.Pending  => "bi-hourglass-split",
+        DriverStatus.Rejected => "bi-x-circle-fill",
+        DriverStatus.Blocked  => "bi-shield-x",
+        _                     => "bi-circle"
+    };
+    var onlineColor = Model.OnlineStatus == OnlineStatus.Online ? "success" : "secondary";
+    var totalDocTypes  = Enum.GetValues<DocumentType>().Length;
+    var rejectedDocs   = Model.Documents?.Count(d => d.IsRejected) ?? 0;
+    var verifiedDocs   = Model.Documents?.Count(d => d.IsVerified && !d.IsRejected) ?? 0;
+    var totalDocs      = Model.Documents?.Count ?? 0;
+    var allDocsVerified = verifiedDocs == totalDocTypes && rejectedDocs == 0;
+    var certDocs = (Model.Documents ?? new List<Document>()).ToDictionary(d => d.DocumentType);
+    DateTime? DocExp(DocumentType t) => certDocs.TryGetValue(t, out var d) ? d.ExpiryDate : null;
+    var licenseExpiryStr   = (DocExp(DocumentType.DrivingLicense) ?? Model.LicenseExpiry)?.ToString("yyyy-MM-dd");
+    var rcExpiryStr        = DocExp(DocumentType.VehicleRC)?.ToString("yyyy-MM-dd");
+    var pucExpiryStr       = DocExp(DocumentType.VehiclePUC)?.ToString("yyyy-MM-dd");
+    var insuranceExpiryStr = DocExp(DocumentType.VehicleInsurance)?.ToString("yyyy-MM-dd");
+    var fitnessExpiryStr   = DocExp(DocumentType.VehicleFitness)?.ToString("yyyy-MM-dd");
+    var permitExpiryStr    = DocExp(DocumentType.VehiclePermit)?.ToString("yyyy-MM-dd");
+    var yearsActive = (int)((DateTime.Today - Model.CreatedAt.Date).TotalDays / 365.25);
+    var tenureBadge = yearsActive >= 3 ? ("3+ Year Veteran", "bi-trophy-fill", "tenure-gold")
+                    : yearsActive == 2 ? ("2 Year Driver",   "bi-award-fill",  "tenure-silver")
+                    : yearsActive == 1 ? ("1 Year Driver",   "bi-award",       "tenure-bronze")
+                    : ((string?)null, (string?)null, (string?)null);
+    string BookingStatusCss(BookingStatus s) => s == BookingStatus.OnTrip ? "trip-status-ontrip" : s == BookingStatus.Confirmed ? "trip-status-confirmed" : s == BookingStatus.DriverAssigned ? "trip-status-assigned" : s == BookingStatus.Completed ? "trip-status-done" : s == BookingStatus.Cancelled ? "trip-status-cancelled" : "trip-status-pending";
+}
+
+@section HeroActions {
+    <a href="/Admin/Drivers" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+    <span class="status-badge status-@statusColor">
+        <i class="bi @statusIcon"></i>@Model.Status
+    </span>
+    <span class="status-badge status-@onlineColor">
+        <i class="bi bi-circle-fill pulse-dot"></i>@Model.OnlineStatus
+    </span>
+    <button class="btn btn-light btn-sm px-3 fw-semibold" id="btnEditDriver">
+        <i class="bi bi-pencil-square me-1"></i>Edit Driver
+    </button>
+}
+
+<div class="row g-4">
+
+    <!-- â”€â”€ Left Column â”€â”€ -->
+    <div class="col-xl-4 col-lg-5">
+
+        <!-- Profile Card -->
+        <div class="profile-card mb-4">
+            <!-- Banner -->
+            <div class="profile-banner">
+                <div class="banner-pattern"></div>
+                <div class="profile-avatar-wrap">
+                    @if (!string.IsNullOrEmpty(Model.ProfilePhotoPath))
+                    {
+                        <img src="@Model.ProfilePhotoPath" class="profile-avatar-img" alt="@Model.User?.FullName" />
+                    }
+                    else
+                    {
+                        <div class="profile-avatar-initial">@(Model.User?.FullName?[0] ?? 'D')</div>
+                    }
+                    <button class="avatar-cam-btn" onclick="document.getElementById('photoInput').click()" title="Change photo">
+                        <i class="bi bi-camera-fill"></i>
+                    </button>
+                </div>
+                <form asp-controller="Drivers" asp-action="UpdatePhoto" method="post" enctype="multipart/form-data" id="photoForm">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="file" id="photoInput" name="photo" accept="image/jpeg,image/png,image/gif"
+                           class="d-none" onchange="document.getElementById('photoForm').submit()" />
+                </form>
+            </div>
+
+            <!-- Identity -->
+            <div class="profile-identity">
+                <h5 class="profile-name">@Model.User?.FullName</h5>
+                <div class="profile-license">
+                    <i class="bi bi-credit-card-2-front me-1"></i>@Model.LicenseNumber
+                </div>
+                <div class="d-flex justify-content-center flex-wrap gap-2 mt-2">
+                    @if (tenureBadge.Item1 != null)
+                    {
+                        <div class="tenure-badge @tenureBadge.Item3">
+                            <i class="bi @tenureBadge.Item2"></i>@tenureBadge.Item1
+                        </div>
+                    }
+                    <div class="tenure-badge rides-badge">
+                        <i class="bi bi-check2-circle"></i>@completedTrips Rides
+                    </div>
+                </div>
+                @if (Model.TotalRatings > 0)
+                {
+                    <div class="profile-rating">
+                        <div class="stars-wrap">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <i class="bi bi-star@(i <= (int)Math.Round(Model.Rating) ? "-fill" : "") text-warning"></i>
+                            }
+                        </div>
+                        <span class="rating-score">@Model.Rating.ToString("F1")</span>
+                        <span class="rating-count">(@Model.TotalRatings reviews)</span>
+                    </div>
+                }
+            </div>
+
+            <!-- KPI Row -->
+            <div class="profile-kpi-row">
+                <div class="kpi-cell">
+                    <div class="kpi-icon kpi-green"><i class="bi bi-currency-rupee"></i></div>
+                    <div class="kpi-body">
+                        <div class="kpi-value">â‚¹@Model.TotalEarnings.ToString("N0")</div>
+                        <div class="kpi-label">Earnings</div>
+                    </div>
+                </div>
+                <div class="kpi-sep"></div>
+                <div class="kpi-cell">
+                    <div class="kpi-icon kpi-blue"><i class="bi bi-check2-circle"></i></div>
+                    <div class="kpi-body">
+                        <div class="kpi-value">@completedTrips</div>
+                        <div class="kpi-label">Trips Done</div>
+                    </div>
+                </div>
+                <div class="kpi-sep"></div>
+                <div class="kpi-cell">
+                    <div class="kpi-icon @(rejectedDocs > 0 ? "kpi-rose" : allDocsVerified ? "kpi-green" : "kpi-amber")">
+                        <i class="bi @(rejectedDocs > 0 ? "bi-folder-x" : "bi-folder-check")"></i>
+                    </div>
+                    <div class="kpi-body">
+                        <div class="kpi-value">@verifiedDocs/@totalDocTypes</div>
+                        <div class="kpi-label">@(rejectedDocs > 0 ? $"{rejectedDocs} Rejected" : "Docs OK")</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Info -->
+            <div class="profile-contacts">
+                <a href="mailto:@Model.User?.Email" class="contact-row">
+                    <span class="contact-icon"><i class="bi bi-envelope-fill"></i></span>
+                    <span class="contact-text">@Model.User?.Email</span>
+                    <i class="bi bi-chevron-right contact-arrow"></i>
+                </a>
+                <a href="tel:@Model.User?.Phone" class="contact-row">
+                    <span class="contact-icon contact-phone"><i class="bi bi-telephone-fill"></i></span>
+                    <span class="contact-text">@(Model.User?.Phone ?? "Not provided")</span>
+                    <i class="bi bi-chevron-right contact-arrow"></i>
+                </a>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="profile-actions">
+                @if (Model.Status == DriverStatus.Pending)
+                {
+                    <form asp-controller="Drivers" asp-action="Approve" method="post" class="d-grid mb-2" data-no-loader>
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn-action btn-approve">
+                            <i class="bi bi-patch-check me-2"></i>Approve Driver
+                        </button>
+                    </form>
+                    <button type="button" class="btn-action btn-reject"
+                            data-bs-toggle="modal" data-bs-target="#rejectModal">
+                        <i class="bi bi-x-circle me-2"></i>Reject Application
+                    </button>
+                }
+                @if (Model.Status == DriverStatus.Approved)
+                {
+                    <button type="button" class="btn-action btn-block"
+                            data-bs-toggle="modal" data-bs-target="#blockModal">
+                        <i class="bi bi-shield-x me-2"></i>Block Driver
+                    </button>
+                }
+                @if (Model.Status == DriverStatus.Blocked)
+                {
+                    <form asp-controller="Drivers" asp-action="Unblock" method="post" class="d-grid" data-no-loader>
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn-action btn-reactivate">
+                            <i class="bi bi-shield-check me-2"></i>Unblock Driver
+                        </button>
+                    </form>
+                    @if (!allDocsVerified)
+                    {
+                        <div class="doc-warn-note mt-1">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            Verify all @totalDocTypes documents before unblocking
+                        </div>
+                    }
+                }
+                @if (Model.Status == DriverStatus.Rejected)
+                {
+                    <form asp-controller="Drivers" asp-action="Approve" method="post" class="d-grid" data-no-loader>
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn-action btn-reactivate">
+                            <i class="bi bi-arrow-counterclockwise me-2"></i>Re-activate Driver
+                        </button>
+                    </form>
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.AdminRemarks))
+            {
+                <div class="admin-note">
+                    <i class="bi bi-chat-square-text-fill me-2 flex-shrink-0"></i>
+                    <span>@Model.AdminRemarks</span>
+                </div>
+            }
+
+            <!-- Timeline -->
+            <div class="profile-timeline">
+                <div class="timeline-item">
+                    <div class="timeline-dot tl-join"><i class="bi bi-person-fill"></i></div>
+                    <div class="timeline-body">
+                        <div class="timeline-label">Joined</div>
+                        <div class="timeline-date">@Model.CreatedAt.ToString("dd MMM yyyy")</div>
+                    </div>
+                </div>
+                @if (Model.ApprovedAt.HasValue)
+                {
+                    <div class="timeline-connector"></div>
+                    <div class="timeline-item">
+                        <div class="timeline-dot tl-approve"><i class="bi bi-patch-check-fill"></i></div>
+                        <div class="timeline-body">
+                            <div class="timeline-label">Approved</div>
+                            <div class="timeline-date">@Model.ApprovedAt.Value.ToString("dd MMM yyyy")</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- â”€â”€ Right Column â”€â”€ -->
+    <div class="col-xl-8 col-lg-7">
+        <div class="detail-card">
+            <!-- Tab Header -->
+            <div class="detail-tab-header">
+                <nav class="detail-tabs" id="driverTabs">
+                    <a class="detail-tab active" href="#tab-vehicle" data-target="tab-vehicle">
+                        <i class="bi bi-car-front-fill"></i>
+                        <span>Vehicle Info</span>
+                    </a>
+                    <a class="detail-tab" href="#tab-docs" data-target="tab-docs">
+                        <i class="bi bi-folder2-open"></i>
+                        <span>Documents</span>
+                        @{
+                            var docPillColor = rejectedDocs > 0 ? "tab-pill-red" : verifiedDocs == totalDocTypes ? "tab-pill-green" : "tab-pill-amber";
+                        }
+                        <span class="tab-pill @docPillColor">@verifiedDocs/@totalDocTypes</span>
+                    </a>
+                    <a class="detail-tab" href="#tab-trips" data-target="tab-trips">
+                        <i class="bi bi-geo-alt-fill"></i>
+                        <span>Trips</span>
+                        @{
+                            var tripPillColor = activeTrips.Count > 0 ? "tab-pill-blue" : "tab-pill-green";
+                        }
+                        <span class="tab-pill @tripPillColor">@allBookings.Count</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="tab-content detail-tab-body">
+
+                <!-- Vehicle Tab -->
+                <div class="tab-pane fade show active" id="tab-vehicle">
+                    @if (Model.Vehicle != null)
+                    {
+                        <!-- Vehicle Hero Banner -->
+                        <div class="vehicle-hero">
+                            <div class="vehicle-hero-text">
+                                <div class="vehicle-reg-badge">
+                                    <i class="bi bi-card-text me-1"></i>@Model.Vehicle.RegistrationNumber
+                                </div>
+                                <div class="vehicle-full-name">@Model.Vehicle.Make @Model.Vehicle.Model</div>
+                                <div class="vehicle-sub">@Model.Vehicle.Year &bull; @Model.Vehicle.Color</div>
+                            </div>
+                            <div class="vehicle-hero-icon">
+                                <i class="bi bi-truck-front-fill"></i>
+                            </div>
+                        </div>
+
+                        <!-- Bento Grid -->
+                        <div class="row g-3 mt-1">
+                            <div class="col-6 col-md-4">
+                                <div class="vinfo-tile">
+                                    <div class="vinfo-icon vi-slate"><i class="bi bi-building"></i></div>
+                                    <div class="vinfo-label">Manufacturer</div>
+                                    <div class="vinfo-value">@Model.Vehicle.Make</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="vinfo-tile">
+                                    <div class="vinfo-icon vi-blue"><i class="bi bi-car-front"></i></div>
+                                    <div class="vinfo-label">Model</div>
+                                    <div class="vinfo-value">@Model.Vehicle.Model</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="vinfo-tile">
+                                    <div class="vinfo-icon vi-purple"><i class="bi bi-calendar3"></i></div>
+                                    <div class="vinfo-label">Year</div>
+                                    <div class="vinfo-value">@Model.Vehicle.Year</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="vinfo-tile">
+                                    <div class="vinfo-icon vi-rose"><i class="bi bi-palette2"></i></div>
+                                    <div class="vinfo-label">Color</div>
+                                    <div class="vinfo-value d-flex align-items-center gap-2">
+                                        <span class="color-swatch" style="background:@Model.Vehicle.Color.ToLower();"></span>
+                                        @Model.Vehicle.Color
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="vinfo-tile">
+                                    <div class="vinfo-icon vi-green"><i class="bi bi-card-heading"></i></div>
+                                    <div class="vinfo-label">Reg. Number</div>
+                                    <div class="vinfo-value font-mono">@Model.Vehicle.RegistrationNumber</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="vinfo-tile">
+                                    <div class="vinfo-icon vi-amber"><i class="bi bi-tag-fill"></i></div>
+                                    <div class="vinfo-label">Cab Type</div>
+                                    <div class="vinfo-value">@Model.Vehicle.CabType?.Name</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Certificates / Expiry Section -->
+                        <div class="cert-section-header mt-4 mb-2">
+                            <i class="bi bi-patch-check me-1"></i>Certificates &amp; Expiry
+                        </div>
+                        <div class="row g-3">
+                            @{
+                                var dlExp  = DocExp(DocumentType.DrivingLicense);
+                                var rcExp  = DocExp(DocumentType.VehicleRC);
+                                var pucExp = DocExp(DocumentType.VehiclePUC);
+                                var insExp = DocExp(DocumentType.VehicleInsurance);
+                                var fitExp = DocExp(DocumentType.VehicleFitness);
+                                var perExp = DocExp(DocumentType.VehiclePermit);
+                                string ExpiryClass(DateTime? d) => d == null ? "cert-unknown" : d < DateTime.Today ? "cert-expired" : d < DateTime.Today.AddDays(30) ? "cert-expiring" : "cert-valid";
+                                string ExpiryLabel(DateTime? d) => d == null ? "Not Set" : d < DateTime.Today ? "Expired" : d < DateTime.Today.AddDays(30) ? "Expiring Soon" : "Valid";
+                            }
+                            <div class="col-6 col-md-2">
+                                <div class="cert-tile @ExpiryClass(dlExp)">
+                                    <div class="cert-icon"><i class="bi bi-person-vcard"></i></div>
+                                    <div class="cert-label">DL</div>
+                                    <div class="cert-number">@Model.LicenseNumber</div>
+                                    <div class="cert-date">@(dlExp?.ToString("dd MMM yyyy") ?? "â€”")</div>
+                                    <div class="cert-status">@ExpiryLabel(dlExp)</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="cert-tile @ExpiryClass(rcExp)">
+                                    <div class="cert-icon"><i class="bi bi-file-earmark-text"></i></div>
+                                    <div class="cert-label">RC</div>
+                                    <div class="cert-date">@(rcExp?.ToString("dd MMM yyyy") ?? "â€”")</div>
+                                    <div class="cert-status">@ExpiryLabel(rcExp)</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="cert-tile @ExpiryClass(pucExp)">
+                                    <div class="cert-icon"><i class="bi bi-wind"></i></div>
+                                    <div class="cert-label">PUC</div>
+                                    <div class="cert-date">@(pucExp?.ToString("dd MMM yyyy") ?? "â€”")</div>
+                                    <div class="cert-status">@ExpiryLabel(pucExp)</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="cert-tile @ExpiryClass(insExp)">
+                                    <div class="cert-icon"><i class="bi bi-shield-check"></i></div>
+                                    <div class="cert-label">Insurance</div>
+                                    <div class="cert-date">@(insExp?.ToString("dd MMM yyyy") ?? "â€”")</div>
+                                    <div class="cert-status">@ExpiryLabel(insExp)</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="cert-tile @ExpiryClass(fitExp)">
+                                    <div class="cert-icon"><i class="bi bi-clipboard2-pulse"></i></div>
+                                    <div class="cert-label">Fitness</div>
+                                    <div class="cert-date">@(fitExp?.ToString("dd MMM yyyy") ?? "â€”")</div>
+                                    <div class="cert-status">@ExpiryLabel(fitExp)</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <div class="cert-tile @ExpiryClass(perExp)">
+                                    <div class="cert-icon"><i class="bi bi-card-checklist"></i></div>
+                                    <div class="cert-label">Permit</div>
+                                    <div class="cert-date">@(perExp?.ToString("dd MMM yyyy") ?? "â€”")</div>
+                                    <div class="cert-status">@ExpiryLabel(perExp)</div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-panel">
+                            <div class="empty-panel-icon"><i class="bi bi-car-front"></i></div>
+                            <div class="empty-panel-title">No Vehicle Registered</div>
+                            <p class="empty-panel-sub">This driver has not added a vehicle yet.</p>
+                        </div>
+                    }
+                </div>
+
+                <!-- Trips Tab -->
+                <div class="tab-pane fade" id="tab-trips">
+                    @if (!allBookings.Any())
+                    {
+                        <div class="empty-panel">
+                            <div class="empty-panel-icon"><i class="bi bi-geo-alt"></i></div>
+                            <div class="empty-panel-title">No Trips Yet</div>
+                            <p class="empty-panel-sub">This driver hasn't completed any trips.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        @if (activeTrips.Any())
+                        {
+                            <div class="trips-section-label trips-label-active mb-2">
+                                <i class="bi bi-lightning-charge-fill me-1"></i>Active / Ongoing (@activeTrips.Count)
+                            </div>
+                            <div class="trips-table-wrap mb-4">
+                                <table class="trips-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Booking #</th>
+                                            <th>Customer</th>
+                                            <th>Pickup</th>
+                                            <th>Scheduled</th>
+                                            <th>Status</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var b in activeTrips)
+                                        {
+                                            <tr>
+                                                <td><span class="trip-num">#@b.BookingNumber</span></td>
+                                                <td>@b.Customer?.FullName</td>
+                                                <td class="trip-addr">@b.PickupAddress</td>
+                                                <td>@b.ScheduledAt.ToString("dd MMM, HH:mm")</td>
+                                                <td><span class="trip-status-badge @BookingStatusCss(b.Status)">@b.Status</span></td>
+                                                <td><a href="/Admin/Bookings/Details/@b.Id" class="trip-link"><i class="bi bi-arrow-up-right-square"></i></a></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        @if (pastTrips.Any())
+                        {
+                            <div class="trips-section-label mb-2">
+                                <i class="bi bi-clock-history me-1"></i>History (@pastTrips.Count)
+                            </div>
+                            <div class="trips-table-wrap">
+                                <table class="trips-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Booking #</th>
+                                            <th>Customer</th>
+                                            <th>Route</th>
+                                            <th>Completed</th>
+                                            <th>Fare</th>
+                                            <th>Status</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var b in pastTrips)
+                                        {
+                                            <tr>
+                                                <td><span class="trip-num">#@b.BookingNumber</span></td>
+                                                <td>@b.Customer?.FullName</td>
+                                                <td class="trip-addr">@b.PickupAddress</td>
+                                                <td>@(b.CompletedAt?.ToString("dd MMM yyyy") ?? b.CancelledAt?.ToString("dd MMM yyyy") ?? "—")</td>
+                                                <td>@(b.FinalFare.HasValue ? "₹" + b.FinalFare.Value.ToString("N0") : "—")</td>
+                                                <td><span class="trip-status-badge @BookingStatusCss(b.Status)">@b.Status</span></td>
+                                                <td><a href="/Admin/Bookings/Details/@b.Id" class="trip-link"><i class="bi bi-arrow-up-right-square"></i></a></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <!-- Documents Tab -->
+                <div class="tab-pane fade" id="tab-docs">
+                    @{
+                        var docDict2 = (Model.Documents ?? new List<Document>()).ToDictionary(d => d.DocumentType);
+                        var docMeta = new Dictionary<DocumentType, (string Label, string Icon)>
+                        {
+                            [DocumentType.DrivingLicense]   = ("Driving License",    "bi-person-vcard"),
+                            [DocumentType.VehicleRC]        = ("Vehicle RC",          "bi-file-earmark-text"),
+                            [DocumentType.VehiclePUC]       = ("PUC Certificate",     "bi-wind"),
+                            [DocumentType.VehicleInsurance] = ("Vehicle Insurance",   "bi-shield-check"),
+                            [DocumentType.VehicleFitness]   = ("Fitness Certificate", "bi-clipboard2-pulse"),
+                            [DocumentType.VehiclePermit]    = ("Permit",              "bi-card-checklist"),
+                            [DocumentType.Aadhar]           = ("Aadhaar Card",        "bi-credit-card-2-front"),
+                            [DocumentType.PAN]              = ("PAN Card",            "bi-credit-card"),
+                        };
+                        var verifiedCount2 = docDict2.Values.Count(d => d.IsVerified && !d.IsRejected);
+                        var rejectedCount2 = docDict2.Values.Count(d => d.IsRejected);
+                        var pct = docMeta.Count > 0 ? (verifiedCount2 * 100 / docMeta.Count) : 0;
+                    }
+                    <!-- Progress -->
+                    <div class="mb-4">
+                        <div class="doc-progress-header">
+                            <span class="doc-progress-label">Verification Progress</span>
+                            <span class="doc-progress-count">
+                                @verifiedCount2 of @docMeta.Count verified
+                                @if (rejectedCount2 > 0)
+                                {
+                                    <span class="badge bg-danger ms-2" style="font-size:0.62rem;">@rejectedCount2 Rejected</span>
+                                }
+                            </span>
+                        </div>
+                        <div class="progress doc-progress-track">
+                            <div class="progress-bar @(rejectedCount2 > 0 ? "bg-danger" : "bg-success") doc-progress-fill" style="width:@pct%"></div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        @foreach (var kvp in docMeta)
+                        {
+                            var docType = kvp.Key;
+                            var (label, icon) = kvp.Value;
+                            docDict2.TryGetValue(docType, out var existing);
+                            var tileClass = existing == null ? "" : existing.IsRejected ? "doc-tile-rejected" : existing.IsVerified ? "doc-tile-ok" : "doc-tile-pending";
+                            var barClass  = existing == null ? "dsb-none" : existing.IsRejected ? "dsb-rejected" : existing.IsVerified ? "dsb-ok" : "dsb-pending";
+                            <div class="col-md-6 col-lg-4">
+                                <div class="doc-tile @tileClass">
+                                    <div class="doc-tile-status-bar @barClass"></div>
+                                    <div class="doc-tile-body">
+                                        <!-- Type header -->
+                                        <div class="doc-tile-type mb-2">
+                                            <i class="bi @icon me-1"></i>@label
+                                            @if (existing == null)
+                                            {
+                                                <span class="badge bg-secondary ms-1" style="font-size:0.6rem;">Not Uploaded</span>
+                                            }
+                                            else if (existing.IsRejected)
+                                            {
+                                                <span class="badge bg-danger ms-1" style="font-size:0.6rem;">Rejected</span>
+                                            }
+                                        </div>
+                                        @if (existing?.IsRejected == true && !string.IsNullOrEmpty(existing.RejectionReason))
+                                        {
+                                            <div class="doc-reject-reason mb-2">
+                                                <i class="bi bi-exclamation-circle me-1"></i>@existing.RejectionReason
+                                            </div>
+                                        }
+
+                                        <!-- Preview (only if uploaded) -->
+                                        @if (existing != null)
+                                        {
+                                            @if (!string.IsNullOrEmpty(existing.FilePath))
+                                            {
+                                                <div class="doc-tile-preview mb-2">
+                                                    @if (existing.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                                                    {
+                                                        <a href="@existing.FilePath" target="_blank" class="doc-pdf-link">
+                                                            <i class="bi bi-file-pdf-fill text-danger"></i>
+                                                            <span>View PDF</span>
+                                                            <i class="bi bi-box-arrow-up-right ms-auto"></i>
+                                                        </a>
+                                                    }
+                                                    else
+                                                    {
+                                                        <a href="@existing.FilePath" target="_blank" class="doc-img-wrap">
+                                                            <img src="@existing.FilePath" class="doc-img" alt="@label" />
+                                                            <div class="doc-img-overlay"><i class="bi bi-zoom-in"></i></div>
+                                                        </a>
+                                                    }
+                                                </div>
+                                            }
+                                            <div class="doc-upload-meta mb-1">
+                                                <i class="bi bi-upload me-1"></i>@existing.UploadedAt.ToString("dd MMM yyyy")
+                                            </div>
+                                            @if (existing.ExpiryDate.HasValue)
+                                            {
+                                                var isExpired = existing.ExpiryDate.Value < DateTime.Today;
+                                                var isExpiring = existing.ExpiryDate.Value < DateTime.Today.AddDays(30);
+                                                var exClass = isExpired ? "doc-expiry-expired" : isExpiring ? "doc-expiry-soon" : "doc-expiry-ok";
+                                                <div class="doc-expiry-badge @exClass mb-2">
+                                                    <i class="bi bi-calendar-event me-1"></i>Exp: @existing.ExpiryDate.Value.ToString("dd MMM yyyy")
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="doc-expiry-badge doc-expiry-none mb-2">
+                                                    <i class="bi bi-calendar-x me-1"></i>No expiry set
+                                                </div>
+                                            }
+                                        }
+
+                                        <!-- Upload / Replace -->
+                                        <form asp-controller="Drivers" asp-action="UploadDocument"
+                                              method="post" enctype="multipart/form-data" class="mb-2" data-no-loader>
+                                            <input type="hidden" name="driverId" value="@Model.Id" />
+                                            <input type="hidden" name="documentType" value="@docType" />
+                                            <div class="mb-1">
+                                                <input type="file" name="file" class="form-control form-control-sm"
+                                                       accept=".jpg,.jpeg,.png,.pdf" required />
+                                            </div>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                                                <input type="date" name="expiryDate" class="form-control form-control-sm"
+                                                       value="@(existing?.ExpiryDate?.ToString("yyyy-MM-dd") ?? "")"
+                                                       placeholder="Expiry date" />
+                                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-upload me-1"></i>@(existing != null ? "Replace" : "Upload")
+                                                </button>
+                                            </div>
+                                        </form>
+
+                                        <!-- Verify / Reject / Delete actions -->
+                                        @if (existing != null)
+                                        {
+                                            <div class="d-flex gap-2 flex-wrap">
+                                                @if (existing.IsRejected)
+                                                {
+                                                    <div class="doc-rejected-badge flex-fill">
+                                                        <i class="bi bi-x-circle-fill me-1"></i>Rejected @existing.RejectedAt?.ToString("dd MMM")
+                                                    </div>
+                                                }
+                                                else if (existing.IsVerified)
+                                                {
+                                                    <div class="doc-verified-badge flex-fill">
+                                                        <i class="bi bi-patch-check-fill me-1"></i>Verified @existing.VerifiedAt?.ToString("dd MMM")
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <form asp-controller="Drivers" asp-action="VerifyDocument"
+                                                          method="post" class="flex-fill" data-no-loader>
+                                                        <input type="hidden" name="documentId" value="@existing.Id" />
+                                                        <input type="hidden" name="driverId" value="@Model.Id" />
+                                                        <button type="submit" class="doc-verify-btn w-100">
+                                                            <i class="bi bi-check2-circle me-1"></i>Verify
+                                                        </button>
+                                                    </form>
+                                                }
+                                                @if (!existing.IsRejected)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-warning"
+                                                            onclick="openRejectDoc(@existing.Id, '@label')"
+                                                            title="Reject document">
+                                                        <i class="bi bi-x-circle"></i>
+                                                    </button>
+                                                }
+                                                <form asp-controller="Drivers" asp-action="DeleteDocument"
+                                                      method="post" data-no-loader
+                                                      onsubmit="return confirm('Delete this document?')">
+                                                    <input type="hidden" name="documentId" value="@existing.Id" />
+                                                    <input type="hidden" name="driverId" value="@Model.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Block Confirmation Modal ── -->
+<div class=”modal fade” id=”blockModal” tabindex=”-1”>
+    <div class=”modal-dialog modal-dialog-centered modal-lg”>
+        <div class=”modal-content” style=”border-radius:20px;overflow:hidden;”>
+            <form asp-controller=”Drivers” asp-action=”Block” method=”post”>
+                <input type=”hidden” name=”id” value=”@Model.Id” />
+                <div class=”modal-header border-0 pb-0 px-4 pt-4”>
+                    <div class=”d-flex align-items-center gap-3”>
+                        <div style=”width:44px;height:44px;border-radius:12px;background:#fff1f2;display:flex;align-items:center;justify-content:center;flex-shrink:0;”>
+                            <i class=”bi bi-shield-x text-danger fs-5”></i>
+                        </div>
+                        <div>
+                            <h5 class=”modal-title fw-bold mb-0”>Block Driver</h5>
+                            <p class=”text-muted small mb-0”>Suspends @Model.User?.FullName's account immediately</p>
+                        </div>
+                    </div>
+                    <button type=”button” class=”btn-close ms-auto” data-bs-dismiss=”modal”></button>
+                </div>
+                <div class=”modal-body px-4 pt-3 pb-2”>
+                    @if (activeTrips.Any())
+                    {
+                        <div class=”block-warn-banner mb-3”>
+                            <i class=”bi bi-exclamation-triangle-fill me-2”></i>
+                            <strong>@activeTrips.Count active trip(s) will be affected.</strong>
+                            Customers may need to be reassigned.
+                        </div>
+                        <div class=”block-trips-list mb-3”>
+                            @foreach (var bt in activeTrips)
+                            {
+                                <div class=”block-trip-row”>
+                                    <div class=”block-trip-num”>#@bt.BookingNumber</div>
+                                    <div class=”block-trip-info”>
+                                        <div class=”block-trip-customer”>@bt.Customer?.FullName</div>
+                                        <div class=”block-trip-addr”>@bt.PickupAddress</div>
+                                    </div>
+                                    <span class=”trip-status-badge @BookingStatusCss(bt.Status) ms-auto”>@bt.Status</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    <label class=”form-label fw-semibold small text-muted text-uppercase” style=”letter-spacing:0.5px;”>Reason (optional)</label>
+                    <textarea name=”reason” class=”form-control” rows=”2”
+                              style=”border-radius:12px;border:1.5px solid #e2e8f0;resize:none;”
+                              placeholder=”e.g. Repeated complaints, expired documents...”></textarea>
+                </div>
+                <div class=”modal-footer border-0 px-4 pb-4 gap-2”>
+                    <button type=”button” class=”btn btn-light px-4 fw-semibold” data-bs-dismiss=”modal”>Cancel</button>
+                    <button type=”submit” class=”btn btn-danger px-4 fw-semibold”>
+                        <i class=”bi bi-shield-x me-1”></i>Confirm Block
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ── Reject Document Modal ── -->
+<div class=”modal fade” id=”rejectDocModal” tabindex=”-1”>
+    <div class=”modal-dialog modal-dialog-centered”>
+        <div class=”modal-content” style=”border-radius:20px;overflow:hidden;”>
+            <form asp-controller=”Drivers” asp-action=”RejectDocument” method=”post”>
+                <input type=”hidden” name=”documentId” id=”rejectDocId” value=”” />
+                <input type=”hidden” name=”driverId” value=”@Model.Id” />
+                <div class=”modal-header border-0 pb-0 px-4 pt-4”>
+                    <div class=”d-flex align-items-center gap-3”>
+                        <div style=”width:44px;height:44px;border-radius:12px;background:#fff1f2;display:flex;align-items:center;justify-content:center;flex-shrink:0;”>
+                            <i class=”bi bi-x-circle-fill text-danger fs-5”></i>
+                        </div>
+                        <div>
+                            <h5 class=”modal-title fw-bold mb-0”>Reject Document</h5>
+                            <p class=”text-muted small mb-0”><span id=”rejectDocLabel”></span> — driver will be blocked</p>
+                        </div>
+                    </div>
+                    <button type=”button” class=”btn-close ms-auto” data-bs-dismiss=”modal”></button>
+                </div>
+                <div class=”modal-body px-4 pt-3 pb-2”>
+                    <div class=”block-warn-banner mb-3”>
+                        <i class=”bi bi-shield-exclamation me-2”></i>
+                        Rejecting will <strong>immediately block</strong> this driver account.
+                    </div>
+                    <label class=”form-label fw-semibold small text-muted text-uppercase” style=”letter-spacing:0.5px;”>Reason for Rejection</label>
+                    <textarea name=”reason” class=”form-control” rows=”3” required
+                              style=”border-radius:12px;border:1.5px solid #e2e8f0;resize:none;”
+                              placeholder=”Describe why this document is invalid...”></textarea>
+                </div>
+                <div class=”modal-footer border-0 px-4 pb-4 gap-2”>
+                    <button type=”button” class=”btn btn-light px-4 fw-semibold” data-bs-dismiss=”modal”>Cancel</button>
+                    <button type=”submit” class=”btn btn-danger px-4 fw-semibold”>
+                        <i class=”bi bi-x-circle me-1”></i>Reject &amp; Block
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ── Edit Modal ── -->
+<div class=”modal fade” id=”editModal” tabindex=”-1”>
+    <div class=”modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable”>
+        <div class=”modal-content edit-modal-card”>
+            <form asp-controller=”Drivers” asp-action=”Update” method=”post”>
+                <input type=”hidden” name=”DriverId” value=”@Model.Id” />
+
+                <div class=”edit-modal-header”>
+                    <div class=”edit-modal-avatar”>
+                        @if (!string.IsNullOrEmpty(Model.ProfilePhotoPath))
+                        {
+                            <img src=”@Model.ProfilePhotoPath” alt=”@Model.User?.FullName” />
+                        }
+                        else
+                        {
+                            <span>@(Model.User?.FullName?[0] ?? 'D')</span>
+                        }
+                    </div>
+                    <div class=”edit-modal-title-block”>
+                        <h5 class=”mb-0 fw-bold text-white”>Edit Driver</h5>
+                        <p class=”mb-0 small” style=”color:rgba(255,255,255,0.7);”>@Model.User?.FullName &bull; @Model.LicenseNumber</p>
+                    </div>
+                    <button type=”button” class=”edit-modal-close” data-bs-dismiss=”modal” aria-label=”Close”>
+                        <i class=”bi bi-x-lg”></i>
+                    </button>
+                </div>
+
+                <div class=”modal-body p-4”>
+                    <div class=”edit-tab-switcher mb-4”>
+                        <button type=”button” class=”edit-tab-btn active” data-target=”edit-personal”>
+                            <i class=”bi bi-person-lines-fill me-1”></i>Personal Info
+                        </button>
+                        <button type=”button” class=”edit-tab-btn” data-target=”edit-vehicle”>
+                            <i class=”bi bi-car-front-fill me-1”></i>Vehicle Info
+                        </button>
+                    </div>
+
+                    <div class=”tab-content”>
+                        <div class=”tab-pane fade show active” id=”edit-personal”>
+                            <div class=”row g-3”>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Full Name</label>
+                                    <div class=”edit-input-group” id=”grp-FullName”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-person”></i></span>
+                                        <input type=”text” name=”FullName” class=”edit-input”
+                                               value=”@Model.User?.FullName” maxlength=”100” placeholder=”Enter full name” />
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-FullName”>Full name is required.</div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Email Address</label>
+                                    <div class=”edit-input-group” id=”grp-Email”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-envelope”></i></span>
+                                        <input type=”email” name=”Email” class=”edit-input”
+                                               value=”@Model.User?.Email” placeholder=”Enter email” maxlength=”60” />
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-Email”>Enter a valid email address (max 60 characters).</div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Phone Number</label>
+                                    <div class=”edit-input-group” id=”grp-Phone”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-telephone”></i></span>
+                                        <input type=”tel” name=”Phone” class=”edit-input”
+                                               value=”@Model.User?.Phone” maxlength=”10” inputmode=”numeric” placeholder=”Enter 10-digit number”
+                                               oninput=”this.value=this.value.replace(/\D/g,'')” />
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-Phone”>Phone number must be exactly 10 digits.</div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>License Number</label>
+                                    <div class=”edit-input-group” id=”grp-LicenseNumber”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-credit-card-2-front”></i></span>
+                                        <input type=”text” name=”LicenseNumber” class=”edit-input”
+                                               value=”@Model.LicenseNumber” maxlength=”50” placeholder=”e.g. MH0220200054321” />
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-LicenseNumber”>License number is required.</div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>License Expiry</label>
+                                    <div class=”edit-input-group”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-calendar-event”></i></span>
+                                        <input type=”date” name=”LicenseExpiry” class=”edit-input”
+                                               value=”@licenseExpiryStr” />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class=”tab-pane fade” id=”edit-vehicle”>
+                            <div class=”row g-3”>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Vehicle Make</label>
+                                    <div class=”edit-input-group” id=”grp-VehicleMake”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-building”></i></span>
+                                        <input type=”text” name=”VehicleMake” class=”edit-input”
+                                               value=”@Model.Vehicle?.Make” maxlength=”50” placeholder=”e.g. Toyota” />
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-VehicleMake”>Vehicle make is required.</div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Vehicle Model</label>
+                                    <div class=”edit-input-group” id=”grp-VehicleModel”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-car-front”></i></span>
+                                        <input type=”text” name=”VehicleModel” class=”edit-input”
+                                               value=”@Model.Vehicle?.Model” maxlength=”50” placeholder=”e.g. Innova” />
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-VehicleModel”>Vehicle model is required.</div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Color</label>
+                                    <div class=”edit-input-group” id=”grp-VehicleColor”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-palette”></i></span>
+                                        <input type=”text” name=”VehicleColor” class=”edit-input”
+                                               value=”@Model.Vehicle?.Color” maxlength=”30” placeholder=”e.g. Silver” />
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-VehicleColor”>Color is required.</div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Registration Number</label>
+                                    <div class=”edit-input-group” id=”grp-RegistrationNumber”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-card-text”></i></span>
+                                        <input type=”text” name=”RegistrationNumber” class=”edit-input”
+                                               value=”@Model.Vehicle?.RegistrationNumber” maxlength=”20” placeholder=”e.g. MH02CD5678” />
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-RegistrationNumber”>Registration number is required.</div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Year</label>
+                                    <div class=”edit-input-group” id=”grp-Year”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-calendar3”></i></span>
+                                        <input type=”number” name=”Year” class=”edit-input”
+                                               value=”@Model.Vehicle?.Year” min=”2000” max=”2030” placeholder=”e.g. 2022” />
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-Year”>Year must be between 2000 and 2030.</div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Cab Type</label>
+                                    <div class=”edit-input-group” id=”grp-CabTypeId”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-tag”></i></span>
+                                        <select name=”CabTypeId” class=”edit-input edit-select”>
+                                            @foreach (var ct in cabTypes)
+                                            {
+                                                <option value=”@ct.Id” selected=”@(Model.Vehicle?.CabTypeId == ct.Id)”>@ct.Name</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class=”edit-field-error” id=”err-CabTypeId”>Please select a cab type.</div>
+                                </div>
+                                <div class=”col-12”><div class=”edit-section-divider”>Certificates &amp; Expiry Dates</div></div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>RC Expiry</label>
+                                    <div class=”edit-input-group”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-file-earmark-text”></i></span>
+                                        <input type=”date” name=”RCExpiry” class=”edit-input”
+                                               value=”@rcExpiryStr” />
+                                    </div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>PUC Expiry</label>
+                                    <div class=”edit-input-group”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-wind”></i></span>
+                                        <input type=”date” name=”PollutionExpiry” class=”edit-input”
+                                               value=”@pucExpiryStr” />
+                                    </div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Insurance Expiry</label>
+                                    <div class=”edit-input-group”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-shield-check”></i></span>
+                                        <input type=”date” name=”InsuranceExpiry” class=”edit-input”
+                                               value=”@insuranceExpiryStr” />
+                                    </div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Fitness Expiry</label>
+                                    <div class=”edit-input-group”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-clipboard2-pulse”></i></span>
+                                        <input type=”date” name=”FitnessExpiry” class=”edit-input”
+                                               value=”@fitnessExpiryStr” />
+                                    </div>
+                                </div>
+                                <div class=”col-md-6”>
+                                    <label class=”edit-field-label”>Permit Expiry</label>
+                                    <div class=”edit-input-group”>
+                                        <span class=”edit-input-icon”><i class=”bi bi-journal-check”></i></span>
+                                        <input type=”date” name=”PermitExpiry” class=”edit-input”
+                                               value=”@permitExpiryStr” />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class=”edit-modal-footer”>
+                    <button type=”button” class=”btn-edit-cancel” data-bs-dismiss=”modal”>
+                        <i class=”bi bi-x me-1”></i>Cancel
+                    </button>
+                    <button type=”submit” class=”btn-edit-save”>
+                        <i class=”bi bi-check2 me-1”></i>Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ── Reject Modal ── -->
+<div class=”modal fade” id=”rejectModal” tabindex=”-1”>
+    <div class=”modal-dialog modal-dialog-centered”>
+        <div class=”modal-content” style=”border-radius:20px;overflow:hidden;”>
+            <form asp-controller=”Drivers” asp-action=”Reject” method=”post”>
+                <input type=”hidden” name=”id” value=”@Model.Id” />
+                <div class=”modal-header border-0 pb-0 px-4 pt-4”>
+                    <div class=”d-flex align-items-center gap-3”>
+                        <div style=”width:44px;height:44px;border-radius:12px;background:#fff1f2;display:flex;align-items:center;justify-content:center;”>
+                            <i class=”bi bi-x-circle-fill text-danger fs-5”></i>
+                        </div>
+                        <div>
+                            <h5 class=”modal-title fw-bold mb-0”>Reject Application</h5>
+                            <p class=”text-muted small mb-0”>This action will notify the driver</p>
+                        </div>
+                    </div>
+                    <button type=”button” class=”btn-close ms-auto” data-bs-dismiss=”modal”></button>
+                </div>
+                <div class=”modal-body px-4 pt-3 pb-2”>
+                    <label class=”form-label fw-semibold small text-muted text-uppercase” style=”letter-spacing:0.5px;”>Reason for Rejection</label>
+                    <textarea name=”remarks” class=”form-control” rows=”3” required
+                              style=”border-radius:12px;border:1.5px solid #e2e8f0;resize:none;”
+                              placeholder=”Describe why this application is being rejected...”></textarea>
+                </div>
+                <div class=”modal-footer border-0 px-4 pb-4 gap-2”>
+                    <button type=”button” class=”btn btn-light px-4 fw-semibold” data-bs-dismiss=”modal”>Cancel</button>
+                    <button type=”submit” class=”btn btn-danger px-4 fw-semibold”>
+                        <i class=”bi bi-x-circle me-1”></i>Reject
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   STATUS BADGES
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.status-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.75rem; font-weight: 700;
+    padding: 5px 13px; border-radius: 100px;
+    letter-spacing: 0.3px;
+}
+.status-success   { background: #dcfce7; color: #15803d; }
+.status-warning   { background: #fef9c3; color: #a16207; }
+.status-danger    { background: #fee2e2; color: #b91c1c; }
+.status-secondary { background: #f1f5f9; color: #64748b; }
+.pulse-dot { font-size: 0.45rem; animation: pulse 2s infinite; }
+@@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   PROFILE CARD
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.profile-card {
+    background: var(--surface-1, #fff);
+    border-radius: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.07);
+    border: 1px solid var(--border, #e8edf2);
+}
+
+.profile-banner {
+    position: relative; height: 120px;
+    background: linear-gradient(135deg, #064e3b 0%, #065f46 40%, #059669 80%, #34d399 100%);
+    border-radius: 20px 20px 0 0;
+}
+.banner-pattern {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(circle at 20% 50%, rgba(255,255,255,0.08) 0%, transparent 60%),
+                      radial-gradient(circle at 80% 20%, rgba(255,255,255,0.06) 0%, transparent 50%);
+}
+.profile-avatar-wrap {
+    position: absolute; bottom: -44px; left: 50%; transform: translateX(-50%);
+    z-index: 2;
+}
+.profile-avatar-img, .profile-avatar-initial {
+    width: 88px; height: 88px; border-radius: 50%;
+    border: 4px solid white;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+}
+.profile-avatar-img { object-fit: cover; display: block; }
+.profile-avatar-initial {
+    background: linear-gradient(135deg, #059669, #065f46);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; font-weight: 800; color: white;
+}
+.avatar-cam-btn {
+    position: absolute; bottom: 0; right: 0;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: white; border: 2px solid #e2e8f0;
+    color: #059669; font-size: 0.72rem;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+.avatar-cam-btn:hover { transform: scale(1.15); box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+
+.profile-identity { text-align: center; padding: 56px 1.25rem 1rem; }
+.profile-name { font-size: 1.2rem; font-weight: 800; color: var(--text-primary, #0f172a); margin-bottom: 4px; }
+.profile-license { font-size: 0.78rem; color: #64748b; font-weight: 500; font-family: monospace; letter-spacing: 0.5px; }
+.profile-rating { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; }
+.tenure-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 100px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.3px; }
+.tenure-bronze { background: linear-gradient(135deg, #fef3c7, #fde68a); color: #92400e; border: 1.5px solid #fcd34d; }
+.tenure-silver { background: linear-gradient(135deg, #e0f2fe, #bae6fd); color: #0c4a6e; border: 1.5px solid #7dd3fc; }
+.tenure-gold   { background: linear-gradient(135deg, #fef9c3, #fde047); color: #713f12; border: 1.5px solid #facc15; box-shadow: 0 2px 8px rgba(250,204,21,0.35); }
+.rides-badge { background: linear-gradient(135deg, #f0fdf4, #dcfce7); color: #15803d; border: 1.5px solid #86efac; }
+.stars-wrap { font-size: 0.85rem; }
+.rating-score { font-weight: 800; font-size: 0.95rem; color: #0f172a; }
+.rating-count { font-size: 0.75rem; color: #94a3b8; }
+
+/* KPI Row */
+.profile-kpi-row {
+    display: flex; align-items: center;
+    margin: 0 1rem; padding: 1rem 0.5rem;
+    background: var(--surface-2, #f8fafc);
+    border-radius: 14px; gap: 0;
+}
+.kpi-cell { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 0.5rem; justify-content: center; }
+.kpi-sep { width: 1px; height: 36px; background: var(--border, #e2e8f0); }
+.kpi-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+}
+.kpi-green { background: #dcfce7; color: #16a34a; }
+.kpi-blue  { background: #dbeafe; color: #2563eb; }
+.kpi-amber { background: #fef3c7; color: #d97706; }
+.kpi-value { font-size: 1rem; font-weight: 800; line-height: 1.1; color: var(--text-primary, #0f172a); white-space: nowrap; }
+.kpi-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8; font-weight: 600; }
+
+/* Contacts */
+.profile-contacts { padding: 0.75rem 1rem; border-top: 1px solid var(--border, #f1f5f9); margin-top: 0.75rem; display: flex; flex-direction: column; gap: 4px; }
+.contact-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; text-decoration: none; color: inherit; transition: background 0.15s; }
+.contact-row:hover { background: var(--surface-2, #f8fafc); color: inherit; }
+.contact-icon { width: 32px; height: 32px; border-radius: 9px; background: #dbeafe; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0; }
+.contact-phone { background: #dcfce7; color: #16a34a; }
+.contact-text { flex: 1; font-size: 0.82rem; color: var(--text-secondary, #334155); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-arrow { font-size: 0.65rem; color: #cbd5e1; }
+
+/* Action Buttons */
+.profile-actions { padding: 0.75rem 1rem; border-top: 1px solid var(--border, #f1f5f9); display: flex; flex-direction: column; gap: 8px; }
+.btn-action { display: flex; align-items: center; justify-content: center; padding: 10px; border-radius: 12px; font-size: 0.875rem; font-weight: 700; border: none; cursor: pointer; width: 100%; transition: opacity 0.2s, transform 0.15s; }
+.btn-action:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-action:active { transform: translateY(0); }
+.btn-approve   { background: linear-gradient(135deg, #16a34a, #15803d); color: white; box-shadow: 0 4px 14px rgba(22,163,74,0.3); }
+.btn-reject    { background: #fff1f2; color: #be123c; border: 1.5px solid #fecdd3; }
+.btn-block     { background: #fff1f2; color: #be123c; border: 1.5px solid #fecdd3; }
+.btn-reactivate{ background: #f0fdf4; color: #15803d; border: 1.5px solid #bbf7d0; }
+
+/* Admin Note */
+.admin-note { margin: 0 1rem; padding: 10px 12px; border-radius: 12px; background: #fefce8; border: 1px solid #fde047; font-size: 0.8rem; color: #854d0e; display: flex; align-items: flex-start; gap: 6px; }
+
+/* Timeline */
+.profile-timeline { padding: 0.85rem 1rem 1rem; border-top: 1px solid var(--border, #f1f5f9); margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0; }
+.timeline-item { display: flex; align-items: center; gap: 10px; }
+.timeline-connector { width: 2px; height: 14px; background: #e2e8f0; margin-left: 14px; }
+.timeline-dot { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; text-align: center; line-height: 30px; font-size: 0.85rem; }
+.tl-join    { background: #dbeafe; color: #2563eb; }
+.tl-approve { background: #dcfce7; color: #16a34a; }
+.timeline-body { display: flex; align-items: baseline; gap: 8px; }
+.timeline-label { font-size: 0.72rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.3px; }
+.timeline-date  { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary, #334155); }
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   DETAIL CARD (right panel)
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.detail-card { background: var(--surface-1, #fff); border-radius: 20px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.07); border: 1px solid var(--border, #e8edf2); }
+.detail-tab-header { padding: 0 1.5rem; border-bottom: 1px solid var(--border, #e8edf2); background: var(--surface-2, #f8fafc); }
+.detail-tabs { display: flex; gap: 0; }
+.detail-tab { display: inline-flex; align-items: center; gap: 7px; padding: 1rem 1.25rem; font-size: 0.875rem; font-weight: 600; color: #64748b; text-decoration: none; border-bottom: 2.5px solid transparent; transition: color 0.2s, border-color 0.2s; }
+.detail-tab:hover { color: #0f172a; }
+.detail-tab.active { color: #059669; border-bottom-color: #059669; }
+.tab-pill { font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 100px; }
+.tab-pill-green { background: #dcfce7; color: #15803d; }
+.tab-pill-amber { background: #fef3c7; color: #92400e; }
+.detail-tab-body { padding: 1.5rem; }
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   VEHICLE TAB
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.vehicle-hero { display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #334155 100%); border-radius: 16px; padding: 1.25rem 1.5rem; overflow: hidden; position: relative; }
+.vehicle-hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 50%, rgba(5,150,105,0.25) 0%, transparent 70%); }
+.vehicle-hero-text { position: relative; z-index: 1; }
+.vehicle-reg-badge { display: inline-flex; align-items: center; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.8); border: 1px solid rgba(255,255,255,0.18); border-radius: 100px; font-size: 0.72rem; font-weight: 700; padding: 3px 10px; letter-spacing: 0.5px; font-family: monospace; margin-bottom: 6px; }
+.vehicle-full-name { font-size: 1.4rem; font-weight: 800; color: white; line-height: 1.1; }
+.vehicle-sub { font-size: 0.8rem; color: rgba(255,255,255,0.55); margin-top: 4px; }
+.vehicle-hero-icon { font-size: 4rem; color: rgba(255,255,255,0.08); position: relative; z-index: 1; line-height: 1; }
+
+.vinfo-tile { background: var(--surface-2, #f8fafc); border-radius: 14px; padding: 1rem; border: 1px solid var(--border, #e8edf2); height: 100%; transition: box-shadow 0.2s, transform 0.2s; }
+.vinfo-tile:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); transform: translateY(-1px); }
+.vinfo-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; margin-bottom: 0.6rem; }
+.vi-slate  { background: #f1f5f9; color: #475569; }
+.vi-blue   { background: #dbeafe; color: #2563eb; }
+.vi-purple { background: #ede9fe; color: #7c3aed; }
+.vi-rose   { background: #ffe4e6; color: #be123c; }
+.vi-green  { background: #dcfce7; color: #15803d; }
+.vi-amber  { background: #fef3c7; color: #b45309; }
+.vinfo-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8; font-weight: 700; margin-bottom: 4px; }
+.vinfo-value { font-size: 0.95rem; font-weight: 700; color: var(--text-primary, #0f172a); }
+.font-mono { font-family: monospace; letter-spacing: 0.5px; }
+.color-swatch { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,0.15); display: inline-block; flex-shrink: 0; }
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   DOCUMENTS TAB
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.doc-progress-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.doc-progress-label { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary, #334155); }
+.doc-progress-count { font-size: 0.75rem; color: #64748b; }
+.doc-progress-track { height: 6px; border-radius: 100px; background: #f1f5f9; }
+.doc-progress-fill { border-radius: 100px; transition: width 0.6s ease; }
+
+.doc-tile { border-radius: 16px; border: 1.5px solid var(--border, #e2e8f0); overflow: hidden; height: 100%; transition: box-shadow 0.2s, transform 0.2s; background: white; }
+.doc-tile:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.1); transform: translateY(-2px); }
+.doc-tile-ok      { border-color: #86efac; }
+.doc-tile-pending { border-color: #fde047; }
+.doc-tile-status-bar { height: 4px; }
+.dsb-ok      { background: linear-gradient(90deg, #22c55e, #86efac); }
+.dsb-pending { background: linear-gradient(90deg, #eab308, #fde047); }
+.dsb-none    { background: #f1f5f9; }
+.doc-tile-body { padding: 0.85rem; }
+.doc-tile-type { font-size: 0.75rem; font-weight: 700; color: var(--text-primary, #0f172a); margin-bottom: 0.6rem; }
+.doc-tile-preview { margin-bottom: 0.6rem; }
+
+.doc-pdf-link { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; font-size: 0.78rem; font-weight: 600; color: #dc2626; text-decoration: none; transition: background 0.15s; }
+.doc-pdf-link:hover { background: #fee2e2; color: #b91c1c; }
+.doc-img-wrap { display: block; position: relative; border-radius: 10px; overflow: hidden; }
+.doc-img { width: 100%; height: 72px; object-fit: cover; display: block; }
+.doc-img-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; opacity: 0; transition: background 0.2s, opacity 0.2s; }
+.doc-img-wrap:hover .doc-img-overlay { background: rgba(0,0,0,0.45); opacity: 1; }
+
+.doc-verified-badge { display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: 9px; background: #f0fdf4; color: #15803d; font-size: 0.72rem; font-weight: 700; margin-bottom: 6px; }
+.doc-verify-btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 6px; border-radius: 9px; border: 1.5px solid #bbf7d0; background: #f0fdf4; color: #15803d; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: background 0.15s; margin-bottom: 6px; }
+.doc-verify-btn:hover { background: #dcfce7; border-color: #86efac; }
+.doc-upload-meta { font-size: 0.67rem; color: #94a3b8; text-align: center; }
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   EMPTY PANEL
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.empty-panel { text-align: center; padding: 3.5rem 1rem; }
+.empty-panel-icon { width: 64px; height: 64px; border-radius: 18px; background: var(--surface-2, #f8fafc); border: 1.5px solid var(--border, #e2e8f0); display: flex; align-items: center; justify-content: center; font-size: 1.75rem; color: #cbd5e1; margin: 0 auto 1rem; }
+.empty-panel-title { font-size: 1rem; font-weight: 700; color: #334155; margin-bottom: 4px; }
+.empty-panel-sub   { font-size: 0.82rem; color: #94a3b8; margin: 0; }
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   CERTIFICATE TILES
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.cert-section-header { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; display: flex; align-items: center; gap: 4px; }
+.cert-tile { border-radius: 14px; border: 1.5px solid #e2e8f0; padding: 0.85rem 0.75rem; text-align: center; height: 100%; transition: box-shadow 0.2s; }
+.cert-tile:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+.cert-icon { font-size: 1.4rem; margin-bottom: 0.35rem; }
+.cert-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8; margin-bottom: 0.2rem; }
+.cert-number { font-size: 0.62rem; color: #64748b; font-family: monospace; letter-spacing: 0.3px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cert-date { font-size: 0.82rem; font-weight: 700; color: #0f172a; font-family: monospace; }
+.cert-status { font-size: 0.65rem; font-weight: 700; margin-top: 4px; border-radius: 100px; padding: 2px 8px; display: inline-block; }
+
+.cert-valid   { border-color: #86efac; background: #f0fdf4; }
+.cert-valid .cert-icon { color: #16a34a; }
+.cert-valid .cert-status { background: #dcfce7; color: #15803d; }
+
+.cert-expiring { border-color: #fde047; background: #fefce8; }
+.cert-expiring .cert-icon { color: #ca8a04; }
+.cert-expiring .cert-status { background: #fef9c3; color: #a16207; }
+
+.cert-expired { border-color: #fca5a5; background: #fff1f2; }
+.cert-expired .cert-icon { color: #dc2626; }
+.cert-expired .cert-status { background: #fee2e2; color: #b91c1c; }
+
+.cert-unknown { border-color: #e2e8f0; background: #f8fafc; }
+.cert-unknown .cert-icon { color: #94a3b8; }
+.cert-unknown .cert-status { background: #f1f5f9; color: #64748b; }
+
+/* Doc expiry badges */
+.doc-expiry-badge { font-size: 0.67rem; font-weight: 700; padding: 3px 8px; border-radius: 8px; display: flex; align-items: center; }
+.doc-expiry-ok     { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.doc-expiry-soon   { background: #fefce8; color: #a16207; border: 1px solid #fde047; }
+.doc-expiry-expired{ background: #fff1f2; color: #b91c1c; border: 1px solid #fecaca; }
+.doc-expiry-none   { background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; }
+
+/* Rejected doc */
+.doc-tile-rejected { border-color: #fca5a5; }
+.dsb-rejected { background: linear-gradient(90deg, #ef4444, #fca5a5); }
+.doc-rejected-badge { display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: 9px; background: #fff1f2; color: #b91c1c; font-size: 0.72rem; font-weight: 700; margin-bottom: 6px; }
+.doc-reject-reason { font-size: 0.67rem; color: #b91c1c; background: #fff1f2; border: 1px solid #fecaca; border-radius: 8px; padding: 4px 8px; }
+
+/* Doc warn note */
+.doc-warn-note { font-size: 0.72rem; color: #b45309; background: #fefce8; border: 1px solid #fde047; border-radius: 8px; padding: 6px 10px; text-align: center; }
+
+/* KPI rose variant */
+.kpi-rose { background: #fff1f2; color: #be123c; }
+
+/* Tab pill variants */
+.tab-pill-red  { background: #fee2e2; color: #b91c1c; }
+.tab-pill-blue { background: #dbeafe; color: #1e40af; }
+
+/* ── Trips Tab ── */
+.trips-section-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #64748b; display: flex; align-items: center; }
+.trips-label-active { color: #1d4ed8; }
+.trips-table-wrap { border-radius: 14px; border: 1px solid var(--border, #e2e8f0); overflow: hidden; }
+.trips-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.trips-table thead th { background: var(--surface-2, #f8fafc); padding: 8px 12px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8; border-bottom: 1px solid var(--border, #e2e8f0); white-space: nowrap; }
+.trips-table tbody tr { border-bottom: 1px solid var(--border, #f1f5f9); transition: background 0.15s; }
+.trips-table tbody tr:last-child { border-bottom: none; }
+.trips-table tbody tr:hover { background: var(--surface-2, #f8fafc); }
+.trips-table td { padding: 9px 12px; color: var(--text-primary, #1e293b); vertical-align: middle; }
+.trip-num { font-family: monospace; font-weight: 700; font-size: 0.78rem; color: #2563eb; }
+.trip-addr { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #64748b; font-size: 0.78rem; }
+.trip-link { color: #64748b; font-size: 1rem; transition: color 0.15s; }
+.trip-link:hover { color: #059669; }
+
+.trip-status-badge { display: inline-flex; align-items: center; font-size: 0.67rem; font-weight: 700; padding: 3px 9px; border-radius: 100px; white-space: nowrap; }
+.trip-status-ontrip    { background: #dbeafe; color: #1e40af; }
+.trip-status-confirmed { background: #fef3c7; color: #92400e; }
+.trip-status-assigned  { background: #ede9fe; color: #5b21b6; }
+.trip-status-pending   { background: #f1f5f9; color: #475569; }
+.trip-status-done      { background: #dcfce7; color: #15803d; }
+.trip-status-cancelled { background: #fee2e2; color: #b91c1c; }
+
+/* ── Block Modal ── */
+.block-warn-banner { display: flex; align-items: flex-start; gap: 8px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 10px 14px; font-size: 0.82rem; color: #9a3412; }
+.block-trips-list { border: 1px solid var(--border, #e2e8f0); border-radius: 12px; overflow: hidden; }
+.block-trip-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border, #f1f5f9); }
+.block-trip-row:last-child { border-bottom: none; }
+.block-trip-num { font-family: monospace; font-weight: 800; font-size: 0.78rem; color: #2563eb; flex-shrink: 0; }
+.block-trip-info { flex: 1; min-width: 0; }
+.block-trip-customer { font-size: 0.82rem; font-weight: 700; color: var(--text-primary, #0f172a); }
+.block-trip-addr { font-size: 0.72rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Edit modal section divider */
+.edit-section-divider { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; padding: 0.25rem 0; border-top: 1px solid #f1f5f9; margin-top: 0.5rem; }
+
+/* Validation */
+.edit-input-group.is-invalid { border-color: #f87171 !important; box-shadow: 0 0 0 3px rgba(239,68,68,0.12) !important; }
+.edit-input-group.is-invalid .edit-input-icon { color: #ef4444; }
+.edit-field-error { font-size: 0.72rem; color: #dc2626; font-weight: 600; margin-top: 0.3rem; padding-left: 2px; display: none; }
+.edit-field-error.show { display: block; }
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   EDIT MODAL
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.edit-modal-card { border: none; border-radius: 20px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.2); }
+.edit-modal-header { background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #059669 100%); padding: 1.5rem 1.75rem; display: flex; align-items: center; gap: 1rem; }
+.edit-modal-avatar { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(255,255,255,0.85); background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; color: white; flex-shrink: 0; box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
+.edit-modal-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.edit-modal-title-block { flex: 1; min-width: 0; }
+.edit-modal-close { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; background: rgba(255,255,255,0.15); border: 1.5px solid rgba(255,255,255,0.3); color: white; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; cursor: pointer; transition: background 0.2s, transform 0.15s; }
+.edit-modal-close:hover { background: rgba(255,255,255,0.28); transform: scale(1.1); }
+
+.edit-tab-switcher { display: flex; background: var(--surface-2, #f1f5f9); border-radius: 12px; padding: 4px; gap: 2px; width: 100%; }
+.edit-tab-btn { flex: 1; text-align: center; padding: 0.5rem 1rem; border-radius: 9px; font-size: 0.86rem; font-weight: 600; color: #64748b; border: none; background: transparent; transition: background 0.2s, color 0.2s, box-shadow 0.2s; cursor: pointer; }
+.edit-tab-btn.active { background: white; color: #065f46; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.edit-tab-btn:not(.active):hover { color: #065f46; background: rgba(255,255,255,0.55); }
+
+.edit-field-label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 0.4rem; }
+.edit-input-group { display: flex; align-items: center; border: 1.5px solid #e2e8f0; border-radius: 11px; background: var(--surface-1, #fff); overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s; }
+.edit-input-group:focus-within { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.12); }
+.edit-input-icon { flex-shrink: 0; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; color: #94a3b8; border-right: 1.5px solid #e2e8f0; background: var(--surface-2, #f8fafc); transition: color 0.2s; }
+.edit-input-group:focus-within .edit-input-icon { color: #059669; }
+.edit-input { flex: 1; border: none; outline: none; padding: 0.62rem 0.85rem; font-size: 0.88rem; color: var(--text-primary, #1e293b); background: transparent; min-width: 0; }
+.edit-input::placeholder { color: #cbd5e1; }
+.edit-select { appearance: none; cursor: pointer; }
+
+.edit-modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; padding: 1rem 1.75rem 1.5rem; border-top: 1px solid #f1f5f9; }
+.btn-edit-cancel { padding: 0.55rem 1.4rem; border-radius: 10px; border: 1.5px solid #e2e8f0; background: white; color: #64748b; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+.btn-edit-cancel:hover { background: #f1f5f9; border-color: #cbd5e1; }
+.btn-edit-save { padding: 0.55rem 1.6rem; border-radius: 10px; border: none; background: linear-gradient(135deg, #059669, #065f46); color: white; font-size: 0.88rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(5,150,105,0.35); transition: opacity 0.2s, transform 0.15s; }
+.btn-edit-save:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-edit-save:active { transform: translateY(0); }
+</style>
+}
+
+@section Scripts {
+<script>
+    // Detail tabs (Vehicle Info / Documents)
+    document.querySelectorAll('.detail-tab').forEach(function (tab) {
+        tab.addEventListener('click', function (e) {
+            e.preventDefault();
+            document.querySelectorAll('.detail-tab').forEach(function (t) { t.classList.remove('active'); });
+            this.classList.add('active');
+            var targetId = this.getAttribute('data-target');
+            document.querySelectorAll('.detail-tab-body .tab-pane').forEach(function (p) { p.classList.remove('show', 'active'); });
+            var target = document.getElementById(targetId);
+            if (target) { target.classList.add('show', 'active'); }
+        });
+    });
+
+    // Edit modal tabs (Personal / Vehicle)
+    function switchEditTab(targetId) {
+        document.querySelectorAll('.edit-tab-btn').forEach(function (b) { b.classList.remove('active'); });
+        var btn = document.querySelector('.edit-tab-btn[data-target="' + targetId + '"]');
+        if (btn) btn.classList.add('active');
+        document.querySelectorAll('#editModal .tab-pane').forEach(function (p) { p.classList.remove('show', 'active'); });
+        var target = document.getElementById(targetId);
+        if (target) target.classList.add('show', 'active');
+    }
+    document.querySelectorAll('.edit-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { switchEditTab(this.getAttribute('data-target')); });
+    });
+
+    // Open edit modal
+    var btnEditDriver = document.getElementById('btnEditDriver');
+    if (btnEditDriver) {
+        btnEditDriver.addEventListener('click', function () {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).show();
+        });
+    }
+
+    // Reset validation state when modal opens
+    var editModalEl = document.getElementById('editModal');
+    if (editModalEl) {
+        editModalEl.addEventListener('show.bs.modal', function () {
+            document.querySelectorAll('#editModal .edit-input-group').forEach(function (g) { g.classList.remove('is-invalid'); });
+            document.querySelectorAll('#editModal .edit-field-error').forEach(function (e) { e.classList.remove('show'); });
+        });
+    }
+
+    // Edit form validation
+    var editForm = editModalEl && editModalEl.querySelector('form');
+    if (editForm) editForm.addEventListener('submit', function (e) {
+        var valid = true;
+
+        function setError(fieldId, msg) {
+            var grp = document.getElementById('grp-' + fieldId);
+            var err = document.getElementById('err-' + fieldId);
+            if (grp) grp.classList.add('is-invalid');
+            if (err) { if (msg) err.textContent = msg; err.classList.add('show'); }
+            valid = false;
+        }
+        function clearError(fieldId) {
+            var grp = document.getElementById('grp-' + fieldId);
+            var err = document.getElementById('err-' + fieldId);
+            if (grp) grp.classList.remove('is-invalid');
+            if (err) err.classList.remove('show');
+        }
+
+        var f = this;
+        function val(name) { return (f.elements[name] ? f.elements[name].value.trim() : ''); }
+
+        // Full Name
+        val('FullName') ? clearError('FullName') : setError('FullName', 'Full name is required.');
+
+        // Email
+        var email = val('Email');
+        if (!email) { setError('Email', 'Email is required.'); }
+        else if (!/^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(email)) { setError('Email', 'Enter a valid email address.'); }
+        else if (email.length > 60) { setError('Email', 'Email must be at most 60 characters.'); }
+        else { clearError('Email'); }
+
+        // Phone
+        var phone = val('Phone');
+        if (!phone) { setError('Phone', 'Phone number is required.'); }
+        else if (!/^\d{10}$/.test(phone)) { setError('Phone', 'Phone number must be exactly 10 digits.'); }
+        else { clearError('Phone'); }
+
+        // License Number
+        val('LicenseNumber') ? clearError('LicenseNumber') : setError('LicenseNumber', 'License number is required.');
+
+        // Vehicle Make
+        val('VehicleMake') ? clearError('VehicleMake') : setError('VehicleMake', 'Vehicle make is required.');
+
+        // Vehicle Model
+        val('VehicleModel') ? clearError('VehicleModel') : setError('VehicleModel', 'Vehicle model is required.');
+
+        // Color
+        val('VehicleColor') ? clearError('VehicleColor') : setError('VehicleColor', 'Color is required.');
+
+        // Registration Number
+        val('RegistrationNumber') ? clearError('RegistrationNumber') : setError('RegistrationNumber', 'Registration number is required.');
+
+        // Year
+        var year = parseInt(val('Year'), 10);
+        if (!val('Year')) { setError('Year', 'Year is required.'); }
+        else if (isNaN(year) || year < 2000 || year > 2030) { setError('Year', 'Year must be between 2000 and 2030.'); }
+        else { clearError('Year'); }
+
+        // Cab Type
+        var cabSel = f.elements['CabTypeId'];
+        if (!cabSel || !cabSel.value) { setError('CabTypeId', 'Please select a cab type.'); }
+        else { clearError('CabTypeId'); }
+
+        if (!valid) {
+            e.preventDefault();
+            // Switch to the tab containing the first error
+            var personalFields = ['FullName', 'Email', 'Phone', 'LicenseNumber'];
+            var vehicleFields  = ['VehicleMake', 'VehicleModel', 'VehicleColor', 'RegistrationNumber', 'Year', 'CabTypeId'];
+            var hasPersonalErr = personalFields.some(function (id) {
+                var el = document.getElementById('err-' + id);
+                return el && el.classList.contains('show');
+            });
+            var hasVehicleErr = vehicleFields.some(function (id) {
+                var el = document.getElementById('err-' + id);
+                return el && el.classList.contains('show');
+            });
+            if (hasPersonalErr) { switchEditTab('edit-personal'); }
+            else if (hasVehicleErr) { switchEditTab('edit-vehicle'); }
+        }
+    });
+
+    // Reject document modal
+    function openRejectDoc(docId, label) {
+        document.getElementById('rejectDocId').value = docId;
+        document.getElementById('rejectDocLabel').textContent = label;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('rejectDocModal')).show();
+    }
+
+    // Clear error on input
+    document.querySelectorAll('#editModal .edit-input, #editModal .edit-select').forEach(function (input) {
+        input.addEventListener('input', function () {
+            var name = this.name;
+            var grp = document.getElementById('grp-' + name);
+            var err = document.getElementById('err-' + name);
+            if (grp) grp.classList.remove('is-invalid');
+            if (err) err.classList.remove('show');
+        });
+    });
+</script>
+}

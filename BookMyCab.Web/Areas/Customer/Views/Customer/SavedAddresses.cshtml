@@ -1,0 +1,417 @@
+@model BookMyCab.Web.ViewModels.SavedAddressListViewModel
+@{
+    ViewData["Title"] = "Saved Addresses";
+    Layout = "_CustomerLayout";
+}
+
+<style>
+    .addr-card {
+        background: #fff; border-radius: 14px;
+        box-shadow: 0 3px 16px rgba(0,0,0,.07);
+        padding: .85rem 1.1rem; margin-bottom: .65rem;
+        display: flex; align-items: center; gap: .85rem;
+        transition: box-shadow .18s;
+    }
+    .addr-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,.11); }
+
+    .addr-icon {
+        width: 42px; height: 42px; border-radius: 11px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center; font-size: 1rem;
+    }
+
+    .addr-label-pill {
+        font-size: .60rem; font-weight: 700; padding: 2px 8px; border-radius: 20px;
+        text-transform: uppercase; letter-spacing: .5px;
+    }
+
+    .addr-line { font-size: .78rem; color: #444; font-weight: 500; }
+    .addr-coord { font-size: .60rem; color: #adb5bd; }
+
+    .pf-input {
+        border-radius: 8px !important; border-color: #e8eaf0 !important;
+        background: #f9fafc !important; font-size: .83rem; height: 36px !important;
+        transition: all .2s;
+    }
+    .pf-input:focus {
+        border-color: #ffc107 !important;
+        box-shadow: 0 0 0 3px rgba(255,193,7,.18) !important;
+        background: #fff !important;
+    }
+
+    .pf-label { font-size: .71rem; font-weight: 600; color: #555; margin-bottom: 2px; }
+
+    .section-title {
+        font-size: .62rem; font-weight: 700; letter-spacing: 1px;
+        text-transform: uppercase; color: #adb5bd; margin-bottom: .6rem;
+    }
+
+    /* Leaflet map inside modal */
+    #addrPickerMap { height: 240px; border-radius: 10px; z-index: 1; }
+
+    /* Autocomplete suggestions */
+    #addrSuggestions {
+        position: absolute; left: 0; right: 0; top: 100%; z-index: 9999;
+        background: #fff; border: 1px solid #e0e3ea; border-top: none;
+        border-radius: 0 0 10px 10px; max-height: 200px; overflow-y: auto;
+        box-shadow: 0 6px 18px rgba(0,0,0,.10);
+    }
+    #addrSuggestions .sug-item {
+        padding: 9px 13px; font-size: .78rem; cursor: pointer;
+        border-bottom: 1px solid #f4f5f7; transition: background .12s;
+        display: flex; align-items: flex-start; gap: 8px;
+    }
+    #addrSuggestions .sug-item:last-child { border-bottom: none; }
+    #addrSuggestions .sug-item:hover, #addrSuggestions .sug-item.active {
+        background: #fffdf0;
+    }
+    #addrSuggestions .sug-icon { color: #ffc107; margin-top: 1px; flex-shrink: 0; }
+    #addrSuggestions .sug-main { font-weight: 600; color: #1a1f3c; }
+    #addrSuggestions .sug-sub { font-size: .68rem; color: #adb5bd; }
+</style>
+
+<!-- Banner -->
+<div class="cp-banner">
+    <div style="position:relative;z-index:1;">
+        <p class="cp-banner-eyebrow">My Account</p>
+        <h5 class="cp-banner-title">Saved Addresses</h5>
+        <p class="cp-banner-sub">Save your frequently used locations for quick booking</p>
+    </div>
+</div>
+
+<div class="row g-3">
+
+    <!-- Address list -->
+    <div class="col-lg-7">
+        <div class="cp-card">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                    <p class="section-title mb-0">Saved Places</p>
+                    <h6 class="fw-bold mb-0" style="color:#1a1f3c;font-size:.90rem;">
+                        @Model.Addresses.Count address@(Model.Addresses.Count != 1 ? "es" : "") saved
+                    </h6>
+                </div>
+                <button class="btn btn-sm rounded-pill px-3"
+                        style="background:linear-gradient(135deg,#ffc107,#e67e00);color:#fff;font-size:.74rem;font-weight:600;border:none;"
+                        data-bs-toggle="modal" data-bs-target="#addAddressModal">
+                    <i class="bi bi-plus-circle me-1"></i>Add Address
+                </button>
+            </div>
+
+            @if (!Model.Addresses.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-geo-alt text-muted" style="font-size:2.5rem;"></i>
+                    <p class="text-muted mt-3 mb-2" style="font-size:.82rem;">No saved addresses yet.</p>
+                    <p class="text-muted mb-3" style="font-size:.75rem;">Add Home, Work or any frequent location to speed up booking.</p>
+                    <button class="btn btn-sm px-4 rounded-pill"
+                            style="background:linear-gradient(135deg,#ffc107,#e67e00);color:#fff;font-weight:600;border:none;"
+                            data-bs-toggle="modal" data-bs-target="#addAddressModal">
+                        <i class="bi bi-plus me-1"></i>Add Your First Address
+                    </button>
+                </div>
+            }
+            else
+            {
+                @foreach (var addr in Model.Addresses)
+                {
+                    var (iconBg, iconColor, iconClass) = addr.Label switch {
+                        "Home" => ("#dcfce7", "#16a34a", "bi-house-fill"),
+                        "Work" => ("#e0f2fe", "#0284c7", "bi-briefcase-fill"),
+                        _      => ("#ede9fe", "#7c3aed", "bi-geo-alt-fill")
+                    };
+                    var pillBg = addr.Label switch {
+                        "Home" => "background:#dcfce7;color:#16a34a;",
+                        "Work" => "background:#e0f2fe;color:#0284c7;",
+                        _      => "background:#ede9fe;color:#7c3aed;"
+                    };
+                    <div class="addr-card">
+                        <div class="addr-icon" style="background:@iconBg;color:@iconColor;">
+                            <i class="bi @iconClass"></i>
+                        </div>
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="addr-label-pill" style="@pillBg">@addr.Label</span>
+                            </div>
+                            <div class="addr-line text-truncate">@addr.AddressLine</div>
+                            @if (addr.Latitude != 0 || addr.Longitude != 0)
+                            {
+                                <div class="addr-coord">
+                                    <i class="bi bi-crosshair me-1"></i>@addr.Latitude.ToString("F4"), @addr.Longitude.ToString("F4")
+                                </div>
+                            }
+                        </div>
+                        <form asp-controller="Customer" asp-action="DeleteAddress" method="post" class="flex-shrink-0">
+                            <input type="hidden" name="id" value="@addr.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill"
+                                    style="font-size:.65rem;"
+                                    onclick="return confirm('Remove this address?')">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </form>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Tips card -->
+    <div class="col-lg-5">
+        <div class="cp-card">
+            <p class="section-title">Tips</p>
+            <h6 class="fw-bold mb-3" style="color:#1a1f3c;font-size:.88rem;">Why save addresses?</h6>
+
+            @foreach (var (icon, color, title, desc) in new[] {
+                ("bi-lightning-charge-fill","#ffc107","Faster Booking","Pre-fill pickup or drop when you book a cab."),
+                ("bi-house-fill","#16a34a","Home & Work","Add your home and office for one-tap booking."),
+                ("bi-shield-fill-check","#0284c7","Always Accurate","Saved coordinates avoid geocoding errors."),
+                ("bi-pencil-fill","#7c3aed","Easy to Manage","Add or remove addresses anytime from here.")
+            })
+            {
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width:36px;height:36px;background:rgba(0,0,0,.04);color:@color;">
+                        <i class="bi @icon" style="font-size:.85rem;"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold" style="font-size:.78rem;color:#1a1f3c;">@title</div>
+                        <div class="text-muted" style="font-size:.70rem;">@desc</div>
+                    </div>
+                </div>
+            }
+
+            <hr style="border-color:#f0f2f5;" />
+            <p class="text-muted mb-0" style="font-size:.70rem;">
+                <i class="bi bi-info-circle me-1"></i>
+                You can save up to <strong>10 addresses</strong>. Your addresses are private and never shared.
+            </p>
+        </div>
+    </div>
+
+</div>
+
+<!-- Add Address Modal -->
+<div class="modal fade" id="addAddressModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg" style="max-width:700px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius:16px;overflow:hidden;">
+            <div class="modal-header border-0 pb-0" style="background:linear-gradient(135deg,#1a1f3c,#2d3561);">
+                <div>
+                    <p style="font-size:.57rem;font-weight:700;letter-spacing:1.5px;color:#ffc107;text-transform:uppercase;margin-bottom:2px;">
+                        New Address
+                    </p>
+                    <h5 class="modal-title fw-bold text-white mb-0" style="font-size:.95rem;">Save a Location</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <form asp-controller="Customer" asp-action="SavedAddresses" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-1 rounded-3 mb-3"></div>
+
+                    <!-- Label select -->
+                    <div class="mb-3">
+                        <label class="pf-label"><i class="bi bi-tag me-1 text-muted"></i>Label</label>
+                        <div class="d-flex gap-2">
+                            @foreach (var lbl in new[] { "Home", "Work", "Other" })
+                            {
+                                <label class="flex-fill text-center py-2 rounded-3 cursor-pointer"
+                                       style="border:1.5px solid #e0e3ea;cursor:pointer;font-size:.75rem;font-weight:600;transition:all .18s;"
+                                       id="lbl_@lbl">
+                                    <input type="radio" name="Form.Label" value="@lbl"
+                                           class="d-none addr-lbl-radio" @(lbl == "Home" ? "checked" : "") />
+                                    @(lbl == "Home" ? "🏠" : lbl == "Work" ? "💼" : "📍") @lbl
+                                </label>
+                            }
+                        </div>
+                        <span asp-validation-for="Form.Label" class="text-danger" style="font-size:.68rem;"></span>
+                    </div>
+
+                    <!-- Address input -->
+                    <div class="mb-3">
+                        <label class="pf-label"><i class="bi bi-geo-alt me-1 text-muted"></i>Address</label>
+                        <div class="position-relative">
+                            <input asp-for="Form.AddressLine" class="form-control pf-input" id="addrInput"
+                                   placeholder="Search or type your address…" autocomplete="off" />
+                            <div id="addrSuggestions" style="display:none;"></div>
+                        </div>
+                        <span asp-validation-for="Form.AddressLine" class="text-danger" style="font-size:.68rem;"></span>
+                    </div>
+
+                    <!-- Map picker -->
+                    <div class="mb-3">
+                        <label class="pf-label"><i class="bi bi-map me-1 text-muted"></i>Pin on Map <span class="text-muted fw-normal">(optional — click to set)</span></label>
+                        <div id="addrPickerMap"></div>
+                        <input asp-for="Form.Latitude" type="hidden" id="addrLat" />
+                        <input asp-for="Form.Longitude" type="hidden" id="addrLng" />
+                        <div id="addrCoordLabel" class="addr-coord mt-1" style="display:none;">
+                            <i class="bi bi-crosshair me-1"></i><span id="addrCoordText"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn flex-fill fw-700 rounded-3"
+                                style="background:linear-gradient(135deg,#ffc107,#e67e00);color:#fff;font-weight:700;border:none;height:40px;">
+                            <i class="bi bi-check2-circle me-1"></i>Save Address
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal" style="height:40px;">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Label radio styling
+        document.querySelectorAll('.addr-lbl-radio').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                document.querySelectorAll('[id^="lbl_"]').forEach(function (lbl) {
+                    lbl.style.borderColor = '#e0e3ea';
+                    lbl.style.background = '';
+                    lbl.style.color = '';
+                });
+                var parent = this.closest('label');
+                parent.style.borderColor = '#ffc107';
+                parent.style.background = '#fffdf0';
+                parent.style.color = '#e67e00';
+            });
+            if (radio.checked) radio.dispatchEvent(new Event('change'));
+        });
+
+        // Leaflet map
+        var map = null, marker = null;
+
+        document.getElementById('addAddressModal').addEventListener('shown.bs.modal', function () {
+            if (map) return;
+            map = L.map('addrPickerMap').setView([20.5937, 78.9629], 5);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors', maxZoom: 18
+            }).addTo(map);
+
+            map.on('click', function (e) {
+                setMarker(e.latlng.lat, e.latlng.lng);
+                reverseGeocode(e.latlng.lat, e.latlng.lng);
+            });
+        });
+
+        function reverseGeocode(lat, lng) {
+            fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng)
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data && data.display_name) {
+                        addrInput.value = data.display_name;
+                        hideSuggestions();
+                    }
+                })
+                .catch(function () {});
+        }
+
+        function setMarker(lat, lng) {
+            if (marker) map.removeLayer(marker);
+            marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+            marker.on('dragend', function () {
+                var p = marker.getLatLng();
+                setCoords(p.lat, p.lng);
+                reverseGeocode(p.lat, p.lng);
+            });
+            setCoords(lat, lng);
+        }
+
+        function setCoords(lat, lng) {
+            document.getElementById('addrLat').value = lat.toFixed(6);
+            document.getElementById('addrLng').value = lng.toFixed(6);
+            document.getElementById('addrCoordText').textContent = lat.toFixed(4) + ', ' + lng.toFixed(4);
+            document.getElementById('addrCoordLabel').style.display = '';
+        }
+
+        // Address autocomplete using Nominatim
+        var geocodeTimer;
+        var sugBox = document.getElementById('addrSuggestions');
+        var addrInput = document.getElementById('addrInput');
+        var activeIdx = -1;
+
+        function hideSuggestions() {
+            sugBox.style.display = 'none';
+            sugBox.innerHTML = '';
+            activeIdx = -1;
+        }
+
+        function pickSuggestion(display, lat, lng) {
+            addrInput.value = display;
+            hideSuggestions();
+            if (map) {
+                map.setView([lat, lng], 15);
+                setMarker(lat, lng);
+            }
+        }
+
+        function renderSuggestions(results) {
+            sugBox.innerHTML = '';
+            if (!results || results.length === 0) { hideSuggestions(); return; }
+            results.forEach(function (r, i) {
+                var parts = r.display_name.split(', ');
+                var main = parts.slice(0, 2).join(', ');
+                var sub  = parts.slice(2).join(', ');
+                var item = document.createElement('div');
+                item.className = 'sug-item';
+                item.dataset.lat = r.lat;
+                item.dataset.lng = r.lon;
+                item.dataset.display = r.display_name;
+                item.innerHTML =
+                    '<i class="bi bi-geo-alt-fill sug-icon"></i>' +
+                    '<div><div class="sug-main">' + main + '</div>' +
+                    (sub ? '<div class="sug-sub">' + sub + '</div>' : '') + '</div>';
+                item.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                    pickSuggestion(this.dataset.display, parseFloat(this.dataset.lat), parseFloat(this.dataset.lng));
+                });
+                sugBox.appendChild(item);
+            });
+            sugBox.style.display = 'block';
+            activeIdx = -1;
+        }
+
+        addrInput.addEventListener('input', function () {
+            clearTimeout(geocodeTimer);
+            var q = this.value.trim();
+            if (q.length < 3) { hideSuggestions(); return; }
+            geocodeTimer = setTimeout(function () {
+                fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&limit=6&addressdetails=1')
+                    .then(function (r) { return r.json(); })
+                    .then(renderSuggestions)
+                    .catch(function () { hideSuggestions(); });
+            }, 400);
+        });
+
+        // Keyboard navigation
+        addrInput.addEventListener('keydown', function (e) {
+            var items = sugBox.querySelectorAll('.sug-item');
+            if (!items.length) return;
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                activeIdx = Math.min(activeIdx + 1, items.length - 1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                activeIdx = Math.max(activeIdx - 1, 0);
+            } else if (e.key === 'Enter' && activeIdx >= 0) {
+                e.preventDefault();
+                var it = items[activeIdx];
+                pickSuggestion(it.dataset.display, parseFloat(it.dataset.lat), parseFloat(it.dataset.lng));
+                return;
+            } else if (e.key === 'Escape') {
+                hideSuggestions(); return;
+            } else { return; }
+            items.forEach(function (el, i) { el.classList.toggle('active', i === activeIdx); });
+        });
+
+        addrInput.addEventListener('blur', function () {
+            setTimeout(hideSuggestions, 150);
+        });
+    </script>
+}

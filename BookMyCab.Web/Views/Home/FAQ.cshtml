@@ -1,0 +1,330 @@
+@{
+    ViewData["Title"] = "FAQ — Frequently Asked Questions";
+}
+
+<!-- Hero -->
+<section class="faq-hero">
+    <div class="hero-floats d-none d-lg-block">
+        <div class="hero-float hero-float-1"><i class="bi bi-question-circle-fill"></i></div>
+        <div class="hero-float hero-float-2"><i class="bi bi-chat-dots-fill"></i></div>
+        <div class="hero-float hero-float-3"><i class="bi bi-book-fill"></i></div>
+        <div class="hero-float hero-float-4"><i class="bi bi-lightbulb-fill"></i></div>
+        <div class="hero-float hero-float-5"><i class="bi bi-info-circle-fill"></i></div>
+        <div class="hero-float hero-float-6"><i class="bi bi-search"></i></div>
+    </div>
+    <div class="container text-center position-relative" style="z-index:1;">
+        <div class="reveal">
+            <span class="hero-badge d-inline-flex"><span class="pulse-dot"></span>Help Center</span>
+            <h1 class="fw-bold text-white mb-3">Frequently Asked Questions</h1>
+            <p class="text-white-50 mb-4">Find quick answers to common questions about BookMyCab</p>
+        </div>
+        <div class="faq-search-wrap reveal stagger-2">
+            <div class="input-group">
+                <input type="text" id="faqSearch" class="form-control" placeholder="Search your question..." aria-label="Search FAQs" />
+                <button class="btn btn-warning fw-semibold" type="button"><i class="bi bi-search"></i></button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-5">
+
+    <!-- Category Filter -->
+    <div class="faq-filter d-flex flex-wrap justify-content-center gap-2 mb-5 reveal">
+        <button class="btn btn-outline-secondary active" data-category="all">All Topics</button>
+        <button class="btn btn-outline-secondary" data-category="booking"><i class="bi bi-taxi-front me-1"></i>Booking</button>
+        <button class="btn btn-outline-secondary" data-category="payment"><i class="bi bi-credit-card me-1"></i>Payment</button>
+        <button class="btn btn-outline-secondary" data-category="safety"><i class="bi bi-shield-check me-1"></i>Safety</button>
+        <button class="btn btn-outline-secondary" data-category="driver"><i class="bi bi-person-badge me-1"></i>Drivers</button>
+        <button class="btn btn-outline-secondary" data-category="account"><i class="bi bi-person-circle me-1"></i>Account</button>
+        <button class="btn btn-outline-secondary" data-category="cancellation"><i class="bi bi-x-circle me-1"></i>Cancellation</button>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+            <!-- Booking -->
+            <h5 class="fw-bold text-muted mb-3 reveal"><i class="bi bi-taxi-front me-2"></i>Booking</h5>
+            <div class="accordion mb-4" id="faqBooking">
+
+                <div class="faq-item reveal stagger-1" data-category="booking">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-b1">
+                                How do I book a cab on BookMyCab?
+                            </button>
+                        </h2>
+                        <div id="faq-b1" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Booking is simple: log in or register, click <strong>Book a Cab</strong>, enter your pickup and drop locations, choose a date and time, select your preferred cab type, apply any promo code, and confirm. You'll receive an instant booking confirmation with a booking number.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-2" data-category="booking">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-b2">
+                                Can I schedule a booking in advance?
+                            </button>
+                        </h2>
+                        <div id="faq-b2" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Yes! You can schedule a cab up to 7 days in advance. When creating a booking, simply select your preferred date and time. A driver will be assigned closer to your pickup time and you'll be notified.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-3" data-category="booking">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-b3">
+                                What is the difference between One-Way and Rental booking?
+                            </button>
+                        </h2>
+                        <div id="faq-b3" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                <strong>One-Way</strong> is a point-to-point trip from your pickup to a specific drop location, billed by distance. <strong>Rental</strong> lets you hire a cab for a fixed duration (e.g., 4 hours / 40 km), perfect for local sightseeing, multiple stops, or business errands within the city.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-4" data-category="booking">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-b4">
+                                How do I track my booking?
+                            </button>
+                        </h2>
+                        <div id="faq-b4" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Visit the <a asp-controller="Booking" asp-action="Track" class="text-primary fw-semibold">Track Booking</a> page and enter your booking number (e.g., BK-20240101-001). You can see real-time status updates, driver details, and estimated time of arrival.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment -->
+            <h5 class="fw-bold text-muted mb-3 reveal"><i class="bi bi-credit-card me-2"></i>Payment</h5>
+            <div class="accordion mb-4" id="faqPayment">
+
+                <div class="faq-item reveal stagger-1" data-category="payment">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-p1">
+                                What payment methods are accepted?
+                            </button>
+                        </h2>
+                        <div id="faq-p1" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                We accept <strong>Cash</strong>, <strong>Card</strong> (Credit/Debit), and <strong>UPI</strong> payments. You can choose your preferred payment method while booking. Cash and UPI payments are settled directly with the driver.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-2" data-category="payment">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-p2">
+                                Are there any hidden charges?
+                            </button>
+                        </h2>
+                        <div id="faq-p2" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                No hidden charges, ever. The fare shown at the time of booking is your final fare based on estimated distance. Toll charges (if applicable) are the only additional cost that may apply on certain routes and will be clearly communicated.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-3" data-category="payment">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-p3">
+                                How do promo codes and discounts work?
+                            </button>
+                        </h2>
+                        <div id="faq-p3" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Enter your promo code in the booking form and click <em>Apply</em>. The discount is instantly reflected in your fare. Promo codes have usage limits and expiry dates — check the offer terms before applying. Each code can typically be used once per account.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-4" data-category="payment">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-p4">
+                                Can I get an invoice for my trip?
+                            </button>
+                        </h2>
+                        <div id="faq-p4" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Yes! Once your trip is completed, you can download a PDF invoice from <strong>My Bookings → Booking Details → Download Invoice</strong>. The invoice includes trip details, fare breakdown, payment method, and driver information.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Safety -->
+            <h5 class="fw-bold text-muted mb-3 reveal"><i class="bi bi-shield-check me-2"></i>Safety</h5>
+            <div class="accordion mb-4" id="faqSafety">
+
+                <div class="faq-item reveal stagger-1" data-category="safety">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-s1">
+                                How are drivers verified?
+                            </button>
+                        </h2>
+                        <div id="faq-s1" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                All drivers undergo a thorough verification process including government ID check, valid commercial driving license verification, background check, vehicle registration and insurance verification, and an in-person onboarding session. Only approved drivers can accept bookings.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-2" data-category="safety">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-s2">
+                                What should I do in an emergency during a ride?
+                            </button>
+                        </h2>
+                        <div id="faq-s2" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                In a genuine emergency, always call the local emergency number (100/112) first. Then contact our 24/7 support line at <strong>1800-123-4567</strong>. Share your booking number and location. We take all safety concerns extremely seriously and will investigate promptly.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-3" data-category="safety">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-s3">
+                                Can I share my trip details with someone?
+                            </button>
+                        </h2>
+                        <div id="faq-s3" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Yes. Share your booking number with a trusted contact so they can use the <a asp-controller="Booking" asp-action="Track" class="text-primary fw-semibold">Track Booking</a> feature to follow your trip in real time. This is especially helpful for late-night or solo travel.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cancellation -->
+            <h5 class="fw-bold text-muted mb-3 reveal"><i class="bi bi-x-circle me-2"></i>Cancellation</h5>
+            <div class="accordion mb-4" id="faqCancel">
+
+                <div class="faq-item reveal stagger-1" data-category="cancellation">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-c1">
+                                Can I cancel a booking?
+                            </button>
+                        </h2>
+                        <div id="faq-c1" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Yes. You can cancel a booking that is in <strong>Pending</strong> or <strong>Confirmed</strong> status from <em>My Bookings → Cancel</em>. Once a driver is on the way or the trip has started, cancellation may not be possible.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-2" data-category="cancellation">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-c2">
+                                What is the cancellation policy?
+                            </button>
+                        </h2>
+                        <div id="faq-c2" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Cancellations made more than 1 hour before the scheduled pickup are free of charge. Cancellations within 1 hour of pickup may incur a nominal cancellation fee. No-shows after a driver has arrived are treated as completed rides for the minimum fare.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account -->
+            <h5 class="fw-bold text-muted mb-3 reveal"><i class="bi bi-person-circle me-2"></i>Account</h5>
+            <div class="accordion mb-5" id="faqAccount">
+
+                <div class="faq-item reveal stagger-1" data-category="account">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-a1">
+                                How do I register as a customer?
+                            </button>
+                        </h2>
+                        <div id="faq-a1" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Click <strong>Register</strong> in the top navigation, fill in your name, email, phone number, and password. Once registered you can immediately start booking cabs. No OTP or document upload is required for customers.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-2" data-category="account">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-a2">
+                                How do I update my profile or change my password?
+                            </button>
+                        </h2>
+                        <div id="faq-a2" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Click your name in the top navigation → <strong>Profile</strong> to update your name, phone number, and profile photo. To change your password, go to <strong>Change Password</strong> from the same dropdown. Always use a strong, unique password.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="faq-item reveal stagger-3" data-category="driver">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-a3">
+                                How can I register as a driver?
+                            </button>
+                        </h2>
+                        <div id="faq-a3" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                Use the <strong>Register</strong> page and choose the <strong>Driver</strong> option. You'll need to provide your driving license number, vehicle details, and upload required documents. Our team will review and approve your application within 2–3 business days.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Still have questions? -->
+            <div class="faq-contact-card reveal">
+                <div class="row align-items-center">
+                    <div class="col-md-7">
+                        <h4 class="fw-bold mb-2">Still have questions?</h4>
+                        <p class="text-white-50 mb-0">Our support team is available 24/7. Reach out and we'll get back to you within minutes.</p>
+                    </div>
+                    <div class="col-md-5 text-md-end mt-3 mt-md-0">
+                        <a href="tel:18001234567" class="btn btn-warning fw-semibold me-2">
+                            <i class="bi bi-telephone me-2"></i>Call Support
+                        </a>
+                        <a href="mailto:support@bookmycab.com" class="btn btn-outline-light">
+                            <i class="bi bi-envelope me-2"></i>Email Us
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

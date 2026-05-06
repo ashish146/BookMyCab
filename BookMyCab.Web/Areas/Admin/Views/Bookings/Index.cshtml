@@ -1,0 +1,253 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model IEnumerable<Booking>
+@{
+    ViewData["Title"] = "Bookings";
+    ViewData["HeroIcon"] = "bi-journal-text";
+    Layout = "_AdminLayout";
+    var all       = Model.ToList();
+    // Always compute stat counts from full dataset so filters don't skew them
+    var allStats  = (List<Booking>)ViewBag.AllBookings;
+    var pending   = allStats.Count(b => b.Status == BookingStatus.Pending);
+    var confirmed = allStats.Count(b => b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.DriverAssigned);
+    var onTrip    = allStats.Count(b => b.Status == BookingStatus.OnTrip);
+    var completed = allStats.Count(b => b.Status == BookingStatus.Completed);
+    var cancelled = allStats.Count(b => b.Status == BookingStatus.Cancelled);
+    var dateRangeLabel = (string?)ViewBag.DateRange switch {
+        "next24h"     => "Next 24 Hrs",
+        "thisWeek"    => "This Week",
+        "nextWeek"    => "Next Week",
+        "restOfMonth" => "Rest of Month",
+        _             => null
+    };
+    var groupIdFilter = (Guid?)ViewBag.GroupId;
+    var filterLabel = groupIdFilter.HasValue
+        ? $" — Group #{groupIdFilter.Value.ToString()[..8]}…"
+        : ViewBag.Status != null ? $" — filtered by {ViewBag.Status}"
+        : (dateRangeLabel != null ? $" — filtered by {dateRangeLabel}" : "");
+    ViewData["HeroSubtitle"] = $"{all.Count} total booking(s){filterLabel}";
+
+    var now           = DateTime.Now;
+    // Upcoming = not cancelled, not completed (from full dataset for accurate badge counts)
+    var upcoming      = allStats.Where(b => b.Status != BookingStatus.Cancelled && b.Status != BookingStatus.Completed).ToList();
+
+    var next24h       = upcoming.Count(b => b.ScheduledAt >= now && b.ScheduledAt < now.AddHours(24));
+
+    // Current week: now → end of Sunday of this week
+    var daysToSunday  = ((int)DayOfWeek.Sunday - (int)now.DayOfWeek + 7) % 7;
+    var thisWeekEnd   = now.Date.AddDays(daysToSunday).AddDays(1).AddTicks(-1);
+    var thisWeek      = upcoming.Count(b => b.ScheduledAt >= now && b.ScheduledAt <= thisWeekEnd);
+
+    // Next week: Monday → Sunday of next week
+    var nextMonday    = thisWeekEnd.Date.AddDays(1);
+    var nextSunday    = nextMonday.AddDays(6).AddDays(1).AddTicks(-1);
+    var nextWeek      = upcoming.Count(b => b.ScheduledAt >= nextMonday && b.ScheduledAt <= nextSunday);
+
+    // Remaining month: now → last moment of this month
+    var monthEnd      = new DateTime(now.Year, now.Month, DateTime.DaysInMonth(now.Year, now.Month), 23, 59, 59);
+    var remainingMonth = upcoming.Count(b => b.ScheduledAt >= now && b.ScheduledAt <= monthEnd);
+
+    // Pre-compute group sizes so each row can show how many bookings share the same group
+    var groupSizes = all
+        .Where(b => b.GroupBookingId.HasValue)
+        .GroupBy(b => b.GroupBookingId!.Value)
+        .ToDictionary(g => g.Key, g => g.Count());
+
+    var statusDot = new Dictionary<string, string> {
+        { "Pending",        "#f59e0b" },
+        { "Confirmed",      "#3b82f6" },
+        { "DriverAssigned", "#8b5cf6" },
+        { "OnTrip",         "#06b6d4" },
+        { "Completed",      "#10b981" },
+        { "Cancelled",      "#ef4444" }
+    };
+}
+
+@section HeroActions {
+    <a href="@Url.Action("ExportCsv", new { status = ViewBag.Status, dateRange = ViewBag.DateRange })" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+}
+
+<!-- Stats Strip -->
+<div class="page-stats">
+    <div class="stat-card">
+        <div class="stat-card-icon sci-primary"><i class="bi bi-journal-text"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@all.Count</div>
+            <div class="stat-card-label">Total</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-warning"><i class="bi bi-hourglass-split"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@pending</div>
+            <div class="stat-card-label">Pending</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-info"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@confirmed</div>
+            <div class="stat-card-label">Confirmed</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-purple"><i class="bi bi-car-front"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@onTrip</div>
+            <div class="stat-card-label">On Trip</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-success"><i class="bi bi-flag-fill"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@completed</div>
+            <div class="stat-card-label">Completed</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-danger"><i class="bi bi-x-circle"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@cancelled</div>
+            <div class="stat-card-label">Cancelled</div>
+        </div>
+    </div>
+    <a href="?dateRange=next24h" class="stat-card stat-card-link @(ViewBag.DateRange == "next24h" ? "stat-card-active" : "")">
+        <div class="stat-card-icon sci-warning"><i class="bi bi-alarm"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@next24h</div>
+            <div class="stat-card-label">Next 24 hrs</div>
+        </div>
+    </a>
+    <a href="?dateRange=thisWeek" class="stat-card stat-card-link @(ViewBag.DateRange == "thisWeek" ? "stat-card-active" : "")">
+        <div class="stat-card-icon sci-info"><i class="bi bi-calendar-week"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@thisWeek</div>
+            <div class="stat-card-label">This Week</div>
+        </div>
+    </a>
+    <a href="?dateRange=nextWeek" class="stat-card stat-card-link @(ViewBag.DateRange == "nextWeek" ? "stat-card-active" : "")">
+        <div class="stat-card-icon sci-purple"><i class="bi bi-calendar-plus"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@nextWeek</div>
+            <div class="stat-card-label">Next Week</div>
+        </div>
+    </a>
+    <a href="?dateRange=restOfMonth" class="stat-card stat-card-link @(ViewBag.DateRange == "restOfMonth" ? "stat-card-active" : "")">
+        <div class="stat-card-icon sci-success"><i class="bi bi-calendar-month"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@remainingMonth</div>
+            <div class="stat-card-label">Rest of Month</div>
+        </div>
+    </a>
+</div>
+
+<!-- Table Card with integrated filter tabs -->
+<div class="card bmc-table-card">
+    <!-- Filter Tab Bar -->
+    <div class="bmc-filter-bar">
+        <a href="/Admin/Bookings"
+           class="bmc-filter-tab @(ViewBag.Status == null && ViewBag.DateRange == null ? "active" : "")">
+            <span class="bmc-dot" style="background:#6366f1;"></span>All
+        </a>
+        @foreach (var s in Enum.GetNames<BookingStatus>())
+        {
+            var dot = statusDot.TryGetValue(s, out var c) ? c : "#94a3b8";
+            <a href="?status=@s"
+               class="bmc-filter-tab @(ViewBag.Status == s ? "active" : "")">
+                <span class="bmc-dot" style="background:@dot;"></span>@s
+            </a>
+        }
+        <span class="bmc-filter-sep"></span>
+        <a href="?dateRange=next24h"
+           class="bmc-filter-tab @(ViewBag.DateRange == "next24h" ? "active" : "")">
+            <span class="bmc-dot" style="background:#f59e0b;"></span>Next 24 Hrs
+            @if (next24h > 0) { <span class="bmc-filter-badge">@next24h</span> }
+        </a>
+        <a href="?dateRange=thisWeek"
+           class="bmc-filter-tab @(ViewBag.DateRange == "thisWeek" ? "active" : "")">
+            <span class="bmc-dot" style="background:#3b82f6;"></span>This Week
+            @if (thisWeek > 0) { <span class="bmc-filter-badge">@thisWeek</span> }
+        </a>
+        <a href="?dateRange=restOfMonth"
+           class="bmc-filter-tab @(ViewBag.DateRange == "restOfMonth" ? "active" : "")">
+            <span class="bmc-dot" style="background:#10b981;"></span>Rest of Month
+            @if (remainingMonth > 0) { <span class="bmc-filter-badge">@remainingMonth</span> }
+        </a>
+    </div>
+
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 admin-table" id="bookingsTable" data-order='[[0,"desc"]]' data-scroll-y="58vh" style="width:100%;">
+            <thead>
+                <tr>
+                    <th>Booking #</th>
+                    <th>Customer</th>
+                    <th>Driver</th>
+                    <th>Pickup</th>
+                    <th>Date</th>
+                    <th>Cab</th>
+                    <th>Fare</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in all)
+                {
+                    var statusColor = b.Status switch {
+                        BookingStatus.Completed      => "success",
+                        BookingStatus.Cancelled      => "danger",
+                        BookingStatus.OnTrip         => "info",
+                        BookingStatus.Confirmed      => "primary",
+                        BookingStatus.DriverAssigned => "primary",
+                        _                            => "secondary"
+                    };
+                    var statusIcon = b.Status switch {
+                        BookingStatus.Completed      => "bi-check-circle-fill",
+                        BookingStatus.Cancelled      => "bi-x-circle-fill",
+                        BookingStatus.OnTrip         => "bi-car-front-fill",
+                        BookingStatus.Confirmed      => "bi-check2-circle",
+                        BookingStatus.DriverAssigned => "bi-person-check-fill",
+                        _                            => "bi-hourglass-split"
+                    };
+                    var statusLabel = b.Status switch {
+                        BookingStatus.DriverAssigned => "Assigned",
+                        BookingStatus.OnTrip         => "On Trip",
+                        _                            => b.Status.ToString()
+                    };
+                    <tr>
+                        <td>
+                            <a asp-controller="Bookings" asp-action="Details" asp-route-id="@b.Id" class="bmc-booking-num">#@b.BookingNumber</a>
+                            @if (b.GroupBookingId.HasValue && groupSizes.TryGetValue(b.GroupBookingId.Value, out var gSize))
+                            {
+                                <span class="badge bg-warning text-dark ms-1" title="Group booking — @gSize cab types booked together" style="font-size:0.65rem;">
+                                    <i class="bi bi-link-45deg"></i>@gSize
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="row-avatar">@(b.Customer?.FullName?.Length > 0 ? b.Customer.FullName[0].ToString() : "?")</div>
+                                <span class="fw-semibold">@b.Customer?.FullName</span>
+                            </div>
+                        </td>
+                        <td class="text-muted small">@(b.Driver?.User?.FullName ?? "—")</td>
+                        <td class="small text-muted bmc-truncate">@b.PickupAddress</td>
+                        <td class="small text-nowrap" data-sort="@b.ScheduledAt.ToString("yyyyMMddHHmm")">@b.ScheduledAt.ToString("dd MMM, HH:mm")</td>
+                        <td class="small">@b.CabType?.Name</td>
+                        <td class="fw-semibold text-nowrap">₹@((b.FinalFare ?? b.EstimatedFare).ToString("N0"))</td>
+                        <td><span class="badge bg-@statusColor"><i class="bi @statusIcon me-1"></i>@statusLabel</span></td>
+                        <td>
+                            <a asp-controller="Bookings" asp-action="Details" asp-route-id="@b.Id"
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i>View
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+

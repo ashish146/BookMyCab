@@ -1,0 +1,142 @@
+@model IEnumerable<object>
+@{
+    ViewData["Title"] = "Booking Heatmap";
+    ViewData["HeroIcon"] = "bi-geo-alt";
+    ViewData["HeroSubtitle"] = "Geographic distribution of recent bookings";
+    Layout = "_AdminLayout";
+    var bookings = Model.ToList();
+}
+
+@section HeroActions {
+    <span class="badge bg-light text-dark fw-semibold px-3 py-2">
+        <i class="bi bi-map me-1"></i>@bookings.Count bookings plotted
+    </span>
+}
+
+@section Styles {
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #bookingMap { height: 600px; border-radius: 0 0 16px 16px; }
+    .leaflet-popup-content { font-size: 0.82rem; }
+    .map-legend { background: white; padding: 10px 14px; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); font-size: 0.78rem; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+</style>
+}
+
+<div class="row g-3 mb-4">
+    @{
+        var statusCounts = bookings
+            .GroupBy(b => b.GetType().GetProperty("Status")?.GetValue(b)?.ToString() ?? "")
+            .ToDictionary(g => g.Key, g => g.Count());
+    }
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;">
+            <div class="fs-2 fw-bold text-primary">@bookings.Count</div>
+            <div class="small text-muted">Total Plotted</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid #10b981;">
+            <div class="fs-2 fw-bold text-success">@(statusCounts.GetValueOrDefault("Completed", 0))</div>
+            <div class="small text-muted">Completed</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid #f59e0b;">
+            <div class="fs-2 fw-bold text-warning">@(statusCounts.GetValueOrDefault("OnTrip", 0) + statusCounts.GetValueOrDefault("DriverAssigned", 0) + statusCounts.GetValueOrDefault("Confirmed", 0))</div>
+            <div class="small text-muted">Active</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid #ef4444;">
+            <div class="fs-2 fw-bold text-danger">@(statusCounts.GetValueOrDefault("Cancelled", 0))</div>
+            <div class="small text-muted">Cancelled</div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="border-radius:16px;overflow:hidden;">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <h6 class="card-title mb-0"><i class="bi bi-map me-2"></i>Pickup Locations (last 500 bookings)</h6>
+        <div class="d-flex gap-2 align-items-center">
+            <select id="statusFilter" class="form-select form-select-sm" style="width:140px;">
+                <option value="">All Statuses</option>
+                <option value="Completed">Completed</option>
+                <option value="OnTrip">On Trip</option>
+                <option value="Pending">Pending</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+        </div>
+    </div>
+    <div id="bookingMap"></div>
+</div>
+
+@section Scripts {
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const bookings = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model));
+
+const map = L.map('bookingMap').setView([20.5937, 78.9629], 5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+const colorMap = {
+    'Completed': '#10b981',
+    'OnTrip': '#f59e0b',
+    'DriverAssigned': '#6366f1',
+    'Confirmed': '#3b82f6',
+    'Pending': '#94a3b8',
+    'Cancelled': '#ef4444',
+    'DriverChanged': '#8b5cf6'
+};
+
+let markers = [];
+
+function plotMarkers(filter) {
+    markers.forEach(m => map.removeLayer(m));
+    markers = [];
+
+    bookings.forEach(b => {
+        if (filter && b.Status !== filter) return;
+        if (!b.PickupLat || !b.PickupLng) return;
+
+        const color = colorMap[b.Status] || '#666';
+        const circle = L.circleMarker([b.PickupLat, b.PickupLng], {
+            radius: 7,
+            fillColor: color,
+            color: 'white',
+            weight: 1.5,
+            opacity: 1,
+            fillOpacity: 0.85
+        }).addTo(map);
+
+        circle.bindPopup(`
+            <strong>#${b.BookingNumber}</strong><br>
+            <span style="color:#64748b">${b.Customer}</span><br>
+            <span class="badge" style="background:${color};color:white;font-size:0.7rem">${b.Status}</span>
+            <br><small>${b.PickupAddress}</small>
+            <br><small style="color:#94a3b8">${b.Date}</small>
+        `);
+        markers.push(circle);
+    });
+}
+
+plotMarkers('');
+document.getElementById('statusFilter').addEventListener('change', function() {
+    plotMarkers(this.value);
+});
+
+// Legend
+const legend = L.control({ position: 'bottomright' });
+legend.onAdd = function() {
+    const div = L.DomUtil.create('div', 'map-legend');
+    div.innerHTML = '<strong style="font-size:0.8rem">Status</strong><br>';
+    Object.entries(colorMap).forEach(([status, color]) => {
+        div.innerHTML += `<div class="d-flex align-items-center gap-1 mt-1"><span class="legend-dot" style="background:${color}"></span>${status}</div>`;
+    });
+    return div;
+};
+legend.addTo(map);
+</script>
+}

@@ -1,0 +1,124 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model IEnumerable<User>
+@{
+    ViewData["Title"] = "Users";
+    Layout = "_AdminLayout";
+    var all       = Model.ToList();
+    var active    = all.Count(u => u.IsActive);
+    var inactive  = all.Count(u => !u.IsActive);
+    var customers = all.Count(u => u.Role == UserRole.Customer);
+    var drivers   = all.Count(u => u.Role == UserRole.Driver);
+    var admins    = all.Count(u => u.Role == UserRole.Admin);
+    ViewData["HeroIcon"] = "bi-people";
+    ViewData["HeroSubtitle"] = $"{all.Count} registered user(s)";
+}
+
+<!-- Hero Stats -->
+<div class="page-stats">
+    <div class="stat-card">
+        <div class="stat-card-icon sci-primary"><i class="bi bi-people"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@all.Count</div>
+            <div class="stat-card-label">Total Users</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-success"><i class="bi bi-person-check"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@active</div>
+            <div class="stat-card-label">Active</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-danger"><i class="bi bi-person-slash"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@inactive</div>
+            <div class="stat-card-label">Inactive</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-info"><i class="bi bi-person"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@customers</div>
+            <div class="stat-card-label">Customers</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-warning"><i class="bi bi-person-badge"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@drivers</div>
+            <div class="stat-card-label">Drivers</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-danger"><i class="bi bi-shield-check"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@admins</div>
+            <div class="stat-card-label">Admins</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 admin-table" id="usersTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in all)
+                {
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="row-avatar">@(user.FullName?.Length > 0 ? user.FullName[0].ToString() : "?")</div>
+                                <span class="fw-semibold">@user.FullName</span>
+                            </div>
+                        </td>
+                        <td class="small text-muted">@user.Email</td>
+                        <td class="small">@user.Phone</td>
+                        <td>
+                            <span class="badge bg-@(user.Role == UserRole.Admin ? "danger" : user.Role == UserRole.Driver ? "info" : "primary")">@user.Role</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-@(user.IsActive ? "success" : "secondary")">@(user.IsActive ? "Active" : "Inactive")</span>
+                        </td>
+                        <td class="small text-muted">@user.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <div class="action-btns">
+                                <a asp-controller="Users" asp-action="Details" asp-route-id="@user.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye me-1"></i>View
+                                </a>
+                                @if (user.Role != UserRole.Admin)
+                                {
+                                    <form asp-controller="Users" asp-action="Toggle" method="post" style="display:inline" data-no-loader>
+                                        <input type="hidden" name="id" value="@user.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-@(user.IsActive ? "danger" : "success")">
+                                            @(user.IsActive ? "Deactivate" : "Activate")
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $('#usersTable').DataTable({ pageLength: 25, order: [[5, 'desc']] });
+    </script>
+}

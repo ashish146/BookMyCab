@@ -1,0 +1,216 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model IEnumerable<Booking>
+@{
+    ViewData["Title"] = "My Rides";
+    Layout = "_CustomerLayout";
+    var all = Model.ToList();
+    var status = ViewBag.Status as string;
+    var search = ViewBag.Search as string;
+    var statusCounts = ViewBag.StatusCounts as Dictionary<string, int> ?? new Dictionary<string, int>();
+    int totalCount = ViewBag.TotalCount ?? all.Count;
+
+    string StatusBadge(BookingStatus s) => s switch {
+        BookingStatus.Completed      => "bg-success",
+        BookingStatus.Cancelled      => "bg-danger",
+        BookingStatus.OnTrip         => "bg-warning text-dark",
+        BookingStatus.Confirmed      => "bg-info",
+        BookingStatus.DriverAssigned => "bg-primary",
+        _                            => "bg-secondary"
+    };
+}
+
+<style>
+    .rides-filter-pill {
+        font-size: .72rem; font-weight: 600; padding: 4px 14px;
+        border-radius: 20px; border: 1.5px solid #e0e3ea;
+        background: #fff; color: #555; text-decoration: none;
+        transition: all .18s;
+    }
+    .rides-filter-pill:hover { border-color: #ffc107; color: #e67e00; background: #fffdf0; }
+    .rides-filter-pill.active {
+        background: linear-gradient(135deg, #ffc107, #e67e00);
+        border-color: transparent; color: #fff;
+    }
+
+    .ride-row {
+        background: #fff; border-radius: 13px;
+        box-shadow: 0 3px 14px rgba(0,0,0,.06);
+        padding: .9rem 1.1rem; margin-bottom: .6rem;
+        transition: box-shadow .18s;
+    }
+    .ride-row:hover { box-shadow: 0 6px 22px rgba(0,0,0,.10); }
+
+    .route-line {
+        display: flex; align-items: center; gap: .4rem;
+        font-size: .78rem; color: #333; font-weight: 500;
+    }
+    .route-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .route-dot-p { background: #1a1f3c; }
+    .route-dot-d { background: #ffc107; }
+
+    .ride-action-btn {
+        font-size: .68rem; font-weight: 600; padding: 3px 10px;
+        border-radius: 7px; text-decoration: none; border: 1.5px solid;
+        transition: all .18s;
+    }
+
+    .section-title {
+        font-size: .62rem; font-weight: 700; letter-spacing: 1px;
+        text-transform: uppercase; color: #adb5bd;
+    }
+</style>
+
+<!-- Banner -->
+<div class="cp-banner">
+    <div style="position:relative;z-index:1;">
+        <p class="cp-banner-eyebrow">My Account</p>
+        <h5 class="cp-banner-title">My Rides</h5>
+        <p class="cp-banner-sub">Full history of all your bookings</p>
+    </div>
+</div>
+
+<!-- Search + Filters -->
+<div class="cp-card mb-3">
+    <form method="get" asp-controller="Customer" asp-action="Rides"
+          class="d-flex flex-wrap align-items-center gap-2">
+        <div class="flex-grow-1" style="min-width:200px;max-width:360px;">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text" style="background:#f8f9fa;border-color:#e8eaf0;">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input name="search" value="@search" type="text" class="form-control"
+                       placeholder="Booking number or address…"
+                       style="border-color:#e8eaf0;font-size:.80rem;" />
+                <input type="hidden" name="status" value="@status" />
+            </div>
+        </div>
+        <button type="submit" class="btn btn-sm px-3 rounded-pill"
+                style="background:linear-gradient(135deg,#ffc107,#e67e00);color:#fff;font-size:.75rem;font-weight:600;border:none;">
+            Search
+        </button>
+        @if (!string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(status))
+        {
+            <a asp-controller="Customer" asp-action="Rides"
+               class="btn btn-sm btn-outline-secondary rounded-pill" style="font-size:.72rem;">Clear</a>
+        }
+    </form>
+</div>
+
+<!-- Status filter pills -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-controller="Customer" asp-action="Rides" asp-route-search="@search"
+       class="rides-filter-pill @(string.IsNullOrEmpty(status) ? "active" : "")">
+        All (@totalCount)
+    </a>
+    @foreach (var s in new[] { BookingStatus.Pending, BookingStatus.Confirmed, BookingStatus.DriverAssigned,
+                               BookingStatus.OnTrip, BookingStatus.Completed, BookingStatus.Cancelled })
+    {
+        var cnt = statusCounts.GetValueOrDefault(s.ToString(), 0);
+        <a asp-controller="Customer" asp-action="Rides"
+           asp-route-status="@s.ToString()" asp-route-search="@search"
+           class="rides-filter-pill @(status == s.ToString() ? "active" : "")">
+            @s (@cnt)
+        </a>
+    }
+</div>
+
+<!-- Rides list -->
+@if (!all.Any())
+{
+    <div class="cp-card text-center py-5">
+        <i class="bi bi-car-front text-muted" style="font-size:2.5rem;"></i>
+        <p class="text-muted mt-3 mb-2">No rides found.</p>
+        <a asp-controller="Booking" asp-action="Create"
+           class="btn px-4 rounded-pill"
+           style="background:linear-gradient(135deg,#ffc107,#e67e00);color:#fff;font-size:.82rem;font-weight:600;border:none;">
+            <i class="bi bi-plus me-1"></i>Book Your First Ride
+        </a>
+    </div>
+}
+else
+{
+    @foreach (var b in all)
+    {
+        <div class="ride-row">
+            <div class="d-flex align-items-start gap-3 flex-wrap">
+
+                <!-- Icon -->
+                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width:40px;height:40px;background:linear-gradient(135deg,#fff3cd,#ffeeba);color:#e67e00;">
+                    <i class="bi bi-car-front-fill" style="font-size:.90rem;"></i>
+                </div>
+
+                <!-- Route -->
+                <div class="flex-grow-1" style="min-width:160px;">
+                    <div class="route-line mb-1">
+                        <div class="route-dot route-dot-p"></div>
+                        <span class="text-truncate" style="max-width:280px;">@b.PickupAddress</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(b.DropAddress))
+                    {
+                        <div class="route-line">
+                            <div class="route-dot route-dot-d"></div>
+                            <span class="text-truncate" style="max-width:280px;">@b.DropAddress</span>
+                        </div>
+                    }
+                    <div class="mt-1 d-flex flex-wrap gap-2 align-items-center">
+                        <span style="font-size:.62rem;color:#adb5bd;">
+                            <i class="bi bi-calendar3 me-1"></i>@b.ScheduledAt.ToString("dd MMM yyyy, hh:mm tt")
+                        </span>
+                        <span style="font-size:.62rem;color:#adb5bd;">
+                            <i class="bi bi-hash me-1"></i>@b.BookingNumber
+                        </span>
+                        <span style="font-size:.62rem;color:#adb5bd;">
+                            <i class="bi bi-car-front me-1"></i>@b.CabType.Name
+                        </span>
+                        @if (b.Driver != null)
+                        {
+                            <span style="font-size:.62rem;color:#adb5bd;">
+                                <i class="bi bi-person me-1"></i>@b.Driver.User.FullName
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                <!-- Fare + Status + Actions -->
+                <div class="text-end flex-shrink-0 d-flex flex-column align-items-end gap-1">
+                    <span class="badge @StatusBadge(b.Status) rounded-pill" style="font-size:.60rem;">
+                        @b.Status
+                    </span>
+                    <span style="font-size:.88rem;font-weight:800;color:#1a1f3c;">
+                        ₹@((b.FinalFare ?? b.EstimatedFare).ToString("N0"))
+                    </span>
+                    <div class="d-flex gap-1 flex-wrap justify-content-end mt-1">
+                        <a asp-controller="Booking" asp-action="Details" asp-route-id="@b.Id"
+                           class="ride-action-btn" style="border-color:#1a1f3c;color:#1a1f3c;">
+                            <i class="bi bi-eye me-1"></i>Details
+                        </a>
+                        @if (b.Status == BookingStatus.Completed && b.Review == null)
+                        {
+                            <a asp-controller="Booking" asp-action="Review" asp-route-id="@b.Id"
+                               class="ride-action-btn" style="border-color:#ffc107;color:#e67e00;">
+                                <i class="bi bi-star me-1"></i>Review
+                            </a>
+                        }
+                        @if (b.Status == BookingStatus.Completed)
+                        {
+                            <a asp-controller="Booking" asp-action="Invoice" asp-route-id="@b.Id"
+                               class="ride-action-btn" style="border-color:#6366f1;color:#6366f1;">
+                                <i class="bi bi-file-pdf me-1"></i>Invoice
+                            </a>
+                        }
+                        @if (b.Status is BookingStatus.Pending or BookingStatus.Confirmed)
+                        {
+                            <a asp-controller="Booking" asp-action="Cancel" asp-route-id="@b.Id"
+                               class="ride-action-btn" style="border-color:#dc2626;color:#dc2626;">
+                                <i class="bi bi-x me-1"></i>Cancel
+                            </a>
+                        }
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    }
+}

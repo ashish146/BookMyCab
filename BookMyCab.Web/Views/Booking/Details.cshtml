@@ -1,0 +1,419 @@
+@using BookMyCab.Domain.Enums
+@model BookMyCab.Domain.Entities.Booking
+@{
+    ViewData["Title"] = $"Booking #{Model.BookingNumber}";
+    var statusClass = Model.Status switch {
+        BookingStatus.Completed => "success",
+        BookingStatus.Cancelled => "danger",
+        BookingStatus.OnTrip => "primary",
+        _ => "secondary"
+    };
+    var bookingId = Model.Id;
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold mb-0">Booking #@Model.BookingNumber</h4>
+        <span class="badge bg-@statusClass fs-6" id="statusBadge">@Model.Status</span>
+    </div>
+
+    @if (Model.Status == BookingStatus.Cancelled && !string.IsNullOrEmpty(Model.CancellationReason))
+    {
+        <div class="alert alert-danger d-flex gap-2 align-items-start mb-4">
+            <i class="bi bi-x-octagon-fill mt-1"></i>
+            <div><strong>Cancellation Reason:</strong> @Model.CancellationReason</div>
+        </div>
+    }
+
+    <!-- Real-time status notification banner (hidden initially) -->
+    <div id="statusAlert" class="alert alert-info alert-dismissible fade d-none mb-3" role="alert">
+        <i class="bi bi-bell-fill me-2"></i>
+        <span id="statusAlertMsg"></span>
+        <button type="button" class="btn-close" onclick="document.getElementById('statusAlert').classList.add('d-none')"></button>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <!-- Trip Info -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-map me-2 text-primary"></i>Trip Details</h6>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <p class="text-muted small mb-1">Pickup</p>
+                            <p class="fw-semibold mb-0"><i class="bi bi-geo-alt-fill text-success me-1"></i>@Model.PickupAddress</p>
+                        </div>
+                        @if (!string.IsNullOrEmpty(Model.DropAddress))
+                        {
+                            <div class="col-sm-6">
+                                <p class="text-muted small mb-1">Drop</p>
+                                <p class="fw-semibold mb-0"><i class="bi bi-geo-fill text-danger me-1"></i>@Model.DropAddress</p>
+                            </div>
+                        }
+                        <div class="col-sm-6">
+                            <p class="text-muted small mb-1">Scheduled</p>
+                            <p class="fw-semibold mb-0">@Model.ScheduledAt.ToString("dd MMM yyyy, hh:mm tt")</p>
+                        </div>
+                        <div class="col-sm-6">
+                            <p class="text-muted small mb-1">Cab Type</p>
+                            <p class="fw-semibold mb-0">@Model.CabType?.Name</p>
+                        </div>
+                        @if (Model.ActualDistanceKm.HasValue)
+                        {
+                            <div class="col-sm-6">
+                                <p class="text-muted small mb-1">Distance</p>
+                                <p class="fw-semibold mb-0">@Model.ActualDistanceKm?.ToString("F1") km</p>
+                            </div>
+                        }
+                        <div class="col-sm-6">
+                            <p class="text-muted small mb-1">Passengers</p>
+                            <p class="fw-semibold mb-0">@Model.PassengerCount</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.PassengerName) || !string.IsNullOrEmpty(Model.PassengerMobile) || !string.IsNullOrEmpty(Model.PassengerEmail))
+            {
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-person-plus me-2 text-success"></i>Booked for Someone Else</h6>
+                        <div class="row g-3">
+                            @if (!string.IsNullOrEmpty(Model.PassengerName))
+                            {
+                                <div class="col-sm-6">
+                                    <p class="text-muted small mb-1">Passenger Name</p>
+                                    <p class="fw-semibold mb-0">@Model.PassengerName</p>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.PassengerMobile))
+                            {
+                                <div class="col-sm-6">
+                                    <p class="text-muted small mb-1">Mobile No.</p>
+                                    <p class="fw-semibold mb-0">
+                                        <a href="tel:@Model.PassengerMobile" class="text-decoration-none">@Model.PassengerMobile</a>
+                                    </p>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.PassengerEmail))
+                            {
+                                <div class="col-sm-6">
+                                    <p class="text-muted small mb-1">Email ID</p>
+                                    <p class="fw-semibold mb-0" style="word-break:break-all;">@Model.PassengerEmail</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Driver Info -->
+            @if (Model.Driver != null)
+            {
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-person-badge me-2 text-info"></i>Your Driver</h6>
+                        <div class="d-flex align-items-start gap-3 mb-3">
+                            @if (!string.IsNullOrEmpty(Model.Driver.ProfilePhotoPath))
+                            {
+                                <img src="@Model.Driver.ProfilePhotoPath" alt="Driver"
+                                     class="rounded-circle object-fit-cover flex-shrink-0"
+                                     style="width:60px;height:60px;border:2px solid #0ea5e9;" />
+                            }
+                            else
+                            {
+                                <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0"
+                                     style="width:60px;height:60px;font-size:1.4rem;">
+                                    @Model.Driver.User?.FullName?[0]
+                                </div>
+                            }
+                            <div class="flex-grow-1">
+                                <p class="fw-bold mb-0 fs-6">@Model.Driver.User?.FullName</p>
+                                <p class="text-muted small mb-1">
+                                    <i class="bi bi-telephone me-1"></i>
+                                    <a href="tel:@Model.Driver.User?.Phone" class="text-decoration-none">@Model.Driver.User?.Phone</a>
+                                </p>
+                                <span class="text-warning">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        <i class="bi bi-star@(i <= (int)Model.Driver.Rating ? "-fill" : "") small"></i>
+                                    }
+                                    <span class="text-muted small ms-1">@Model.Driver.Rating.ToString("F1")</span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="p-2 bg-light rounded">
+                                    <p class="text-muted small mb-0">License (DL)</p>
+                                    <p class="fw-semibold small mb-0">@Model.Driver.LicenseNumber</p>
+                                </div>
+                            </div>
+                            @if (Model.Driver.Vehicle != null)
+                            {
+                                <div class="col-6">
+                                    <div class="p-2 bg-light rounded">
+                                        <p class="text-muted small mb-0">Vehicle</p>
+                                        <p class="fw-semibold small mb-0">@Model.Driver.Vehicle.Make @Model.Driver.Vehicle.Model</p>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-2 bg-light rounded">
+                                        <p class="text-muted small mb-0">Color</p>
+                                        <p class="fw-semibold small mb-0">@Model.Driver.Vehicle.Color</p>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-2 bg-light rounded">
+                                        <p class="text-muted small mb-0">Reg. Number</p>
+                                        <p class="fw-semibold small mb-0 text-uppercase">@Model.Driver.Vehicle.RegistrationNumber</p>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Status Timeline -->
+            @if (Model.StatusHistory.Any())
+            {
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-clock-history me-2 text-secondary"></i>Status Timeline</h6>
+                        @foreach (var history in Model.StatusHistory.OrderByDescending(h => h.ChangedAt))
+                        {
+                            var hClass = history.Status switch {
+                                BookingStatus.Completed => "success",
+                                BookingStatus.Cancelled => "danger",
+                                BookingStatus.OnTrip => "primary",
+                                BookingStatus.Confirmed => "success",
+                                BookingStatus.DriverAssigned => "info",
+                                _ => "secondary"
+                            };
+                            <div class="d-flex gap-3 mb-2">
+                                <span class="badge bg-@hClass align-self-start mt-1" style="min-width:105px;">@history.Status</span>
+                                <div>
+                                    <p class="mb-0 small fw-semibold">@history.ChangedAt.ToString("dd MMM HH:mm")</p>
+                                    @if (!string.IsNullOrEmpty(history.Remarks))
+                                    {
+                                        <p class="text-muted small mb-0"><i class="bi bi-chat-left-text me-1"></i>@history.Remarks</p>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <!-- Payment Summary -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-receipt me-2"></i>Payment Summary</h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Estimated Fare</span>
+                        <span>₹@Model.EstimatedFare.ToString("F2")</span>
+                    </div>
+                    @if (Model.DiscountAmount.HasValue && Model.DiscountAmount > 0)
+                    {
+                        <div class="d-flex justify-content-between mb-2 text-success">
+                            <span>Discount</span>
+                            <span>-₹@Model.DiscountAmount?.ToString("F2")</span>
+                        </div>
+                    }
+                    @if (Model.ActualFare.HasValue)
+                    {
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Actual Fare</span>
+                            <span>₹@Model.ActualFare?.ToString("F2")</span>
+                        </div>
+                    }
+                    @if (Model.TaxAmount.HasValue && Model.TaxAmount > 0)
+                    {
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">GST (5%)</span>
+                            <span>₹@Model.TaxAmount?.ToString("F2")</span>
+                        </div>
+                    }
+                    <hr>
+                    <div class="d-flex justify-content-between fw-bold fs-5">
+                        <span>Total</span>
+                        <span class="text-primary">₹@((Model.FinalFare ?? Model.EstimatedFare).ToString("F2"))</span>
+                    </div>
+                    @if (Model.Payment != null)
+                    {
+                        <div class="mt-3 pt-3 border-top">
+                            <div class="d-flex justify-content-between text-muted small mb-1">
+                                <span>Payment Method</span>
+                                <span class="fw-semibold">@Model.Payment.Method</span>
+                            </div>
+                            <div class="d-flex justify-content-between text-muted small">
+                                <span>Payment Status</span>
+                                <span class="badge bg-@(Model.Payment.Status == PaymentStatus.Paid ? "success" : "warning")">
+                                    @Model.Payment.Status
+                                </span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Review -->
+            @if (Model.Review != null)
+            {
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-star-fill text-warning me-2"></i>Your Review</h6>
+                        <div class="text-warning mb-2">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <i class="bi bi-star@(i <= Model.Review.Rating ? "-fill" : "")"></i>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(Model.Review.Comment))
+                        {
+                            <p class="text-muted small mb-0 fst-italic">"@Model.Review.Comment"</p>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Actions -->
+            <div class="d-grid gap-2">
+                @if (Model.Status == BookingStatus.Completed)
+                {
+                    <form asp-action="DownloadInvoice" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-download me-2"></i>Download Invoice
+                        </button>
+                    </form>
+                    @if (Model.Review == null)
+                    {
+                        <a asp-action="Review" asp-route-id="@Model.Id" class="btn btn-warning">
+                            <i class="bi bi-star me-2"></i>Rate & Review
+                        </a>
+                    }
+                }
+                @if (Model.Status is BookingStatus.Pending or BookingStatus.Confirmed)
+                {
+                    <a asp-action="Cancel" asp-route-id="@Model.Id" class="btn btn-outline-danger">
+                        <i class="bi bi-x-circle me-2"></i>Cancel Booking
+                    </a>
+                }
+                @if (Model.Status != BookingStatus.Pending)
+                {
+                    @if (ViewBag.HasDispute == true)
+                    {
+                        <button class="btn btn-outline-secondary" disabled>
+                            <i class="bi bi-shield-check me-2"></i>Dispute Already Raised
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#disputeModal">
+                            <i class="bi bi-shield-exclamation me-2"></i>Raise a Dispute
+                        </button>
+                    }
+                }
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Back to Bookings
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Raise Dispute Modal -->
+<div class="modal fade" id="disputeModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="RaiseDispute" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="bookingId" value="@Model.Id" />
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-shield-exclamation me-2 text-warning"></i>Raise a Dispute
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body px-4">
+                    <div class="alert alert-warning py-2 small mb-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Disputes are reviewed within 24 hours. Please provide as much detail as possible.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Subject</label>
+                        <input type="text" name="subject" class="form-control" required maxlength="200"
+                               placeholder="e.g. Driver did not show up, Overcharged fare..." />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Description</label>
+                        <textarea name="description" class="form-control" rows="4" required maxlength="2000"
+                                  placeholder="Describe the issue in detail..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning px-4 fw-semibold">
+                        <i class="bi bi-send me-1"></i>Submit Dispute
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+<script>
+    const currentBookingId = @bookingId;
+
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl('/bookingHub')
+        .withAutomaticReconnect()
+        .build();
+
+    connection.on('BookingStatusChanged', function (data) {
+        if (data.bookingId !== currentBookingId) return;
+
+        const statusBadge = document.getElementById('statusBadge');
+        const alertEl = document.getElementById('statusAlert');
+        const alertMsg = document.getElementById('statusAlertMsg');
+
+        const colorMap = {
+            'Completed': 'success', 'Cancelled': 'danger',
+            'OnTrip': 'primary', 'Confirmed': 'success',
+            'DriverAssigned': 'info', 'Pending': 'secondary'
+        };
+
+        if (statusBadge) {
+            statusBadge.className = `badge bg-${colorMap[data.status] || 'secondary'} fs-6`;
+            statusBadge.textContent = data.status;
+        }
+
+        let msg = `Your booking status has been updated to <strong>${data.status}</strong>.`;
+        if (data.remarks) msg += ` Note: ${data.remarks}`;
+        if (data.status === 'DriverAssigned') msg += ' Refresh the page to see driver details.';
+
+        alertMsg.innerHTML = msg;
+        alertEl.classList.remove('d-none', 'alert-info', 'alert-danger', 'alert-success');
+        alertEl.classList.add(data.status === 'Cancelled' ? 'alert-danger' : data.status === 'Completed' ? 'alert-success' : 'alert-info');
+        alertEl.classList.add('show');
+
+        if (typeof toastr !== 'undefined') {
+            const toastrFn = data.status === 'Cancelled' ? toastr.error : data.status === 'Completed' ? toastr.success : toastr.info;
+            toastrFn(`Booking status: <b>${data.status}</b>${data.remarks ? '<br>' + data.remarks : ''}`, 'Booking Update', { timeOut: 8000, extendedTimeOut: 3000 });
+        }
+
+        if (data.status === 'DriverAssigned' || data.status === 'Completed') {
+            setTimeout(() => location.reload(), 4000);
+        }
+    });
+
+    connection.start().catch(err => console.warn('SignalR:', err));
+</script>
+}

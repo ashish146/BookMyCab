@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — BookMyCab</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            background: #0d1137;
+            overflow: hidden;
+        }
+
+        /* ── Animated background ── */
+        .bg-scene {
+            position: fixed; inset: 0; z-index: 0; overflow: hidden;
+            background: radial-gradient(ellipse at 20% 50%, #1a2a6c 0%, #0d1137 60%),
+                        radial-gradient(ellipse at 80% 20%, #12184f 0%, transparent 60%);
+        }
+        .bubble {
+            position: absolute; border-radius: 50%; opacity: 0;
+            background: radial-gradient(circle, rgba(255,193,7,.18) 0%, transparent 70%);
+            animation: rise linear infinite;
+        }
+        @@keyframes rise {
+            0%   { transform: translateY(110vh) scale(.4); opacity: 0; }
+            10%  { opacity: 1; }
+            90%  { opacity: .6; }
+            100% { transform: translateY(-120px) scale(1.1); opacity: 0; }
+        }
+        .glow-ring {
+            position: absolute; border-radius: 50%;
+            border: 1px solid rgba(255,193,7,.07);
+            animation: expand 6s ease-out infinite;
+        }
+        @@keyframes expand {
+            0%   { transform: scale(.5); opacity: .8; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        /* ── Split wrapper ── */
+        .auth-shell {
+            position: relative; z-index: 1;
+            display: flex; min-height: 100vh;
+        }
+
+        /* ── Left branding panel ── */
+        .brand-side {
+            width: 420px; flex-shrink: 0;
+            background: linear-gradient(170deg, rgba(255,193,7,.12) 0%, rgba(13,17,55,.6) 100%);
+            border-right: 1px solid rgba(255,255,255,.07);
+            display: flex; flex-direction: column;
+            justify-content: space-between;
+            padding: 2.5rem;
+            backdrop-filter: blur(4px);
+        }
+
+        .brand-logo {
+            display: inline-flex; align-items: center; gap: 10px;
+            text-decoration: none; color: #fff; font-size: 1.6rem; font-weight: 700;
+            transition: color .2s;
+        }
+        .brand-logo:hover { color: #ffc107; }
+        .taxi-bounce {
+            color: #ffc107;
+            display: inline-block;
+            animation: cabBounce 2.4s ease-in-out infinite;
+        }
+        @@keyframes cabBounce {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50%       { transform: translateY(-7px) rotate(3deg); }
+        }
+
+        .brand-tagline { font-size: 2rem; font-weight: 700; color: #fff; line-height: 1.25; margin: 2rem 0 .5rem; }
+        .brand-tagline span { color: #ffc107; }
+        .brand-sub { color: rgba(255,255,255,.5); font-size: .85rem; margin-bottom: 2.5rem; }
+
+        .feature-list { list-style: none; display: flex; flex-direction: column; gap: .25rem; }
+        .feature-item {
+            display: flex; align-items: center; gap: 14px;
+            padding: 14px 16px; border-radius: 14px;
+            background: rgba(255,255,255,.04);
+            border: 1px solid rgba(255,255,255,.06);
+            transition: background .25s, border-color .25s, transform .25s;
+            cursor: default;
+        }
+        .feature-item:hover {
+            background: rgba(255,193,7,.08);
+            border-color: rgba(255,193,7,.2);
+            transform: translateX(4px);
+        }
+        .feat-icon {
+            width: 40px; height: 40px; flex-shrink: 0;
+            border-radius: 12px;
+            background: rgba(255,193,7,.15);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.05rem; color: #ffc107;
+        }
+        .feat-title { font-size: .82rem; font-weight: 600; color: #fff; display: block; }
+        .feat-desc  { font-size: .72rem; color: rgba(255,255,255,.45); display: block; margin-top: 1px; }
+
+        .back-home {
+            display: inline-flex; align-items: center; gap: 10px;
+            color: #fff; font-size: .82rem; font-weight: 600; text-decoration: none;
+            padding: 10px 20px; border-radius: 30px;
+            background: linear-gradient(135deg, rgba(255,193,7,.18), rgba(230,126,0,.12));
+            border: 1px solid rgba(255,193,7,.35);
+            box-shadow: 0 0 0 0 rgba(255,193,7,.0);
+            transition: all .3s ease;
+            animation: backBtnPulse 3s ease-in-out infinite;
+        }
+        @@keyframes backBtnPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255,193,7,.0); }
+            50%       { box-shadow: 0 0 12px 3px rgba(255,193,7,.18); }
+        }
+        .back-home:hover {
+            color: #ffc107;
+            background: linear-gradient(135deg, rgba(255,193,7,.28), rgba(230,126,0,.2));
+            border-color: rgba(255,193,7,.7);
+            box-shadow: 0 4px 18px rgba(255,193,7,.3);
+            transform: translateX(-3px);
+            animation: none;
+        }
+        .back-home .back-arrow {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 22px; height: 22px; border-radius: 50%;
+            background: rgba(255,193,7,.2);
+            font-size: .8rem;
+            transition: transform .3s ease, background .3s;
+        }
+        .back-home:hover .back-arrow {
+            transform: translateX(-4px);
+            background: rgba(255,193,7,.35);
+        }
+
+        .brand-footer { margin-top: 1.5rem; color: rgba(255,255,255,.3); font-size: .72rem; }
+
+        /* ── Right form panel ── */
+        .form-side {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            padding: 2rem; overflow-y: auto; max-height: 100vh;
+        }
+
+        .auth-card {
+            width: 100%; max-width: 430px;
+            background: rgba(255,255,255,.97);
+            border-radius: 22px;
+            padding: 2.5rem 2.25rem;
+            box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08);
+            animation: cardIn .45s cubic-bezier(.22,.68,0,1.2) both;
+        }
+        @@keyframes cardIn {
+            from { opacity: 0; transform: translateY(24px) scale(.97); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        /* Input interactivity */
+        .input-group-text {
+            background: #f5f6fa; border-color: #e8eaf0; color: #9099b2;
+            transition: background .2s, color .2s, border-color .2s;
+        }
+        .input-group:focus-within .input-group-text {
+            background: #eff3ff; border-color: #4f79f5; color: #4f79f5;
+        }
+        .form-control {
+            border-color: #e8eaf0; background: #f9fafc;
+            transition: background .2s, border-color .2s, box-shadow .2s;
+        }
+        .form-control:focus {
+            background: #fff; border-color: #4f79f5;
+            box-shadow: 0 0 0 3px rgba(79,121,245,.12);
+        }
+
+        /* Primary button */
+        .btn-primary {
+            background: linear-gradient(135deg, #4f79f5, #2c56e0);
+            border: none; border-radius: 12px;
+            padding: .72rem 1rem; font-weight: 600;
+            letter-spacing: .2px; position: relative; overflow: hidden;
+            transition: transform .15s, box-shadow .15s;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(79,121,245,.45);
+            background: linear-gradient(135deg, #5c84f7, #3662ec);
+        }
+        .btn-primary:active { transform: translateY(0); box-shadow: none; }
+
+        .ripple-spot {
+            position: absolute; border-radius: 50%;
+            background: rgba(255,255,255,.35);
+            width: 10px; height: 10px; margin: -5px;
+            pointer-events: none; animation: rippleAnim .55s linear;
+        }
+        @@keyframes rippleAnim { to { transform: scale(20); opacity: 0; } }
+
+        /* Outline variant back-link inside card (mobile) */
+        .card-back-mobile {
+            display: none; margin-bottom: 1.25rem;
+        }
+        .card-back-mobile a {
+            font-size: .8rem; color: #8892b0; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 5px;
+            transition: color .2s, transform .2s;
+        }
+        .card-back-mobile a:hover { color: #4f79f5; transform: translateX(-2px); }
+
+        /* Alerts */
+        .alert { border-radius: 10px; }
+
+        @@media (max-width: 991px) {
+            body { overflow: auto; }
+            .brand-side { display: none; }
+            .form-side { max-height: none; padding: 1.5rem; }
+            .auth-card { padding: 2rem 1.5rem; }
+            .card-back-mobile { display: block; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-scene" id="bgScene"></div>
+
+<div class="auth-shell">
+
+    <!-- Left branding panel (desktop) -->
+    <aside class="brand-side d-none d-lg-flex flex-column">
+        <div>
+            <a asp-controller="Home" asp-action="Index" class="brand-logo">
+                <span class="taxi-bounce"><i class="bi bi-taxi-front-fill"></i></span>
+                BookMyCab
+            </a>
+
+            <p class="brand-tagline mt-4">Your Ride,<br><span>Our Commitment</span></p>
+            <p class="brand-sub">Safe, reliable, and affordable rides at your fingertips — any time, anywhere.</p>
+
+            <ul class="feature-list">
+                <li class="feature-item">
+                    <div class="feat-icon"><i class="bi bi-patch-check-fill"></i></div>
+                    <div>
+                        <span class="feat-title">Verified Drivers</span>
+                        <span class="feat-desc">Background-checked, rated professionals</span>
+                    </div>
+                </li>
+                <li class="feature-item">
+                    <div class="feat-icon"><i class="bi bi-geo-alt-fill"></i></div>
+                    <div>
+                        <span class="feat-title">Real-time Tracking</span>
+                        <span class="feat-desc">Know exactly where your ride is</span>
+                    </div>
+                </li>
+                <li class="feature-item">
+                    <div class="feat-icon"><i class="bi bi-cash-coin"></i></div>
+                    <div>
+                        <span class="feat-title">Transparent Pricing</span>
+                        <span class="feat-desc">See the fare before you book</span>
+                    </div>
+                </li>
+                <li class="feature-item">
+                    <div class="feat-icon"><i class="bi bi-clock-fill"></i></div>
+                    <div>
+                        <span class="feat-title">24 / 7 Availability</span>
+                        <span class="feat-desc">Book anytime, day or night</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div>
+            <a asp-controller="Home" asp-action="Index" class="back-home">
+                <span class="back-arrow"><i class="bi bi-arrow-left"></i></span>
+                Back to website
+            </a>
+            <p class="brand-footer mt-3">&copy; @DateTime.Now.Year BookMyCab. All rights reserved.</p>
+        </div>
+    </aside>
+
+    <!-- Right form panel -->
+    <main class="form-side">
+        <div class="auth-card">
+
+            <!-- Mobile: back to website -->
+            <div class="card-back-mobile">
+                <a asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-arrow-left"></i> Back to website
+                </a>
+            </div>
+
+            <!-- Mobile: logo -->
+            <div class="text-center mb-4 d-lg-none">
+                <a asp-controller="Home" asp-action="Index" class="text-decoration-none d-inline-flex align-items-center gap-2"
+                   style="font-size:1.3rem; font-weight:700; color:#1a1f3c">
+                    <span style="color:#ffc107"><i class="bi bi-taxi-front-fill"></i></span>
+                    BookMyCab
+                </a>
+            </div>
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success small py-2 d-flex align-items-center gap-2">
+                    <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger small py-2 d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-circle-fill"></i> @TempData["Error"]
+                </div>
+            }
+
+            @RenderBody()
+        </div>
+    </main>
+
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Generate animated background bubbles & glow rings
+    (function () {
+        const scene = document.getElementById('bgScene');
+        for (let i = 0; i < 14; i++) {
+            const b = document.createElement('div');
+            b.className = 'bubble';
+            const s = 40 + Math.random() * 100;
+            b.style.cssText = `width:${s}px;height:${s}px;left:${Math.random()*100}%;`
+                + `animation-duration:${18 + Math.random()*22}s;animation-delay:${Math.random()*18}s;`;
+            scene.appendChild(b);
+        }
+        [{ s: 300, d: 0 }, { s: 500, d: 3 }, { s: 200, d: 1.5 }].forEach(({ s, d }) => {
+            const r = document.createElement('div');
+            r.className = 'glow-ring';
+            r.style.cssText = `width:${s}px;height:${s}px;bottom:10%;right:5%;`
+                + `animation-delay:${d}s;animation-duration:6s;`;
+            scene.appendChild(r);
+        });
+    })();
+
+    // Ripple on primary buttons
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.btn-primary');
+        if (!btn) return;
+        const dot = document.createElement('span');
+        dot.className = 'ripple-spot';
+        const r = btn.getBoundingClientRect();
+        dot.style.left = (e.clientX - r.left) + 'px';
+        dot.style.top  = (e.clientY - r.top)  + 'px';
+        btn.appendChild(dot);
+        setTimeout(() => dot.remove(), 560);
+    });
+</script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

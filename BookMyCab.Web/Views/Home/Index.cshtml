@@ -1,0 +1,839 @@
+@using BookMyCab.Domain.Entities
+@model IEnumerable<CabType>
+@{
+    ViewData["Title"] = "Home";
+}
+
+<!-- ═══════════════════════════════════════
+     HERO
+════════════════════════════════════════ -->
+<section class="bmc-hero py-5">
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="container py-3">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="hero-badge reveal-left stagger-1">
+                    <span class="pulse-dot"></span>Available 24/7 &nbsp;·&nbsp; 20+ Cities
+                </div>
+                <h1 class="hero-title fw-bold text-white mb-3">
+                    Book Your Ride<br>
+                    <span class="text-warning typing-cursor">Instantly!</span>
+                </h1>
+                <p class="lead text-white-50 mb-4 hero-subtitle">
+                    Safe, affordable, and reliable cab booking across the city. Verified drivers, transparent fares, no surprises.
+                </p>
+                <div class="d-flex gap-3 flex-wrap hero-actions">
+                    <a asp-controller="Booking" asp-action="Create" class="btn btn-warning btn-lg fw-semibold px-4">
+                        <i class="bi bi-taxi-front me-2"></i>Book Now
+                    </a>
+                    <a asp-controller="Rental" asp-action="Index" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-clock me-2"></i>Rent a Cab
+                    </a>
+                    <a asp-controller="Booking" asp-action="Track" class="btn btn-sm btn-link text-warning text-decoration-none align-self-center">
+                        <i class="bi bi-geo-alt me-1"></i>Track a booking
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none d-lg-block">
+                <div class="hero-image-wrap text-center">
+                    <a href="/Booking/Create" title="Book your cab now">
+                        <img src="https://placehold.co/520x360/1a1f3c/ffd700?text=BookMyCab"
+                             alt="BookMyCab cab illustration" class="img-fluid rounded-4 shadow-lg" style="cursor:pointer;" />
+                    </a>
+                    <div class="hero-stat-pill pill-1">
+                        <span class="pill-icon"><i class="bi bi-car-front-fill text-warning"></i></span>
+                        <div>
+                            <div style="font-size:1rem;font-weight:800;color:var(--bmc-accent)">50K+</div>
+                            <div style="font-size:0.68rem;opacity:0.8">Happy Rides</div>
+                        </div>
+                    </div>
+                    <div class="hero-stat-pill pill-2">
+                        <span class="pill-icon"><i class="bi bi-star-fill text-warning"></i></span>
+                        <div>
+                            <div style="font-size:1rem;font-weight:800;color:var(--bmc-accent)">4.8</div>
+                            <div style="font-size:0.68rem;opacity:0.8">Avg Rating</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     QUICK BOOKING BAR
+════════════════════════════════════════ -->
+<section class="bmc-quick-book py-4 bg-white shadow-sm">
+    <div class="container">
+        <form asp-controller="Booking" asp-action="Create" method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small text-muted"><i class="bi bi-geo-alt-fill text-success me-1"></i>Pickup Location</label>
+                <input type="text" class="form-control" name="pickup" placeholder="Enter pickup address" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small text-muted"><i class="bi bi-geo-fill text-danger me-1"></i>Drop Location</label>
+                <input type="text" class="form-control" name="drop" placeholder="Enter drop address" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold small text-muted"><i class="bi bi-calendar3 me-1"></i>Date &amp; Time</label>
+                <input type="datetime-local" class="form-control" name="datetime" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-search me-1"></i>Search Cabs
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     HOW IT WORKS
+════════════════════════════════════════ -->
+<section class="py-5 bg-white">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <span class="section-tag">Simple Process</span>
+            <h2 class="fw-bold">How It Works</h2>
+            <div class="section-divider"></div>
+            <p class="text-muted">Book a cab in 4 easy steps — takes less than a minute</p>
+        </div>
+        <div class="row g-4 justify-content-center position-relative">
+            <div class="col-6 col-md-3 reveal stagger-1">
+                <div class="how-step">
+                    <div class="how-connector d-none d-md-block"></div>
+                    <div class="how-step-number">1</div>
+                    <span class="how-step-icon text-primary"><i class="bi bi-geo-alt-fill"></i></span>
+                    <h6 class="fw-bold mb-1">Set Location</h6>
+                    <p class="text-muted small">Enter your pickup and drop addresses or use map to pin exactly</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 reveal stagger-2">
+                <div class="how-step">
+                    <div class="how-connector d-none d-md-block"></div>
+                    <div class="how-step-number">2</div>
+                    <span class="how-step-icon text-warning"><i class="bi bi-taxi-front-fill"></i></span>
+                    <h6 class="fw-bold mb-1">Choose Your Cab</h6>
+                    <p class="text-muted small">Pick from Mini, Sedan, SUV or Premium based on your comfort</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 reveal stagger-3">
+                <div class="how-step">
+                    <div class="how-connector d-none d-md-block"></div>
+                    <div class="how-step-number">3</div>
+                    <span class="how-step-icon text-success"><i class="bi bi-check-circle-fill"></i></span>
+                    <h6 class="fw-bold mb-1">Instant Confirm</h6>
+                    <p class="text-muted small">Get instant booking confirmation with your booking number</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 reveal stagger-4">
+                <div class="how-step">
+                    <div class="how-step-number">4</div>
+                    <span class="how-step-icon text-info"><i class="bi bi-emoji-smile-fill"></i></span>
+                    <h6 class="fw-bold mb-1">Enjoy Your Ride</h6>
+                    <p class="text-muted small">Driver arrives at your door, track live, pay your way</p>
+                </div>
+            </div>
+        </div>
+        <div class="text-center mt-4 reveal">
+            <a asp-controller="Booking" asp-action="Create" class="btn btn-primary btn-lg fw-semibold px-5">
+                <i class="bi bi-taxi-front me-2"></i>Book Your First Ride
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     STATS
+════════════════════════════════════════ -->
+<section class="stats-section py-2">
+    <div class="container-fluid">
+        <div class="row g-0">
+            <div class="col-6 col-md-3">
+                <div class="stat-item reveal stagger-1">
+                    <span class="stat-number" data-target="50000" data-suffix="+">0+</span>
+                    <span class="stat-label">Total Rides</span>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-item reveal stagger-2">
+                    <span class="stat-number" data-target="500" data-suffix="+">0+</span>
+                    <span class="stat-label">Verified Drivers</span>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-item reveal stagger-3">
+                    <span class="stat-number" data-target="20" data-suffix="+">0+</span>
+                    <span class="stat-label">Cities Covered</span>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-item reveal stagger-4">
+                    <span class="stat-number" data-target="48" data-suffix="K+">0</span>
+                    <span class="stat-label">Happy Customers</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     CAB TYPES
+════════════════════════════════════════ -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <span class="section-tag">Our Fleet</span>
+            <h2 class="fw-bold">Choose Your Ride</h2>
+            <div class="section-divider"></div>
+            <p class="text-muted">Select from our wide range of vehicles for every need and budget</p>
+        </div>
+        <div class="row g-4">
+            @{
+                int cabIdx = 0;
+                var cabColors = new[]
+                {
+                    ("linear-gradient(135deg,#1a1f3c,#2d3561)", "#4e6ef2", "rgba(78,110,242,0.15)"),
+                    ("linear-gradient(135deg,#0d6efd,#0056b3)", "#0d6efd", "rgba(13,110,253,0.15)"),
+                    ("linear-gradient(135deg,#198754,#146c43)", "#198754", "rgba(25,135,84,0.15)"),
+                    ("linear-gradient(135deg,#9c27b0,#6a1b9a)", "#9c27b0", "rgba(156,39,176,0.15)"),
+                    ("linear-gradient(135deg,#e65100,#f57c00)", "#fd7e14", "rgba(253,126,20,0.15)"),
+                    ("linear-gradient(135deg,#b71c1c,#c62828)", "#dc3545", "rgba(220,53,69,0.15)"),
+                    ("linear-gradient(135deg,#006064,#00838f)", "#0dcaf0", "rgba(13,202,240,0.15)"),
+                    ("linear-gradient(135deg,#4a148c,#6a1b9a)", "#6f42c1", "rgba(111,66,193,0.15)"),
+                };
+            }
+            @foreach (var cab in Model)
+            {
+                var (grad, accent, accentBg) = cabColors[cabIdx % cabColors.Length];
+                <div class="col-md-6 col-lg-3 reveal stagger-@((cabIdx % 4) + 1)">
+                    <div class="card h-100 border-0 shadow-sm text-center overflow-hidden" style="border-radius:16px;transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-6px)';this.style.boxShadow='0 12px 32px rgba(0,0,0,.15)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+                        <!-- Coloured header strip -->
+                        <div style="background:@grad;padding:24px 16px 16px;position:relative;">
+                            @if (cab.IsAC)
+                            {
+                                <span style="position:absolute;top:10px;right:10px;background:rgba(255,255,255,0.2);color:#fff;font-size:0.65rem;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:20px;border:1px solid rgba(255,255,255,0.35);">
+                                    <i class="bi bi-snow2 me-1"></i>AC
+                                </span>
+                            }
+                            <div style="width:64px;height:64px;background:rgba(255,255,255,0.18);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;">
+                                <i class="bi @(cab.IconClass ?? "bi-car-front") text-white" style="font-size:1.75rem;"></i>
+                            </div>
+                            <h5 class="fw-bold text-white mb-0">@cab.Name</h5>
+                        </div>
+                        <!-- Card body -->
+                        <div class="card-body px-4 py-3">
+                            <p class="text-muted small mb-3">@cab.Description</p>
+                            <div class="d-flex justify-content-between small mb-3">
+                                <span class="badge rounded-pill" style="background:@accentBg;color:@accent;font-weight:600;">
+                                    <i class="bi bi-people-fill me-1"></i>@cab.Capacity seats
+                                </span>
+                                <span class="badge rounded-pill" style="background:@accentBg;color:@accent;font-weight:600;">
+                                    <i class="bi bi-currency-rupee"></i>@cab.PerKmRate/km
+                                </span>
+                            </div>
+                            <!-- Feature pills -->
+                            <div class="d-flex flex-wrap gap-1 justify-content-center mb-3">
+                                @if (cab.IsAC) { <span class="badge rounded-pill bg-info bg-opacity-10 text-info border border-info border-opacity-25" style="font-size:0.68rem;"><i class="bi bi-snow2 me-1"></i>AC</span> }
+                                @if (cab.HasWifi) { <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25" style="font-size:0.68rem;"><i class="bi bi-wifi me-1"></i>Wi-Fi</span> }
+                                @if (cab.HasCharging) { <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25" style="font-size:0.68rem;"><i class="bi bi-lightning-charge me-1"></i>Charging</span> }
+                                @if (cab.HasMusic) { <span class="badge rounded-pill bg-opacity-10 border border-opacity-25" style="font-size:0.68rem;background:rgba(156,39,176,0.1);color:#9c27b0;border-color:rgba(156,39,176,0.25);"><i class="bi bi-music-note-beamed me-1"></i>Music</span> }
+                            </div>
+                            <p class="fw-bold mb-3" style="color:@accent;font-size:1.1rem;">Starting ₹@cab.MinimumFare</p>
+                            <a asp-controller="Booking" asp-action="Create" asp-route-cabTypeId="@cab.Id"
+                               class="btn btn-sm w-100 fw-semibold text-white" style="background:@grad;border:none;">Book Now</a>
+                        </div>
+                    </div>
+                </div>
+                cabIdx++;
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     POPULAR SERVICES
+════════════════════════════════════════ -->
+<section class="py-5 bg-white">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <span class="section-tag">What We Offer</span>
+            <h2 class="fw-bold">Popular Services</h2>
+            <div class="section-divider"></div>
+            <p class="text-muted">From daily commutes to special occasions — we've got you covered</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-sm-6 col-lg-3 reveal stagger-1">
+                <a asp-controller="Home" asp-action="Services" class="text-decoration-none">
+                    <div class="service-card shadow-sm" style="background:linear-gradient(135deg,#1a1f3c,#2d3561);">
+                        <div class="service-card-body">
+                            <span class="service-tag">POPULAR</span>
+                            <span class="service-card-icon"><i class="bi bi-airplane-fill text-warning"></i></span>
+                            <h6 class="fw-bold text-white mb-1">Airport Transfer</h6>
+                            <p class="text-white-50 small mb-0">Timely pickups &amp; drops. Flight tracking included.</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-lg-3 reveal stagger-2">
+                <a asp-controller="Home" asp-action="Services" class="text-decoration-none">
+                    <div class="service-card shadow-sm" style="background:linear-gradient(135deg,#0d3d6e,#1565c0);">
+                        <div class="service-card-body">
+                            <span class="service-tag">BUSINESS</span>
+                            <span class="service-card-icon"><i class="bi bi-briefcase-fill text-warning"></i></span>
+                            <h6 class="fw-bold text-white mb-1">Corporate Travel</h6>
+                            <p class="text-white-50 small mb-0">Professional, punctual, premium rides for your team.</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-lg-3 reveal stagger-3">
+                <a asp-controller="Home" asp-action="Services" class="text-decoration-none">
+                    <div class="service-card shadow-sm" style="background:linear-gradient(135deg,#1a5c2e,#28a745);">
+                        <div class="service-card-body">
+                            <span class="service-tag">OUTSTATION</span>
+                            <span class="service-card-icon"><i class="bi bi-signpost-2-fill text-warning"></i></span>
+                            <h6 class="fw-bold text-white mb-1">Outstation Trips</h6>
+                            <p class="text-white-50 small mb-0">Long-distance rides to nearby cities, comfortable &amp; safe.</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-lg-3 reveal stagger-4">
+                <a asp-controller="Home" asp-action="Services" class="text-decoration-none">
+                    <div class="service-card shadow-sm" style="background:linear-gradient(135deg,#b71c1c,#e53935);">
+                        <div class="service-card-body">
+                            <span class="service-tag">PILGRIMAGE</span>
+                            <span class="service-card-icon"><i class="bi bi-compass-fill text-warning"></i></span>
+                            <h6 class="fw-bold text-white mb-1">Pilgrimage Tours</h6>
+                            <p class="text-white-50 small mb-0">Kashi, Ayodhya, Vrindavan & more holy destinations.</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        <div class="text-center mt-4 reveal">
+            <a asp-controller="Home" asp-action="Services" class="btn btn-outline-primary fw-semibold px-4">
+                <i class="bi bi-grid-3x2-gap me-2"></i>View All Services
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     TOUR PACKAGES
+════════════════════════════════════════ -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <span class="section-tag">Pilgrimage &amp; Sightseeing</span>
+            <h2 class="fw-bold">Popular Tour Packages</h2>
+            <div class="section-divider"></div>
+            <p class="text-muted">Curated darshan packages with verified local drivers who know every temple &amp; route</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4 reveal stagger-1">
+                <div class="card border-0 shadow-sm h-100 tour-card-home">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                 style="width:52px;height:52px;background:linear-gradient(135deg,#1a1f3c,#2d3561);">
+                                <i class="bi bi-lamp text-warning fs-4"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0">Kashi Darshan</h6>
+                                <small class="text-muted"><i class="bi bi-geo-alt text-danger me-1"></i>Varanasi</small>
+                            </div>
+                        </div>
+                        <p class="text-muted small mb-3">Kashi Vishwanath • Dashashwamedh Ghat Aarti • Sarnath • Ghats</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div><small class="text-muted">Starting</small><div class="fw-bold text-success">₹1,499</div></div>
+                            <span class="badge bg-light text-muted small"><i class="bi bi-clock me-1"></i>8 hrs</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal stagger-2">
+                <div class="card border-0 shadow-sm h-100 tour-card-home">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                 style="width:52px;height:52px;background:linear-gradient(135deg,#b71c1c,#e53935);">
+                                <i class="bi bi-heart-fill text-warning fs-4"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0">Ayodhya Darshan</h6>
+                                <small class="text-muted"><i class="bi bi-geo-alt text-danger me-1"></i>Ayodhya</small>
+                            </div>
+                        </div>
+                        <p class="text-muted small mb-3">Ram Janmabhoomi • Hanuman Garhi • Kanak Bhavan • Saryu Ghat</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div><small class="text-muted">Starting</small><div class="fw-bold text-success">₹1,799</div></div>
+                            <span class="badge bg-light text-muted small"><i class="bi bi-clock me-1"></i>8 hrs</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal stagger-3">
+                <div class="card border-0 shadow-sm h-100 tour-card-home">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                 style="width:52px;height:52px;background:linear-gradient(135deg,#1565c0,#0d47a1);">
+                                <i class="bi bi-star-fill text-warning fs-4"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0">Vrindavan-Mathura</h6>
+                                <small class="text-muted"><i class="bi bi-geo-alt text-danger me-1"></i>Mathura · Vrindavan</small>
+                            </div>
+                        </div>
+                        <p class="text-muted small mb-3">Krishna Janmabhoomi • Banke Bihari • ISKCON • Prem Mandir</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div><small class="text-muted">Starting</small><div class="fw-bold text-success">₹2,199</div></div>
+                            <span class="badge bg-light text-muted small"><i class="bi bi-clock me-1"></i>10 hrs</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="text-center mt-4 reveal">
+            <a asp-controller="Home" asp-action="Tours" class="btn btn-primary fw-semibold px-4">
+                <i class="bi bi-compass me-2"></i>View All Tour Packages
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     WHY BOOKMYCAB — FEATURES
+════════════════════════════════════════ -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <span class="section-tag">Why Us</span>
+            <h2 class="fw-bold">Why BookMyCab?</h2>
+            <div class="section-divider"></div>
+        </div>
+        <div class="row g-4 text-center">
+            <div class="col-md-4 reveal stagger-1">
+                <div class="feature-card">
+                    <div class="feature-icon-wrap bg-success bg-opacity-10 mx-auto">
+                        <i class="bi bi-shield-check fs-2 text-success"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">Safe &amp; Verified</h5>
+                    <p class="text-muted small lh-lg">All drivers are background-verified with valid licenses and trained for passenger safety.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-2">
+                <div class="feature-card">
+                    <div class="feature-icon-wrap bg-warning bg-opacity-10 mx-auto">
+                        <i class="bi bi-cash-coin fs-2 text-warning"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">Transparent Pricing</h5>
+                    <p class="text-muted small lh-lg">No hidden charges. Know your exact fare before you book. What you see is what you pay.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-3">
+                <div class="feature-card">
+                    <div class="feature-icon-wrap bg-info bg-opacity-10 mx-auto">
+                        <i class="bi bi-clock-history fs-2 text-info"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">24/7 Availability</h5>
+                    <p class="text-muted small lh-lg">Cabs available round the clock, every day of the year including holidays.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-1">
+                <div class="feature-card">
+                    <div class="feature-icon-wrap bg-primary bg-opacity-10 mx-auto">
+                        <i class="bi bi-phone fs-2 text-primary"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">Easy Booking</h5>
+                    <p class="text-muted small lh-lg">Book in under 60 seconds. Simple interface with instant confirmation.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-2">
+                <div class="feature-card">
+                    <div class="feature-icon-wrap bg-danger bg-opacity-10 mx-auto">
+                        <i class="bi bi-geo-alt fs-2 text-danger"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">Live Tracking</h5>
+                    <p class="text-muted small lh-lg">Track your booking status in real time from pickup to drop-off.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-3">
+                <div class="feature-card">
+                    <div class="feature-icon-wrap bg-success bg-opacity-10 mx-auto">
+                        <i class="bi bi-headset fs-2 text-success"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">24/7 Support</h5>
+                    <p class="text-muted small lh-lg">Our support team is always ready to help you with any queries or issues.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     SAFETY STRIP
+════════════════════════════════════════ -->
+<section class="safety-strip">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-12 col-md-3 text-center text-md-start reveal">
+                <h5 class="fw-bold text-white mb-1">Your Safety,<br>Our Priority</h5>
+                <p class="text-white-50 small mb-0">Every ride is built on trust</p>
+            </div>
+            <div class="col-6 col-md-3 reveal stagger-1">
+                <div class="safety-item">
+                    <div class="safety-item-icon"><i class="bi bi-patch-check-fill"></i></div>
+                    <div>
+                        <p class="text-white fw-semibold mb-0 small">Driver Verified</p>
+                        <p class="text-white-50 mb-0" style="font-size:0.75rem;">Background checked &amp; licensed</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 reveal stagger-2">
+                <div class="safety-item">
+                    <div class="safety-item-icon"><i class="bi bi-car-front-fill"></i></div>
+                    <div>
+                        <p class="text-white fw-semibold mb-0 small">Vehicle Inspected</p>
+                        <p class="text-white-50 mb-0" style="font-size:0.75rem;">Regular fitness checks</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 reveal stagger-3">
+                <div class="safety-item">
+                    <div class="safety-item-icon"><i class="bi bi-lock-fill"></i></div>
+                    <div>
+                        <p class="text-white fw-semibold mb-0 small">Insured Rides</p>
+                        <p class="text-white-50 mb-0" style="font-size:0.75rem;">Passenger insurance covered</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     PROMO BANNER
+════════════════════════════════════════ -->
+<section class="py-5 bg-light">
+    <div class="container reveal">
+        <div class="promo-banner">
+            <div class="row align-items-center g-4 position-relative" style="z-index:1;">
+                <div class="col-lg-7">
+                    <span class="badge bg-dark mb-2 px-3 py-2" style="font-size:0.72rem;letter-spacing:1px;">LIMITED TIME OFFER</span>
+                    <h3 class="fw-bold mb-2" style="color:#1a1f3c;">Get 20% Off Your First Ride!</h3>
+                    <p class="mb-3" style="color:rgba(26,31,60,0.75);">New to BookMyCab? Use the code below at checkout and enjoy your first ride at a special discount. Valid on all cab types.</p>
+                    <div>
+                        <span class="promo-code" id="promoCode" title="Click to copy">FIRST20</span>
+                        <p class="promo-copied" id="promoCopied"><i class="bi bi-check2 me-1"></i>Copied!</p>
+                        <p class="small mt-2 mb-0" style="color:rgba(26,31,60,0.6);">*Valid for first-time bookings only. Min. fare ₹200 applies.</p>
+                    </div>
+                </div>
+                <div class="col-lg-5 text-center">
+                    <div class="d-flex flex-column gap-2">
+                        @if (!User.Identity!.IsAuthenticated)
+                        {
+                            <a asp-controller="Account" asp-action="Register" class="btn btn-dark btn-lg fw-bold">
+                                <i class="bi bi-person-plus me-2"></i>Sign Up &amp; Claim Offer
+                            </a>
+                            <p class="small mb-0" style="color:rgba(26,31,60,0.65);">Already have an account? <a asp-controller="Account" asp-action="Login" class="fw-semibold" style="color:#1a1f3c;">Login</a></p>
+                        }
+                        else
+                        {
+                            <a asp-controller="Booking" asp-action="Create" class="btn btn-dark btn-lg fw-bold">
+                                <i class="bi bi-taxi-front me-2"></i>Book &amp; Apply Code
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     TESTIMONIALS
+════════════════════════════════════════ -->
+<section class="py-5 bg-white">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <span class="section-tag">Reviews</span>
+            <h2 class="fw-bold">What Our Customers Say</h2>
+            <div class="section-divider"></div>
+            <div class="d-flex justify-content-center align-items-center gap-2 mt-2">
+                <div class="text-warning" style="font-size:1.1rem;">★★★★★</div>
+                <span class="text-muted small fw-semibold">4.8 average · 12,000+ reviews</span>
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4 reveal stagger-1">
+                <div class="card testimonial-card border-0 shadow-sm h-100 p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                             style="width:48px;height:48px;background:linear-gradient(135deg,#1a1f3c,#2d3561);font-size:1.2rem;">R</div>
+                        <div>
+                            <p class="fw-bold mb-0 small">Rahul Sharma</p>
+                            <div class="text-warning" style="font-size:0.75rem;">★★★★★</div>
+                            <p class="text-muted mb-0" style="font-size:0.7rem;">Mumbai</p>
+                        </div>
+                        <div class="ms-auto text-warning fs-2 testimonial-quote">"</div>
+                    </div>
+                    <p class="text-muted small lh-lg mb-0">Excellent service! Driver arrived on time, clean car, and the fare was exactly as estimated. Will definitely book again.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-2">
+                <div class="card testimonial-card border-0 shadow-sm h-100 p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                             style="width:48px;height:48px;background:linear-gradient(135deg,#0d6efd,#0056b3);font-size:1.2rem;">P</div>
+                        <div>
+                            <p class="fw-bold mb-0 small">Priya Mehta</p>
+                            <div class="text-warning" style="font-size:0.75rem;">★★★★★</div>
+                            <p class="text-muted mb-0" style="font-size:0.7rem;">Bangalore</p>
+                        </div>
+                        <div class="ms-auto text-warning fs-2 testimonial-quote">"</div>
+                    </div>
+                    <p class="text-muted small lh-lg mb-0">I use BookMyCab daily for my office commute. The rental packages are great value and drivers are always professional.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-3">
+                <div class="card testimonial-card border-0 shadow-sm h-100 p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                             style="width:48px;height:48px;background:linear-gradient(135deg,#198754,#146c43);font-size:1.2rem;">A</div>
+                        <div>
+                            <p class="fw-bold mb-0 small">Arjun Patel</p>
+                            <div class="text-warning" style="font-size:0.75rem;">★★★★☆</div>
+                            <p class="text-muted mb-0" style="font-size:0.7rem;">Delhi</p>
+                        </div>
+                        <div class="ms-auto text-warning fs-2 testimonial-quote">"</div>
+                    </div>
+                    <p class="text-muted small lh-lg mb-0">Booked a cab for an airport trip at 3 AM. The driver was punctual and polite. The tracking feature gives great peace of mind.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-1">
+                <div class="card testimonial-card border-0 shadow-sm h-100 p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                             style="width:48px;height:48px;background:linear-gradient(135deg,#dc3545,#c0392b);font-size:1.2rem;">S</div>
+                        <div>
+                            <p class="fw-bold mb-0 small">Sneha Reddy</p>
+                            <div class="text-warning" style="font-size:0.75rem;">★★★★★</div>
+                            <p class="text-muted mb-0" style="font-size:0.7rem;">Hyderabad</p>
+                        </div>
+                        <div class="ms-auto text-warning fs-2 testimonial-quote">"</div>
+                    </div>
+                    <p class="text-muted small lh-lg mb-0">Used the outstation service for a weekend trip. The driver was knowledgeable, the car was clean, and pricing was very fair.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-2">
+                <div class="card testimonial-card border-0 shadow-sm h-100 p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                             style="width:48px;height:48px;background:linear-gradient(135deg,#fd7e14,#e65100);font-size:1.2rem;">K</div>
+                        <div>
+                            <p class="fw-bold mb-0 small">Karan Joshi</p>
+                            <div class="text-warning" style="font-size:0.75rem;">★★★★★</div>
+                            <p class="text-muted mb-0" style="font-size:0.7rem;">Pune</p>
+                        </div>
+                        <div class="ms-auto text-warning fs-2 testimonial-quote">"</div>
+                    </div>
+                    <p class="text-muted small lh-lg mb-0">Corporate account setup was seamless. My whole team uses BookMyCab now. The invoices and payment tracking is top-notch.</p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal stagger-3">
+                <div class="card testimonial-card border-0 shadow-sm h-100 p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                             style="width:48px;height:48px;background:linear-gradient(135deg,#6f42c1,#4a148c);font-size:1.2rem;">M</div>
+                        <div>
+                            <p class="fw-bold mb-0 small">Meena Krishnan</p>
+                            <div class="text-warning" style="font-size:0.75rem;">★★★★★</div>
+                            <p class="text-muted mb-0" style="font-size:0.7rem;">Chennai</p>
+                        </div>
+                        <div class="ms-auto text-warning fs-2 testimonial-quote">"</div>
+                    </div>
+                    <p class="text-muted small lh-lg mb-0">As a solo traveller, safety is my top priority. BookMyCab's tracking feature lets my family follow every trip. Totally trustworthy.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     CITIES WE SERVE
+════════════════════════════════════════ -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <span class="section-tag">Coverage</span>
+            <h2 class="fw-bold">Cities We Serve</h2>
+            <div class="section-divider"></div>
+            <p class="text-muted">Available in 20+ cities and expanding every month</p>
+        </div>
+        <div class="row g-3">
+            @{
+                var cities = new[]
+                {
+                    ("Mumbai", "Financial Capital"),
+                    ("Delhi", "Capital City"),
+                    ("Bangalore", "Tech Hub"),
+                    ("Hyderabad", "Pearl City"),
+                    ("Chennai", "Gateway to South"),
+                    ("Pune", "Oxford of East"),
+                    ("Kolkata", "City of Joy"),
+                    ("Ahmedabad", "Manchester of India"),
+                };
+                int ci = 0;
+            }
+            @foreach (var (city, tag) in cities)
+            {
+                <div class="col-6 col-md-3 reveal stagger-@((ci % 4) + 1)">
+                    <div class="city-card shadow-sm">
+                        <div class="city-card-overlay">
+                            <span class="city-card-name">@city</span>
+                            <span class="city-card-tag">@tag</span>
+                        </div>
+                    </div>
+                </div>
+                ci++;
+            }
+        </div>
+        <p class="text-center text-muted small mt-3 reveal">
+            <i class="bi bi-plus-circle me-1"></i>And many more cities coming soon!
+        </p>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     BECOME A DRIVER
+════════════════════════════════════════ -->
+<section class="driver-cta-section py-5">
+    <div class="container">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-6 reveal-left">
+                <span class="section-tag">For Drivers</span>
+                <h2 class="fw-bold mb-3">Drive With Us.<br>Earn More.</h2>
+                <p class="text-muted mb-4">Join hundreds of drivers who are growing their income with BookMyCab. Flexible hours, consistent rides, and weekly payouts.</p>
+                <div class="mb-4">
+                    <div class="driver-benefit-item">
+                        <div class="driver-benefit-icon"><i class="bi bi-cash-stack"></i></div>
+                        <div>
+                            <p class="fw-semibold mb-0">Weekly Guaranteed Payouts</p>
+                            <p class="text-muted small mb-0">Get paid every week, directly to your bank account</p>
+                        </div>
+                    </div>
+                    <div class="driver-benefit-item">
+                        <div class="driver-benefit-icon"><i class="bi bi-calendar-check"></i></div>
+                        <div>
+                            <p class="fw-semibold mb-0">Flexible Working Hours</p>
+                            <p class="text-muted small mb-0">Drive as much or as little as you want — you set the schedule</p>
+                        </div>
+                    </div>
+                    <div class="driver-benefit-item">
+                        <div class="driver-benefit-icon"><i class="bi bi-headset"></i></div>
+                        <div>
+                            <p class="fw-semibold mb-0">Dedicated Driver Support</p>
+                            <p class="text-muted small mb-0">24/7 helpline specifically for our driver-partners</p>
+                        </div>
+                    </div>
+                    <div class="driver-benefit-item">
+                        <div class="driver-benefit-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                        <div>
+                            <p class="fw-semibold mb-0">Performance Bonuses</p>
+                            <p class="text-muted small mb-0">Earn extra for high ratings and completing ride targets</p>
+                        </div>
+                    </div>
+                </div>
+                <a asp-area="Driver" asp-controller="Driver" asp-action="Register" class="btn btn-primary btn-lg fw-semibold px-4">
+                    <i class="bi bi-person-plus me-2"></i>Register as Driver
+                </a>
+            </div>
+            <div class="col-lg-6 reveal-right">
+                <div class="driver-earn-card">
+                    <div class="position-relative" style="z-index:1;">
+                        <p class="text-white-50 small fw-semibold mb-1 text-uppercase" style="letter-spacing:1.5px;">Average Monthly Earnings</p>
+                        <div class="driver-earn-amount">₹35,000<span class="text-white fs-4">+</span></div>
+                        <p class="text-white-50 small mb-4">Based on full-time driver partners on our platform</p>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.08);">
+                                    <p class="text-warning fw-bold fs-5 mb-0">500+</p>
+                                    <p class="text-white-50 small mb-0">Active Drivers</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.08);">
+                                    <p class="text-warning fw-bold fs-5 mb-0">4.7★</p>
+                                    <p class="text-white-50 small mb-0">Avg Driver Rating</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.08);">
+                                    <p class="text-warning fw-bold fs-5 mb-0">2 Days</p>
+                                    <p class="text-white-50 small mb-0">Onboarding Time</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.08);">
+                                    <p class="text-warning fw-bold fs-5 mb-0">Weekly</p>
+                                    <p class="text-white-50 small mb-0">Payment Cycle</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            <a asp-area="Driver" asp-controller="Driver" asp-action="Register" class="btn btn-warning fw-bold">
+                                <i class="bi bi-arrow-right me-2"></i>Start Earning Today
+                            </a>
+                            <a asp-controller="Home" asp-action="Faq" class="btn btn-outline-light btn-sm">
+                                <i class="bi bi-question-circle me-1"></i>Driver FAQ
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     CTA
+════════════════════════════════════════ -->
+<section class="bmc-cta py-5">
+    <div class="container text-center py-3">
+        <div class="reveal">
+            <h2 class="fw-bold text-white mb-3 fs-1">Ready to ride?</h2>
+            <p class="text-white-50 mb-4">Join thousands of happy customers who trust BookMyCab every day.</p>
+            @if (!User.Identity!.IsAuthenticated)
+            {
+                <a asp-controller="Account" asp-action="Register" class="btn btn-warning btn-lg fw-semibold me-3 px-4">
+                    <i class="bi bi-person-plus me-2"></i>Sign Up Free
+                </a>
+                <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Booking" asp-action="Create" class="btn btn-warning btn-lg fw-semibold px-5">
+                    <i class="bi bi-taxi-front me-2"></i>Book Your Ride Now
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    // Promo code copy
+    document.getElementById('promoCode')?.addEventListener('click', function () {
+        navigator.clipboard?.writeText('FIRST20').then(function () {
+            var copied = document.getElementById('promoCopied');
+            if (copied) { copied.style.display = 'block'; setTimeout(function () { copied.style.display = 'none'; }, 2000); }
+        });
+    });
+</script>
+}

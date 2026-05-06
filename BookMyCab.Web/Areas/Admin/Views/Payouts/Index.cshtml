@@ -1,0 +1,243 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model IEnumerable<DriverPayout>
+@{
+    ViewData["Title"] = "Driver Payouts";
+    ViewData["HeroIcon"] = "bi-cash-coin";
+    ViewData["HeroSubtitle"] = "Track and process driver earnings payouts";
+    Layout = "_AdminLayout";
+    var drivers = ViewBag.Drivers as IEnumerable<Driver> ?? Enumerable.Empty<Driver>();
+    var selectedDriverId = ViewBag.DriverId as int?;
+    var payouts = Model.ToList();
+}
+
+@section HeroActions {
+    <button class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#createPayoutModal">
+        <i class="bi bi-plus me-1"></i>New Payout
+    </button>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;">
+            <div class="fs-2 fw-bold text-primary">@payouts.Count</div>
+            <div class="small text-muted">Total Payouts</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid #f59e0b;">
+            <div class="fs-2 fw-bold text-warning">@payouts.Count(p => p.Status == PayoutStatus.Pending)</div>
+            <div class="small text-muted">Pending</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid #10b981;">
+            <div class="fs-2 fw-bold text-success">₹@payouts.Where(p => p.Status == PayoutStatus.Paid).Sum(p => p.Amount).ToString("N0")</div>
+            <div class="small text-muted">Total Paid Out</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid #ef4444;">
+            <div class="fs-2 fw-bold text-danger">₹@payouts.Where(p => p.Status == PayoutStatus.Pending).Sum(p => p.Amount).ToString("N0")</div>
+            <div class="small text-muted">Pending Amount</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-4" style="border-radius:12px;">
+    <div class="card-body py-3 px-4">
+        <form method="get" class="d-flex align-items-center gap-3 flex-wrap">
+            <label class="fw-semibold small mb-0">Filter by Driver:</label>
+            <select name="driverId" class="form-select form-select-sm" style="width:220px;">
+                <option value="">All Drivers</option>
+                @foreach (var d in drivers)
+                {
+                    if (selectedDriverId == d.Id)
+                    {
+                        <option value="@d.Id" selected>@d.User?.FullName</option>
+                    }
+                    else
+                    {
+                        <option value="@d.Id">@d.User?.FullName</option>
+                    }
+                }
+            </select>
+            <button type="submit" class="btn btn-outline-primary btn-sm px-3">Apply</button>
+            @if (selectedDriverId.HasValue)
+            {
+                <a href="/Admin/Payouts" class="btn btn-outline-secondary btn-sm">Clear</a>
+            }
+        </form>
+    </div>
+</div>
+
+<div class="card" style="border-radius:16px;">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="payoutsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Driver</th>
+                        <th>Amount</th>
+                        <th>Period</th>
+                        <th>Method</th>
+                        <th>Tx Reference</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Processed</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in payouts)
+                    {
+                        var badgeClass = p.Status switch
+                        {
+                            PayoutStatus.Paid => "bg-success",
+                            PayoutStatus.Processing => "bg-info",
+                            PayoutStatus.Pending => "bg-warning text-dark",
+                            PayoutStatus.Cancelled => "bg-secondary",
+                            _ => "bg-secondary"
+                        };
+                        <tr>
+                            <td>
+                                <a href="/Admin/Drivers/Details/@p.DriverId" class="fw-semibold text-decoration-none">
+                                    @p.Driver?.User?.FullName
+                                </a>
+                            </td>
+                            <td class="fw-bold text-success">₹@p.Amount.ToString("N2")</td>
+                            <td class="small text-muted">
+                                @p.PeriodFrom.ToString("dd MMM") – @p.PeriodTo.ToString("dd MMM yyyy")
+                            </td>
+                            <td class="small">@(p.PaymentMethod ?? "—")</td>
+                            <td><code class="small">@(p.TransactionReference ?? "—")</code></td>
+                            <td><span class="badge @badgeClass">@p.Status</span></td>
+                            <td class="small text-muted">@p.CreatedAt.ToString("dd MMM yyyy")</td>
+                            <td class="small text-muted">
+                                @(p.ProcessedAt.HasValue ? p.ProcessedAt.Value.ToString("dd MMM yyyy") : "—")
+                            </td>
+                            <td>
+                                @if (p.Status != PayoutStatus.Paid && p.Status != PayoutStatus.Cancelled)
+                                {
+                                    <button class="btn btn-sm btn-outline-success"
+                                            onclick="openUpdateModal(@p.Id, '@p.Driver?.User?.FullName', @p.Amount, '@p.Status')"
+                                            title="Update Status">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create Payout Modal -->
+<div class="modal fade" id="createPayoutModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:16px;">
+            <form asp-controller="Payouts" asp-action="Create" method="post">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i>Create Payout</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body px-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Driver</label>
+                        <select name="driverId" class="form-select" required>
+                            <option value="">Select driver...</option>
+                            @foreach (var d in drivers)
+                            {
+                                <option value="@d.Id">@d.User?.FullName — ₹@d.TotalEarnings.ToString("N0") earned</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Amount (₹)</label>
+                        <input type="number" name="amount" class="form-control" step="0.01" min="1" required placeholder="0.00" />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold small">Period From</label>
+                            <input type="date" name="periodFrom" class="form-control" required value="@DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold small">Period To</label>
+                            <input type="date" name="periodTo" class="form-control" required value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Payment Method</label>
+                        <select name="paymentMethod" class="form-select">
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="UPI">UPI</option>
+                            <option value="Cash">Cash</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold">Create Payout</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal fade" id="updateStatusModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:16px;">
+            <form asp-controller="Payouts" asp-action="UpdateStatus" method="post">
+                <input type="hidden" id="updatePayoutId" name="payoutId" />
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-arrow-repeat me-2"></i>Update Payout Status</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body px-4">
+                    <p class="text-muted small mb-3"><strong id="updateDriverName"></strong> — ₹<span id="updateAmount"></span></p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">New Status</label>
+                        <select name="status" id="updateStatusSelect" class="form-select">
+                            <option value="Processing">Processing</option>
+                            <option value="Paid">Paid</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Transaction Reference</label>
+                        <input type="text" name="txRef" class="form-control" placeholder="UTR / Ref number..." />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    $('#payoutsTable').DataTable({ pageLength: 25, order: [[6, 'desc']] });
+
+    function openUpdateModal(id, name, amount, status) {
+        document.getElementById('updatePayoutId').value = id;
+        document.getElementById('updateDriverName').textContent = name;
+        document.getElementById('updateAmount').textContent = parseFloat(amount).toFixed(2);
+        new bootstrap.Modal(document.getElementById('updateStatusModal')).show();
+    }
+</script>
+}

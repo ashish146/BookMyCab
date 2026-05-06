@@ -1,0 +1,284 @@
+@model BookMyCab.Web.ViewModels.CustomerDetailsViewModel
+@{
+    ViewData["Title"] = "Account Details";
+    Layout = "_CustomerLayout";
+}
+
+<style>
+    .det-section {
+        background: #fff; border-radius: 16px;
+        box-shadow: 0 6px 28px rgba(0,0,0,.07);
+        padding: 1.2rem 1.4rem; margin-bottom: 1.1rem;
+    }
+
+    .section-title {
+        font-size: .60rem; font-weight: 700; letter-spacing: 1px;
+        text-transform: uppercase; color: #adb5bd; margin-bottom: .6rem;
+    }
+
+    .det-row {
+        display: flex; align-items: center; gap: .75rem;
+        padding: .55rem 0; border-bottom: 1px solid #f4f5f7;
+    }
+    .det-row:last-child { border-bottom: none; }
+
+    .det-icon {
+        width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center; font-size: .80rem;
+        background: linear-gradient(135deg, #fff3cd, #ffeeba); color: #e67e00;
+    }
+
+    .det-field-label { font-size: .58rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #adb5bd; }
+    .det-field-value { font-size: .82rem; font-weight: 600; color: #1a1f3c; }
+
+    .stat-box-sm {
+        background: linear-gradient(135deg, #fffdf0, #fff8e1);
+        border: 1px solid #ffeeba; border-radius: 12px;
+        padding: .8rem 1rem; text-align: center;
+    }
+
+    .stat-box-sm-icon {
+        width: 36px; height: 36px; border-radius: 9px; margin: 0 auto .5rem;
+        display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(135deg, #fff3cd, #ffeeba); color: #e67e00; font-size: .90rem;
+    }
+
+    .stat-box-sm-label { font-size: .56rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #adb5bd; margin-bottom: 2px; }
+    .stat-box-sm-value { font-size: 1rem; font-weight: 800; color: #1a1f3c; }
+
+    .action-link {
+        display: flex; align-items: center; gap: 9px;
+        padding: .55rem .8rem; border-radius: 9px;
+        background: #f8f9fa; text-decoration: none;
+        color: #333; font-size: .78rem; font-weight: 500;
+        transition: all .2s; margin-bottom: 5px;
+    }
+    .action-link:hover { background: #fff3cd; color: #e67e00; transform: translateX(3px); }
+
+    .action-link-icon {
+        width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+        background: linear-gradient(135deg, #fff3cd, #ffeeba);
+        display: flex; align-items: center; justify-content: center;
+        color: #e67e00; font-size: .72rem;
+    }
+</style>
+
+<!-- Banner -->
+<div class="cp-banner">
+    <div style="position:relative;z-index:1;">
+        <p class="cp-banner-eyebrow">My Account</p>
+        <h5 class="cp-banner-title">Account Details</h5>
+        <p class="cp-banner-sub">View your account information, stats and settings</p>
+    </div>
+</div>
+
+<div class="row g-3">
+
+    <!-- Left: Account info -->
+    <div class="col-lg-8">
+
+        <!-- Personal Info -->
+        <div class="det-section">
+            <p class="section-title">Personal Information</p>
+
+            <div class="det-row">
+                <div class="det-icon"><i class="bi bi-person-fill"></i></div>
+                <div class="flex-grow-1">
+                    <div class="det-field-label">Full Name</div>
+                    <div class="det-field-value">@Model.FullName</div>
+                </div>
+                <a asp-controller="Account" asp-action="Profile"
+                   class="btn btn-sm btn-outline-secondary rounded-pill" style="font-size:.68rem;">Edit</a>
+            </div>
+
+            <div class="det-row">
+                <div class="det-icon"><i class="bi bi-envelope-fill"></i></div>
+                <div class="flex-grow-1">
+                    <div class="det-field-label">Email Address</div>
+                    <div class="det-field-value">@Model.Email</div>
+                </div>
+                <span class="badge rounded-pill bg-success" style="font-size:.60rem;">Verified</span>
+            </div>
+
+            <div class="det-row">
+                <div class="det-icon"><i class="bi bi-telephone-fill"></i></div>
+                <div class="flex-grow-1">
+                    <div class="det-field-label">Phone Number</div>
+                    <div class="det-field-value">@Model.Phone</div>
+                </div>
+                <a asp-controller="Account" asp-action="Profile"
+                   class="btn btn-sm btn-outline-secondary rounded-pill" style="font-size:.68rem;">Edit</a>
+            </div>
+
+            <div class="det-row">
+                <div class="det-icon"><i class="bi bi-calendar-heart-fill"></i></div>
+                <div class="flex-grow-1">
+                    <div class="det-field-label">Member Since</div>
+                    <div class="det-field-value">@Model.MemberSince.ToString("dd MMMM yyyy")</div>
+                </div>
+            </div>
+
+            <div class="det-row">
+                <div class="det-icon"><i class="bi bi-shield-fill-check"></i></div>
+                <div class="flex-grow-1">
+                    <div class="det-field-label">Account Status</div>
+                    <div class="det-field-value d-flex align-items-center gap-2">
+                        @if (Model.IsActive)
+                        {
+                            <span class="badge bg-success rounded-pill" style="font-size:.64rem;">Active</span>
+                            <span style="font-size:.75rem;color:#adb5bd;">Your account is in good standing</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger rounded-pill" style="font-size:.64rem;">Suspended</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security -->
+        <div class="det-section">
+            <p class="section-title">Security</p>
+
+            <div class="det-row">
+                <div class="det-icon"><i class="bi bi-lock-fill"></i></div>
+                <div class="flex-grow-1">
+                    <div class="det-field-label">Password</div>
+                    <div class="det-field-value">••••••••••</div>
+                </div>
+                <a asp-controller="Account" asp-action="ChangePassword"
+                   class="btn btn-sm rounded-pill"
+                   style="background:linear-gradient(135deg,#ffc107,#e67e00);color:#fff;font-size:.68rem;border:none;font-weight:600;">
+                    Change
+                </a>
+            </div>
+
+            <div class="det-row">
+                <div class="det-icon"><i class="bi bi-person-badge-fill"></i></div>
+                <div class="flex-grow-1">
+                    <div class="det-field-label">Account Role</div>
+                    <div class="det-field-value">
+                        <span class="badge rounded-pill"
+                              style="background:linear-gradient(135deg,#ffc107,#e67e00);color:#fff;font-size:.64rem;">
+                            Customer
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preferences -->
+        <div class="det-section">
+            <p class="section-title">Preferences</p>
+            <div class="det-row">
+                <div class="det-icon"><i class="bi bi-bell-fill"></i></div>
+                <div class="flex-grow-1">
+                    <div class="det-field-label">Notifications</div>
+                    <div class="det-field-value" style="font-size:.76rem;color:#555;">
+                        Booking updates, driver assignment, trip alerts
+                    </div>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" checked disabled
+                           style="width:2.2em;height:1.1em;cursor:not-allowed;">
+                </div>
+            </div>
+            <div class="det-row">
+                <div class="det-icon"><i class="bi bi-envelope-fill"></i></div>
+                <div class="flex-grow-1">
+                    <div class="det-field-label">Email Alerts</div>
+                    <div class="det-field-value" style="font-size:.76rem;color:#555;">
+                        Invoices, offers and account updates
+                    </div>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" checked disabled
+                           style="width:2.2em;height:1.1em;cursor:not-allowed;">
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Right: Stats + Quick Actions -->
+    <div class="col-lg-4">
+
+        <!-- Stats -->
+        <div class="det-section">
+            <p class="section-title">Account Stats</p>
+            <div class="row g-2">
+                <div class="col-6">
+                    <div class="stat-box-sm">
+                        <div class="stat-box-sm-icon"><i class="bi bi-car-front-fill"></i></div>
+                        <div class="stat-box-sm-label">Total Rides</div>
+                        <div class="stat-box-sm-value">@Model.TotalRides</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="stat-box-sm">
+                        <div class="stat-box-sm-icon"><i class="bi bi-check-circle-fill"></i></div>
+                        <div class="stat-box-sm-label">Completed</div>
+                        <div class="stat-box-sm-value">@Model.CompletedRides</div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="stat-box-sm">
+                        <div class="stat-box-sm-icon"><i class="bi bi-currency-rupee"></i></div>
+                        <div class="stat-box-sm-label">Total Spend</div>
+                        <div class="stat-box-sm-value">₹@Model.TotalSpend.ToString("N0")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="det-section">
+            <p class="section-title">Quick Actions</p>
+
+            <a asp-controller="Customer" asp-action="Dashboard" class="action-link">
+                <span class="action-link-icon"><i class="bi bi-speedometer2"></i></span>
+                Go to Dashboard
+                <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+            </a>
+            <a asp-controller="Account" asp-action="Profile" class="action-link">
+                <span class="action-link-icon"><i class="bi bi-person-lines-fill"></i></span>
+                Edit Profile
+                <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+            </a>
+            <a asp-controller="Customer" asp-action="SavedAddresses" class="action-link">
+                <span class="action-link-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                Saved Addresses
+                <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+            </a>
+            <a asp-controller="Customer" asp-action="Rides" class="action-link">
+                <span class="action-link-icon"><i class="bi bi-list-ul"></i></span>
+                My Rides
+                <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+            </a>
+            <a asp-controller="Booking" asp-action="Create" class="action-link">
+                <span class="action-link-icon"><i class="bi bi-taxi-front-fill"></i></span>
+                Book a Cab
+                <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+            </a>
+            <a asp-controller="Home" asp-action="Contact" class="action-link">
+                <span class="action-link-icon"><i class="bi bi-headset"></i></span>
+                Contact Support
+                <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+            </a>
+        </div>
+
+        <!-- Danger zone -->
+        <div class="det-section" style="border:1.5px solid #fee2e2;">
+            <p class="section-title" style="color:#dc2626;">Danger Zone</p>
+            <p class="text-muted mb-3" style="font-size:.72rem;">
+                These actions are irreversible. Please proceed with caution.
+            </p>
+            <a asp-controller="Home" asp-action="Contact"
+               class="btn btn-sm btn-outline-danger rounded-pill w-100" style="font-size:.74rem;font-weight:600;">
+                <i class="bi bi-exclamation-triangle me-1"></i>Request Account Deletion
+            </a>
+        </div>
+
+    </div>
+</div>

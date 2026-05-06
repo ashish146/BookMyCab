@@ -1,0 +1,126 @@
+@{
+    ViewData["Title"] = "About Us";
+}
+
+<!-- Hero -->
+<section class="about-hero">
+    <div class="hero-floats d-none d-lg-block">
+        <div class="hero-float hero-float-1"><i class="bi bi-people-fill"></i></div>
+        <div class="hero-float hero-float-2"><i class="bi bi-heart-fill"></i></div>
+        <div class="hero-float hero-float-3"><i class="bi bi-trophy-fill"></i></div>
+        <div class="hero-float hero-float-4"><i class="bi bi-star-fill"></i></div>
+        <div class="hero-float hero-float-5"><i class="bi bi-award-fill"></i></div>
+        <div class="hero-float hero-float-6"><i class="bi bi-patch-check-fill"></i></div>
+    </div>
+    <div class="container text-center position-relative" style="z-index:1;">
+        <div class="reveal">
+            <span class="hero-badge d-inline-flex"><span class="pulse-dot"></span>Our Story</span>
+            <h1 class="fw-bold text-white mb-2">About BookMyCab</h1>
+            <p class="text-white-50 mb-0 fs-5">Connecting passengers with trusted drivers across India since 2020.</p>
+        </div>
+    </div>
+</section>
+
+<div class="container py-5">
+
+    <!-- Mission -->
+    <div class="row g-5 align-items-center mb-5 reveal">
+        <div class="col-lg-6">
+            <h2 class="fw-bold mb-3">Our Mission</h2>
+            <p class="text-muted mb-3">
+                BookMyCab was founded with one goal in mind: to make intercity and intracity cab booking safe,
+                transparent, and affordable for every Indian traveller.
+            </p>
+            <p class="text-muted mb-3">
+                We partner with verified, experienced drivers and offer a wide range of vehicles — from
+                compact hatchbacks to spacious SUVs — so you always find the right ride for your needs and budget.
+            </p>
+            <p class="text-muted">
+                Our platform handles everything from instant fare estimates to real-time trip tracking and
+                seamless digital payments, giving you complete peace of mind on every journey.
+            </p>
+        </div>
+        <div class="col-lg-6">
+            <div class="row g-3">
+                <div class="col-6">
+                    <div class="card border-0 shadow-sm text-center p-4">
+                        <i class="bi bi-car-front-fill fs-1 text-primary mb-2"></i>
+                        <h4 class="fw-bold mb-0">500+</h4>
+                        <small class="text-muted">Verified Drivers</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card border-0 shadow-sm text-center p-4">
+                        <i class="bi bi-geo-alt-fill fs-1 text-success mb-2"></i>
+                        <h4 class="fw-bold mb-0">20+</h4>
+                        <small class="text-muted">Cities Covered</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card border-0 shadow-sm text-center p-4">
+                        <i class="bi bi-people-fill fs-1 text-warning mb-2"></i>
+                        <h4 class="fw-bold mb-0">50K+</h4>
+                        <small class="text-muted">Happy Customers</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card border-0 shadow-sm text-center p-4">
+                        <i class="bi bi-star-fill fs-1 text-danger mb-2"></i>
+                        <h4 class="fw-bold mb-0">4.8★</h4>
+                        <small class="text-muted">Average Rating</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Values -->
+    <div class="text-center mb-4 reveal">
+        <h2 class="fw-bold">What We Stand For</h2>
+        <p class="text-muted">Our core values shape every decision we make.</p>
+    </div>
+    <div class="row g-4 mb-5 reveal">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 p-4">
+                <i class="bi bi-shield-check fs-2 text-primary mb-3"></i>
+                <h5 class="fw-bold">Safety First</h5>
+                <p class="text-muted small mb-0">
+                    All drivers undergo background checks, vehicle inspections, and training before joining our platform.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 p-4">
+                <i class="bi bi-transparency fs-2 text-success mb-3"></i>
+                <h5 class="fw-bold">Full Transparency</h5>
+                <p class="text-muted small mb-0">
+                    No hidden charges. You see the fare estimate before you book, and pay exactly what's shown.
+                </p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 p-4">
+                <i class="bi bi-headset fs-2 text-warning mb-3"></i>
+                <h5 class="fw-bold">24/7 Support</h5>
+                <p class="text-muted small mb-0">
+                    Our customer support team is available around the clock to resolve any issue, big or small.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="card border-0 shadow-sm p-5 text-center reveal" style="background: linear-gradient(135deg, #f8f9ff 0%, #e8f0fe 100%);">
+        <h3 class="fw-bold mb-2">Ready to Ride?</h3>
+        <p class="text-muted mb-4">Book your cab in under 60 seconds.</p>
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg px-5">
+                <i class="bi bi-search me-2"></i>Find a Cab
+            </a>
+            <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-secondary btn-lg px-5">
+                <i class="bi bi-chat-dots me-2"></i>Get in Touch
+            </a>
+        </div>
+    </div>
+
+</div>

@@ -1,0 +1,155 @@
+@model BookMyCab.Web.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Register";
+    Layout = "_LoginLayout";
+}
+
+<style>
+    .auth-card .form-control {
+        border-color: #e8eaf0;
+        background: #f9fafc;
+        border-radius: 10px !important;
+        font-size: .88rem;
+        transition: all .2s;
+    }
+    .auth-card .form-control:focus {
+        border-color: #ffc107 !important;
+        box-shadow: 0 0 0 3px rgba(255,193,7,.18) !important;
+        background: #fff !important;
+    }
+    .auth-card .input-group-text {
+        border-color: #e8eaf0;
+        background: #f5f6fa;
+        color: #9099b2;
+        border-radius: 10px 0 0 10px !important;
+        transition: background .2s, color .2s, border-color .2s;
+    }
+    .auth-card .input-group:focus-within .input-group-text {
+        background: #fff8e1;
+        border-color: #ffc107;
+        color: #e67e00;
+    }
+    .auth-card .input-group > .form-control {
+        border-radius: 0 10px 10px 0 !important;
+    }
+    .pf-label {
+        font-size: .78rem;
+        font-weight: 600;
+        color: #555;
+        margin-bottom: 5px;
+        display: block;
+    }
+    .btn-register {
+        width: 100%;
+        background: linear-gradient(135deg, #ffc107, #e67e00);
+        border: none;
+        border-radius: 12px;
+        padding: 11px;
+        font-weight: 700;
+        font-size: .9rem;
+        color: #fff;
+        transition: all .25s;
+        letter-spacing: .2px;
+    }
+    .btn-register:hover {
+        background: linear-gradient(135deg, #ffca2c, #d46b00);
+        color: #fff;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(255,193,7,.4);
+    }
+    .btn-register:active { transform: translateY(0); box-shadow: none; }
+    .signin-link { color: #e67e00; font-weight: 600; text-decoration: none; }
+    .signin-link:hover { color: #d46b00; text-decoration: underline; }
+    .auth-divider { border: none; border-top: 1px solid #f0f2f5; margin: 20px 0; }
+</style>
+
+<div class="mb-4">
+    <h5 class="fw-bold mb-1" style="font-size:1.35rem; color:#1a1f3c">Create Account</h5>
+    <p class="text-muted small mb-0">Join BookMyCab today — it's free!</p>
+</div>
+
+<form asp-action="Register" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small rounded-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="FullName" class="pf-label"><i class="bi bi-person me-1 text-muted"></i>Full Name</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            <input asp-for="FullName" class="form-control" placeholder="John Doe" />
+        </div>
+        <span asp-validation-for="FullName" class="text-danger" style="font-size:.75rem;"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="pf-label"><i class="bi bi-envelope me-1 text-muted"></i>Email Address</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input asp-for="Email" class="form-control" placeholder="you@example.com"
+                   maxlength="60" autocomplete="email"
+                   data-val="true"
+                   data-val-remote="Email is already in use."
+                   data-val-remote-url="@Url.Action("CheckEmailAvailable", "Account")"
+                   data-val-remote-additionalfields="*.Email" />
+        </div>
+        <span asp-validation-for="Email" class="text-danger" style="font-size:.75rem;"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Phone" class="pf-label"><i class="bi bi-telephone me-1 text-muted"></i>Phone Number</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+            <input asp-for="Phone" class="form-control" placeholder="9876543210"
+                   type="tel" maxlength="10" inputmode="numeric"
+                   oninput="this.value=this.value.replace(/\D/g,'')" />
+        </div>
+        <span asp-validation-for="Phone" class="text-danger" style="font-size:.75rem;"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Password" class="pf-label"><i class="bi bi-lock me-1 text-muted"></i>Password</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input asp-for="Password" class="form-control" placeholder="Min 8 characters" id="regPassword" />
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="toggleRegPwd" aria-label="Show password"
+                    style="border-radius:0 10px 10px 0 !important; border-color:#e8eaf0; background:#f5f6fa; color:#9099b2;">
+                <i class="bi bi-eye" id="regEyeIcon"></i>
+            </button>
+        </div>
+        <span asp-validation-for="Password" class="text-danger" style="font-size:.75rem;"></span>
+    </div>
+
+    <div class="mb-4">
+        <label asp-for="ConfirmPassword" class="pf-label"><i class="bi bi-lock-fill me-1 text-muted"></i>Confirm Password</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+            <input asp-for="ConfirmPassword" class="form-control" placeholder="Repeat password" />
+        </div>
+        <span asp-validation-for="ConfirmPassword" class="text-danger" style="font-size:.75rem;"></span>
+    </div>
+
+    <button type="submit" class="btn btn-register">
+        <i class="bi bi-person-plus me-2"></i>Create Account
+    </button>
+</form>
+
+<hr class="auth-divider">
+<p class="text-center small text-muted mb-0">
+    Already have an account? <a asp-action="Login" class="signin-link">Sign in</a>
+</p>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        $('#toggleRegPwd').on('click', function () {
+            const pwd = $('#regPassword');
+            const icon = $('#regEyeIcon');
+            if (pwd.attr('type') === 'password') {
+                pwd.attr('type', 'text');
+                icon.removeClass('bi-eye').addClass('bi-eye-slash');
+            } else {
+                pwd.attr('type', 'password');
+                icon.removeClass('bi-eye-slash').addClass('bi-eye');
+            }
+        });
+    </script>
+}

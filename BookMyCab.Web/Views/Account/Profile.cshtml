@@ -1,0 +1,790 @@
+@model BookMyCab.Web.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+    var userRole = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value ?? "User";
+    var firstName = Model.FullName.Split(' ')[0];
+    Layout = userRole == "Customer"
+        ? "~/Views/Shared/_CustomerLayout.cshtml"
+        : "_Layout";
+}
+
+<style>
+    .pf-wrapper {
+        background: linear-gradient(135deg, #f8f5e6 0%, #fafafa 100%);
+        display: flex;
+        align-items: flex-start;
+        padding: 0.75rem 1.25rem;
+        box-sizing: border-box;
+    }
+
+    .pf-inner {
+        width: 100%;
+        display: flex;
+        gap: 0.85rem;
+        align-items: flex-start;
+    }
+
+    /* Left account section (flex:8) */
+    .pf-main {
+        flex: 8;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        min-width: 0;
+    }
+
+    .pf-cards-row {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .pf-card-left  { flex: 5; min-width: 0; display: flex; flex-direction: column; }
+    .pf-card-right { flex: 7; min-width: 0; display: flex; flex-direction: column; }
+
+    /* Right offers section (flex:4) */
+    .pf-offers-col {
+        flex: 4;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    /* Card shell */
+    .pf-card {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 6px 28px rgba(0,0,0,0.07);
+        padding: 1rem 1.2rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* Banner */
+    .pf-banner {
+        background: linear-gradient(135deg, #1a1f3c 0%, #2d3561 100%);
+        border-radius: 16px;
+        padding: 0.9rem 1.3rem;
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    .pf-banner::before {
+        content: '';
+        position: absolute;
+        top: -30px; right: -30px;
+        width: 120px; height: 120px;
+        background: rgba(255,193,7,0.08);
+        border-radius: 50%;
+    }
+
+    .pf-banner::after {
+        content: '';
+        position: absolute;
+        bottom: -40px; left: 38%;
+        width: 150px; height: 150px;
+        background: rgba(255,193,7,0.04);
+        border-radius: 50%;
+    }
+
+    .banner-eyebrow {
+        font-size: .57rem; font-weight: 700; letter-spacing: 1.5px;
+        color: #ffc107; text-transform: uppercase; margin-bottom: 2px;
+    }
+
+    .banner-title { font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1px; }
+    .banner-sub   { font-size: .73rem; color: rgba(255,255,255,0.48); margin: 0; }
+
+    .stat-chip {
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,193,7,0.18);
+        border-radius: 10px;
+        padding: 0.42rem 0.75rem;
+        display: flex; align-items: center; gap: 7px;
+        min-width: 85px;
+    }
+
+    .stat-chip-icon {
+        width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
+        background: rgba(255,193,7,0.15);
+        display: flex; align-items: center; justify-content: center;
+        color: #ffc107; font-size: .70rem;
+    }
+
+    .stat-label { font-size: .52rem; color: rgba(255,255,255,0.38); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+    .stat-value { font-size: .72rem; font-weight: 700; color: #fff; }
+    .stat-value.active { color: #4ade80; }
+
+    /* Profile card */
+    .profile-avatar-ring {
+        width: 64px; height: 64px; border-radius: 50%;
+        border: 3px solid #ffc107;
+        box-shadow: 0 0 0 4px rgba(255,193,7,.14);
+        object-fit: cover;
+    }
+
+    .profile-initials-ring {
+        width: 64px; height: 64px; border-radius: 50%;
+        border: 3px solid #ffc107;
+        box-shadow: 0 0 0 4px rgba(255,193,7,.14);
+        background: linear-gradient(135deg, #1a1f3c, #2d3561);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1.6rem; font-weight: 700; color: #ffc107;
+    }
+
+    .role-pill {
+        display: inline-flex; align-items: center; gap: 4px;
+        background: linear-gradient(135deg, #ffc107, #e67e00);
+        color: #fff; font-size: .61rem; font-weight: 700;
+        padding: 2px 9px; border-radius: 20px;
+        letter-spacing: .7px; text-transform: uppercase;
+    }
+
+    .info-chip {
+        display: flex; align-items: center; gap: 8px;
+        background: #f8f9fa; border-radius: 9px;
+        padding: 6px 10px; margin-bottom: 5px;
+    }
+
+    .info-chip-icon {
+        width: 25px; height: 25px; border-radius: 6px; flex-shrink: 0;
+        background: linear-gradient(135deg, #fff3cd, #ffeeba);
+        display: flex; align-items: center; justify-content: center;
+        color: #e67e00; font-size: .72rem;
+    }
+
+    .section-label {
+        font-size: .57rem; font-weight: 700; letter-spacing: 1px;
+        text-transform: uppercase; color: #adb5bd;
+        margin: 8px 0 5px;
+    }
+
+    .pf-input {
+        border-radius: 8px !important; border-color: #e8eaf0 !important;
+        background: #f9fafc !important; font-size: .83rem;
+        height: 36px !important; transition: all .2s;
+    }
+
+    .pf-input:focus {
+        border-color: #ffc107 !important;
+        box-shadow: 0 0 0 3px rgba(255,193,7,.18) !important;
+        background: #fff !important;
+    }
+
+    .pf-input[readonly] { background: #f0f2f5 !important; color: #9099b2; cursor: not-allowed; }
+    .pf-label { font-size: .71rem; font-weight: 600; color: #555; margin-bottom: 2px; }
+
+    .btn-save-pf {
+        flex: 1; background: linear-gradient(135deg, #ffc107, #e67e00);
+        border: none; border-radius: 9px; padding: 7px;
+        font-weight: 700; font-size: .85rem; color: #fff;
+        transition: all .25s; height: 38px;
+    }
+
+    .btn-save-pf:hover {
+        background: linear-gradient(135deg, #ffca2c, #d46b00);
+        color: #fff; transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(255,193,7,.38);
+    }
+
+    .btn-cancel-pf {
+        border-radius: 9px; padding: 7px 18px;
+        font-weight: 600; font-size: .83rem; transition: all .2s; height: 38px;
+    }
+
+    .upload-zone {
+        border: 2px dashed #e0e6ef; border-radius: 9px;
+        padding: 6px 9px; background: #fafbfc;
+        display: flex; align-items: center; gap: 9px;
+        transition: border-color .2s;
+    }
+
+    .upload-zone:hover { border-color: #ffc107; }
+
+    .quick-link {
+        display: flex; align-items: center; gap: 7px;
+        padding: 6px 9px; border-radius: 8px;
+        background: #f8f9fa; text-decoration: none;
+        color: #333; font-size: .77rem; font-weight: 500;
+        transition: all .2s; margin-bottom: 4px;
+    }
+
+    .quick-link:hover { background: #fff3cd; color: #e67e00; transform: translateX(3px); }
+
+    .quick-link-icon {
+        width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+        background: linear-gradient(135deg, #fff3cd, #ffeeba);
+        display: flex; align-items: center; justify-content: center;
+        color: #e67e00; font-size: .68rem;
+    }
+
+    .pf-divider { border: none; border-top: 1px solid #f0f2f5; margin: 8px 0; }
+    .mb-pf { margin-bottom: 0.4rem !important; }
+
+    /* Account stats grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-top: 6px;
+    }
+
+    .stat-box {
+        background: linear-gradient(135deg, #fffdf0, #fff8e1);
+        border: 1px solid #ffeeba;
+        border-radius: 10px;
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .stat-box-icon {
+        width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+        background: linear-gradient(135deg, #fff3cd, #ffeeba);
+        display: flex; align-items: center; justify-content: center;
+        color: #e67e00; font-size: .75rem;
+    }
+
+    .stat-box-label {
+        font-size: .55rem; font-weight: 700; letter-spacing: .5px;
+        text-transform: uppercase; color: #adb5bd; margin-bottom: 1px;
+    }
+
+    .stat-box-value {
+        font-size: .80rem; font-weight: 700; color: #1a1f3c;
+        line-height: 1.1;
+    }
+
+    .stat-box-full {
+        grid-column: 1 / -1;
+    }
+
+    /* Star rating */
+    .star-row { display: flex; align-items: center; gap: 2px; }
+    .star-row i { font-size: .62rem; }
+    .star-full  { color: #ffc107; }
+    .star-half  { color: #ffc107; }
+    .star-empty { color: #d1d5db; }
+
+    /* Offers panel */
+    .offers-panel-card {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 6px 28px rgba(0,0,0,0.07);
+        padding: 1rem 1.1rem 0.75rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .offers-scroll {
+        max-height: 520px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        margin-top: 0.5rem;
+        position: relative;
+    }
+
+    /* Fade hint at bottom */
+    .offers-scroll::after {
+        content: '';
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        height: 32px;
+        background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.90));
+        pointer-events: none;
+    }
+
+    /* Offer cards */
+    .offer-card {
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 8px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+    }
+
+    .offer-header {
+        padding: 9px 12px;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .offer-icon-wrap {
+        width: 26px; height: 26px; border-radius: 6px;
+        background: rgba(255,255,255,0.2);
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; font-size: .74rem; flex-shrink: 0;
+    }
+
+    .offer-name { font-size: .76rem; font-weight: 700; color: #fff; margin-left: 7px; }
+
+    .offer-badge {
+        font-size: .56rem; font-weight: 800; letter-spacing: .5px;
+        background: rgba(255,255,255,0.22); color: #fff;
+        padding: 2px 7px; border-radius: 20px;
+        border: 1px solid rgba(255,255,255,0.30);
+        white-space: nowrap;
+    }
+
+    .offer-body { background: #fff; padding: 8px 12px 9px; }
+    .offer-desc { font-size: .72rem; color: #555; margin-bottom: 6px; line-height: 1.4; }
+
+    .offer-code-row { display: flex; align-items: center; gap: 6px; }
+
+    .offer-code {
+        flex: 1; font-size: .70rem; font-weight: 700; letter-spacing: 1.5px;
+        color: #1a1f3c; background: #f8f9fa;
+        border: 1.5px dashed #d1d5db;
+        border-radius: 6px; padding: 3px 8px; text-align: center;
+    }
+
+    .btn-copy {
+        font-size: .66rem; font-weight: 700; padding: 3px 9px;
+        border-radius: 6px; border: none; cursor: pointer;
+        background: linear-gradient(135deg, #ffc107, #e67e00);
+        color: #fff; transition: opacity .2s; white-space: nowrap;
+    }
+
+    .btn-copy:hover { opacity: .85; }
+    .btn-copy.copied { background: #16a34a; }
+    .offer-no-code { font-size: .67rem; color: #adb5bd; font-style: italic; }
+
+    .oh-gold   { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .oh-navy   { background: linear-gradient(135deg, #1a1f3c, #2d3561); }
+    .oh-teal   { background: linear-gradient(135deg, #0d9488, #0f766e); }
+    .oh-purple { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+    .oh-green  { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .oh-rose   { background: linear-gradient(135deg, #e11d48, #be123c); }
+</style>
+
+<div class="pf-wrapper">
+    <div class="pf-inner">
+
+        <!-- ═══ LEFT — My Account (flex:8) ═══ -->
+        <div class="pf-main">
+
+            <!-- Welcome Banner -->
+            <div class="pf-banner">
+                <div class="d-flex align-items-center justify-content-between position-relative" style="z-index:1;">
+                    <div>
+                        <p class="banner-eyebrow">My Account</p>
+                        <h5 class="banner-title">Welcome back, @firstName!</h5>
+                        <p class="banner-sub">Manage your personal information and account settings</p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <div class="stat-chip">
+                            <div class="stat-chip-icon"><i class="bi bi-person-check-fill"></i></div>
+                            <div>
+                                <div class="stat-label">Status</div>
+                                <div class="stat-value active">Active</div>
+                            </div>
+                        </div>
+                        <div class="stat-chip">
+                            <div class="stat-chip-icon"><i class="bi bi-shield-fill"></i></div>
+                            <div>
+                                <div class="stat-label">Role</div>
+                                <div class="stat-value">@userRole</div>
+                            </div>
+                        </div>
+                        <div class="stat-chip">
+                            <div class="stat-chip-icon"><i class="bi bi-calendar3"></i></div>
+                            <div>
+                                <div class="stat-label">Today</div>
+                                <div class="stat-value">@DateTime.Now.ToString("MMM dd")</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile + Edit Form cards -->
+            <div class="pf-cards-row">
+
+                <!-- Profile info + Quick Actions -->
+                <div class="pf-card-left">
+                    <div class="pf-card">
+                        <div class="text-center pb-2" style="border-bottom:1px solid #f0f2f5;">
+                            <div class="mb-2">
+                                @if (!string.IsNullOrEmpty(Model.ProfilePhotoPath))
+                                {
+                                    <img src="@Model.ProfilePhotoPath" alt="Profile" class="profile-avatar-ring" />
+                                }
+                                else
+                                {
+                                    <div class="profile-initials-ring mx-auto">@Model.FullName[0]</div>
+                                }
+                            </div>
+                            <h6 class="fw-bold mb-1" style="color:#1a1f3c;font-size:.86rem;">@Model.FullName</h6>
+                            <span class="role-pill"><i class="bi bi-person-badge me-1"></i>@userRole</span>
+                        </div>
+
+                        <div class="mt-2">
+                            <div class="info-chip">
+                                <div class="info-chip-icon"><i class="bi bi-envelope-fill"></i></div>
+                                <div>
+                                    <div style="font-size:.54rem;color:#adb5bd;font-weight:700;letter-spacing:.5px;text-transform:uppercase;">Email</div>
+                                    <div class="fw-semibold" style="font-size:.74rem;word-break:break-all;">@Model.Email</div>
+                                </div>
+                            </div>
+                            <div class="info-chip">
+                                <div class="info-chip-icon"><i class="bi bi-telephone-fill"></i></div>
+                                <div>
+                                    <div style="font-size:.54rem;color:#adb5bd;font-weight:700;letter-spacing:.5px;text-transform:uppercase;">Phone</div>
+                                    <div class="fw-semibold" style="font-size:.74rem;">@Model.Phone</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="pf-divider" />
+                        <p class="section-label">Quick Actions</p>
+
+                        <a asp-action="ChangePassword" class="quick-link">
+                            <span class="quick-link-icon"><i class="bi bi-shield-lock-fill"></i></span>
+                            Change Password
+                            <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+                        </a>
+                        @if (User.IsInRole("Customer"))
+                        {
+                            <a asp-controller="Booking" asp-action="Index" class="quick-link">
+                                <span class="quick-link-icon"><i class="bi bi-list-ul"></i></span>
+                                My Bookings
+                                <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+                            </a>
+                            <a asp-controller="Booking" asp-action="Track" class="quick-link">
+                                <span class="quick-link-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                                Track a Ride
+                                <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+                            </a>
+                        }
+                        @if (User.IsInRole("Driver"))
+                        {
+                            <a asp-area="Driver" asp-controller="Driver" asp-action="Dashboard" class="quick-link">
+                                <span class="quick-link-icon"><i class="bi bi-speedometer2"></i></span>
+                                Driver Dashboard
+                                <i class="bi bi-chevron-right ms-auto text-muted" style="font-size:.66rem;"></i>
+                            </a>
+                        }
+
+                        <hr class="pf-divider" />
+                        <p class="section-label">Account Stats</p>
+
+                        <div class="stats-grid">
+                            <!-- Row 1: Rating (full width) -->
+                            <div class="stat-box stat-box-full">
+                                <div class="stat-box-icon"><i class="bi bi-star-fill"></i></div>
+                                <div style="flex:1;">
+                                    <div class="stat-box-label">
+                                        @(User.IsInRole("Driver") ? "Avg Rating Received" : "Avg Rating Given")
+                                        <span style="color:#adb5bd;font-weight:400;margin-left:4px;">(@Model.ReviewCount reviews)</span>
+                                    </div>
+                                    @if (Model.AverageRating.HasValue)
+                                    {
+                                        var rating = Model.AverageRating.Value;
+                                        <div class="d-flex align-items-center gap-2 mt-1">
+                                            <div class="star-row">
+                                                @for (int s = 1; s <= 5; s++)
+                                                {
+                                                    if (rating >= s)
+                                                    {
+                                                        <i class="bi bi-star-fill star-full"></i>
+                                                    }
+                                                    else if (rating >= s - 0.5)
+                                                    {
+                                                        <i class="bi bi-star-half star-half"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-star star-empty"></i>
+                                                    }
+                                                }
+                                            </div>
+                                            <span class="stat-box-value">@rating.ToString("F1")</span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="stat-box-value" style="color:#adb5bd;">No reviews yet</div>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Row 4: Member Since + Last Updated -->
+                            <div class="stat-box">
+                                <div class="stat-box-icon"><i class="bi bi-calendar-heart-fill"></i></div>
+                                <div>
+                                    <div class="stat-box-label">Member Since</div>
+                                    <div class="stat-box-value">@Model.MemberSince.ToString("MMM yyyy")</div>
+                                </div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-box-icon"><i class="bi bi-pencil-square"></i></div>
+                                <div>
+                                    <div class="stat-box-label">Last Updated</div>
+                                    <div class="stat-box-value">
+                                        @(Model.LastUpdated.HasValue ? Model.LastUpdated.Value.ToString("dd MMM yy") : "Never")
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Row 5: Status -->
+                            <div class="stat-box stat-box-full">
+                                <div class="stat-box-icon"><i class="bi bi-shield-fill-check"></i></div>
+                                <div>
+                                    <div class="stat-box-label">Account Status</div>
+                                    <div class="stat-box-value" style="color:#16a34a;">
+                                        <i class="bi bi-circle-fill me-1" style="font-size:.45rem;vertical-align:middle;"></i>Active &amp; Verified
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Edit Form -->
+                <div class="pf-card-right">
+                    <div class="pf-card">
+                        <p class="section-label mt-0">Edit Information</p>
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-1 small rounded-3 mb-2"></div>
+
+                        <form asp-action="Profile" method="post" enctype="multipart/form-data" class="d-flex flex-column flex-grow-1">
+                            <input type="hidden" asp-for="Id" />
+
+                            <div class="mb-pf">
+                                <label class="pf-label"><i class="bi bi-person me-1 text-muted"></i>Full Name</label>
+                                <input asp-for="FullName" class="form-control pf-input" />
+                                <span asp-validation-for="FullName" class="text-danger" style="font-size:.68rem;"></span>
+                            </div>
+
+                            <div class="mb-pf">
+                                <label class="pf-label"><i class="bi bi-telephone me-1 text-muted"></i>Phone Number</label>
+                                <input asp-for="Phone" class="form-control pf-input" type="tel" maxlength="10" inputmode="numeric"
+                                       oninput="this.value=this.value.replace(/\D/g,'')" />
+                                <span asp-validation-for="Phone" class="text-danger" style="font-size:.68rem;"></span>
+                            </div>
+
+                            <div class="mb-pf">
+                                <label class="pf-label"><i class="bi bi-envelope me-1 text-muted"></i>Email Address</label>
+                                <input asp-for="Email" class="form-control pf-input" readonly />
+                                <div style="font-size:.63rem;color:#adb5bd;margin-top:2px;"><i class="bi bi-info-circle me-1"></i>Email cannot be changed</div>
+                            </div>
+
+                            <p class="section-label">Profile Photo</p>
+
+                            <div class="upload-zone mb-3">
+                                @if (!string.IsNullOrEmpty(Model.ProfilePhotoPath))
+                                {
+                                    <img src="@Model.ProfilePhotoPath" class="rounded-circle flex-shrink-0"
+                                         style="width:34px;height:34px;object-fit:cover;border:2px solid #ffc107;" />
+                                }
+                                else
+                                {
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                         style="width:34px;height:34px;background:linear-gradient(135deg,#1a1f3c,#2d3561);font-size:.85rem;font-weight:700;color:#ffc107;">
+                                        @Model.FullName[0]
+                                    </div>
+                                }
+                                <div class="flex-grow-1">
+                                    <input asp-for="PhotoFile" type="file" class="form-control form-control-sm pf-input" accept="image/*"
+                                           style="padding:4px 8px;height:auto!important;" />
+                                    <span asp-validation-for="PhotoFile" class="text-danger" style="font-size:.66rem;"></span>
+                                    <div style="font-size:.60rem;color:#adb5bd;margin-top:2px;">JPG, PNG or GIF &middot; Max 2 MB</div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2 mt-auto">
+                                <button type="submit" class="btn btn-save-pf">
+                                    <i class="bi bi-check2-circle me-1"></i>Save Changes
+                                </button>
+                                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-cancel-pf">
+                                    Cancel
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+            </div><!-- /pf-cards-row -->
+        </div><!-- /pf-main -->
+
+        <!-- ═══ RIGHT — Offers (flex:4) ═══ -->
+        <div class="pf-offers-col">
+            <div class="offers-panel-card">
+
+                <div class="d-flex align-items-center gap-2" style="flex-shrink:0;">
+                    <div style="width:30px;height:30px;background:linear-gradient(135deg,#fff3cd,#ffeeba);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#e67e00;">
+                        <i class="bi bi-tags-fill" style="font-size:.80rem;"></i>
+                    </div>
+                    <div>
+                        <p class="banner-eyebrow mb-0" style="color:#e67e00;">Promotions</p>
+                        <h6 class="fw-bold mb-0" style="color:#1a1f3c;font-size:.88rem;">Exclusive Offers</h6>
+                    </div>
+                    <span class="role-pill ms-auto">6 Active</span>
+                </div>
+
+                <div class="offers-scroll">
+
+                    <div class="offer-card">
+                        <div class="offer-header oh-gold">
+                            <div class="d-flex align-items-center">
+                                <div class="offer-icon-wrap"><i class="bi bi-star-fill"></i></div>
+                                <span class="offer-name">Welcome Offer</span>
+                            </div>
+                            <span class="offer-badge">50% OFF</span>
+                        </div>
+                        <div class="offer-body">
+                            <p class="offer-desc">Get 50% off your very first booking with BookMyCab. Valid once per account.</p>
+                            <div class="offer-code-row">
+                                <span class="offer-code">FIRST50</span>
+                                <button class="btn-copy" onclick="copyCode('FIRST50',this)">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="offer-card">
+                        <div class="offer-header oh-navy">
+                            <div class="d-flex align-items-center">
+                                <div class="offer-icon-wrap"><i class="bi bi-sun-fill"></i></div>
+                                <span class="offer-name">Weekend Special</span>
+                            </div>
+                            <span class="offer-badge">20% OFF</span>
+                        </div>
+                        <div class="offer-body">
+                            <p class="offer-desc">Flat 20% discount on all rides booked on Saturday &amp; Sunday. No minimum fare.</p>
+                            <div class="offer-code-row">
+                                <span class="offer-code">WKND20</span>
+                                <button class="btn-copy" onclick="copyCode('WKND20',this)">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="offer-card">
+                        <div class="offer-header oh-teal">
+                            <div class="d-flex align-items-center">
+                                <div class="offer-icon-wrap"><i class="bi bi-airplane-fill"></i></div>
+                                <span class="offer-name">Airport Transfer</span>
+                            </div>
+                            <span class="offer-badge">₹100 OFF</span>
+                        </div>
+                        <div class="offer-body">
+                            <p class="offer-desc">Book any airport pick-up or drop and save ₹100 flat. Min booking ₹400.</p>
+                            <div class="offer-code-row">
+                                <span class="offer-code">AIR100</span>
+                                <button class="btn-copy" onclick="copyCode('AIR100',this)">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="offer-card">
+                        <div class="offer-header oh-purple">
+                            <div class="d-flex align-items-center">
+                                <div class="offer-icon-wrap"><i class="bi bi-moon-stars-fill"></i></div>
+                                <span class="offer-name">Night Rider</span>
+                            </div>
+                            <span class="offer-badge">10% OFF</span>
+                        </div>
+                        <div class="offer-body">
+                            <p class="offer-desc">10% off on all rides between 10 PM – 6 AM. Safe and affordable night travel.</p>
+                            <div class="offer-code-row">
+                                <span class="offer-code">NIGHT10</span>
+                                <button class="btn-copy" onclick="copyCode('NIGHT10',this)">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="offer-card">
+                        <div class="offer-header oh-green">
+                            <div class="d-flex align-items-center">
+                                <div class="offer-icon-wrap"><i class="bi bi-people-fill"></i></div>
+                                <span class="offer-name">Refer &amp; Earn</span>
+                            </div>
+                            <span class="offer-badge">₹200 CREDIT</span>
+                        </div>
+                        <div class="offer-body">
+                            <p class="offer-desc">Invite a friend — when they complete their first ride, you both earn ₹200 wallet credit.</p>
+                            <div class="offer-code-row">
+                                <span class="offer-no-code"><i class="bi bi-info-circle me-1"></i>Applies automatically on referral</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="offer-card">
+                        <div class="offer-header oh-rose">
+                            <div class="d-flex align-items-center">
+                                <div class="offer-icon-wrap"><i class="bi bi-gem"></i></div>
+                                <span class="offer-name">Premium Upgrade</span>
+                            </div>
+                            <span class="offer-badge">LIMITED</span>
+                        </div>
+                        <div class="offer-body">
+                            <p class="offer-desc">Upgrade any economy ride to Premium class for just ₹50 extra. Luxury at a steal.</p>
+                            <div class="offer-code-row">
+                                <span class="offer-code">UPGRD50</span>
+                                <button class="btn-copy" onclick="copyCode('UPGRD50',this)">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div><!-- /offers-scroll -->
+            </div>
+        </div><!-- /pf-offers-col -->
+
+    </div><!-- /pf-inner -->
+</div><!-- /pf-wrapper -->
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        function copyCode(code, btn) {
+            navigator.clipboard.writeText(code).then(() => {
+                btn.textContent = 'Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+            });
+        }
+
+        (function () {
+            const container = document.querySelector('.offers-scroll');
+            if (!container) return;
+
+            const cards = container.querySelectorAll('.offer-card');
+            if (cards.length < 3) return;
+
+            // Scroll step = height of exactly 3 cards — smooth jump target
+            function threeCardHeight() {
+                let h = 0;
+                for (let i = 0; i < 3; i++) {
+                    h += cards[i].offsetHeight + parseInt(getComputedStyle(cards[i]).marginBottom || 0);
+                }
+                return h;
+            }
+
+            const SPEED        = 0.6;   // px per animation frame
+            const PAUSE_BOTTOM = 2200;  // ms pause at bottom
+            const PAUSE_TOP    = 600;   // ms pause after reset to top
+            let paused = false;
+
+            function step() {
+                if (!paused) {
+                    const atBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 2;
+                    if (atBottom) {
+                        paused = true;
+                        setTimeout(() => {
+                            container.scrollTop = 0;
+                            setTimeout(() => { paused = false; requestAnimationFrame(step); }, PAUSE_TOP);
+                        }, PAUSE_BOTTOM);
+                        return;
+                    }
+                    container.scrollTop += SPEED;
+                }
+                requestAnimationFrame(step);
+            }
+
+            requestAnimationFrame(step);
+
+            // Pause on hover so user can copy codes
+            container.addEventListener('mouseenter', () => { paused = true; });
+            container.addEventListener('mouseleave', () => { paused = false; });
+        })();
+    </script>
+}

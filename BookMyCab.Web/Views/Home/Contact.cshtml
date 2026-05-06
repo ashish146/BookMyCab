@@ -1,0 +1,230 @@
+@model BookMyCab.Web.Models.ContactViewModel
+@{
+    ViewData["Title"] = "Contact Us";
+}
+
+<!-- Hero -->
+<section class="contact-hero">
+    <div class="hero-floats d-none d-lg-block">
+        <div class="hero-float hero-float-1"><i class="bi bi-telephone-fill"></i></div>
+        <div class="hero-float hero-float-2"><i class="bi bi-envelope-fill"></i></div>
+        <div class="hero-float hero-float-3"><i class="bi bi-headset"></i></div>
+        <div class="hero-float hero-float-4"><i class="bi bi-chat-dots-fill"></i></div>
+        <div class="hero-float hero-float-5"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="hero-float hero-float-6"><i class="bi bi-clock-fill"></i></div>
+    </div>
+    <div class="container text-center position-relative" style="z-index:1;">
+        <div class="reveal">
+            <span class="hero-badge d-inline-flex"><span class="pulse-dot"></span>We're Here for You</span>
+            <h1 class="fw-bold text-white mb-2">Contact Us</h1>
+            <p class="text-white-50 mb-0">Have a question or feedback? Our team is ready to help 24/7.</p>
+        </div>
+    </div>
+</section>
+
+<div class="container pb-5">
+
+    <!-- Info Cards -->
+    <div class="row g-4 mb-5 reveal">
+        <div class="col-md-4">
+            <div class="contact-info-card text-center p-4">
+                <div class="contact-info-icon"><i class="bi bi-telephone-fill"></i></div>
+                <h6 class="fw-bold mt-3 mb-1">Phone Support</h6>
+                <p class="text-muted small mb-2">Available 24 hours, 7 days a week</p>
+                <a href="tel:18001234567" class="fw-semibold text-primary">1800-123-4567</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="contact-info-card text-center p-4">
+                <div class="contact-info-icon"><i class="bi bi-envelope-fill"></i></div>
+                <h6 class="fw-bold mt-3 mb-1">Email Us</h6>
+                <p class="text-muted small mb-2">We respond within 24 hours</p>
+                <a href="mailto:support@bookmycab.com" class="fw-semibold text-primary">support@bookmycab.com</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="contact-info-card text-center p-4">
+                <div class="contact-info-icon"><i class="bi bi-geo-alt-fill"></i></div>
+                <h6 class="fw-bold mt-3 mb-1">Head Office</h6>
+                <p class="text-muted small mb-2">Available across 20+ cities</p>
+                <span class="fw-semibold text-dark">Mumbai, Maharashtra</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-5 align-items-start">
+
+        <!-- Contact Form -->
+        <div class="col-lg-7 reveal">
+            <div class="card border-0 shadow-sm contact-form-card">
+                <div class="card-body p-4 p-md-5">
+                    <h4 class="fw-bold mb-1">Send Us a Message</h4>
+                    <p class="text-muted small mb-4">Fill out the form below and we'll get back to you as soon as possible.</p>
+
+                    <form asp-action="Contact" asp-controller="Home" method="post" id="contactForm" novalidate>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="contact-field-group">
+                                    <label asp-for="Name" class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+                                    <div class="contact-input-wrap">
+                                        <i class="bi bi-person contact-input-icon"></i>
+                                        <input asp-for="Name" class="form-control contact-input" placeholder="Rahul Sharma" autocomplete="name" />
+                                    </div>
+                                    <span asp-validation-for="Name" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="contact-field-group">
+                                    <label asp-for="Email" class="form-label fw-semibold small">Email Address <span class="text-danger">*</span></label>
+                                    <div class="contact-input-wrap">
+                                        <i class="bi bi-envelope contact-input-icon"></i>
+                                        <input asp-for="Email" class="form-control contact-input" placeholder="rahul.sharma@gmail.com" autocomplete="email" maxlength="60" />
+                                    </div>
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="contact-field-group">
+                                    <label asp-for="Phone" class="form-label fw-semibold small">Phone Number</label>
+                                    <div class="contact-input-wrap">
+                                        <i class="bi bi-telephone contact-input-icon"></i>
+                                        <input asp-for="Phone" class="form-control contact-input" placeholder="9876543210" autocomplete="tel" type="tel" maxlength="10" inputmode="numeric"
+                                               oninput="this.value=this.value.replace(/\D/g,'')" />
+                                    </div>
+                                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="contact-field-group">
+                                    <label asp-for="Subject" class="form-label fw-semibold small">Subject <span class="text-danger">*</span></label>
+                                    <div class="contact-input-wrap">
+                                        <i class="bi bi-chat-text contact-input-icon"></i>
+                                        <select asp-for="Subject" class="form-select contact-input">
+                                            <option value="">Select a topic…</option>
+                                            <option>Booking Issue</option>
+                                            <option>Payment Problem</option>
+                                            <option>Driver Complaint</option>
+                                            <option>Lost Item</option>
+                                            <option>Refund Request</option>
+                                            <option>Account Help</option>
+                                            <option>Partnership Inquiry</option>
+                                            <option>General Feedback</option>
+                                            <option>Other</option>
+                                        </select>
+                                    </div>
+                                    <span asp-validation-for="Subject" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="contact-field-group">
+                                    <label asp-for="Message" class="form-label fw-semibold small">Your Message <span class="text-danger">*</span></label>
+                                    <textarea asp-for="Message" class="form-control" rows="5"
+                                              placeholder="Describe your issue or question in detail…"></textarea>
+                                    <span asp-validation-for="Message" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <button type="submit" class="btn btn-primary btn-lg w-100 contact-submit-btn fw-semibold" id="contactSubmitBtn">
+                                    <span class="btn-text"><i class="bi bi-send me-2"></i>Send Message</span>
+                                    <span class="btn-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Sending…</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side -->
+        <div class="col-lg-5 reveal stagger-2">
+
+            <!-- Response time -->
+            <div class="card border-0 shadow-sm mb-4 contact-response-card p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-clock me-2 text-primary"></i>Response Times</h6>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span class="small text-muted">Phone Support</span>
+                    <span class="badge bg-success">Instant</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span class="small text-muted">Email / Form</span>
+                    <span class="badge bg-primary">Within 24h</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span class="small text-muted">Booking Disputes</span>
+                    <span class="badge bg-warning text-dark">2–3 days</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2">
+                    <span class="small text-muted">Refunds</span>
+                    <span class="badge bg-secondary">5–7 days</span>
+                </div>
+            </div>
+
+            <!-- FAQ shortcut -->
+            <div class="card border-0 shadow-sm mb-4 p-4">
+                <h6 class="fw-bold mb-2"><i class="bi bi-question-circle me-2 text-warning"></i>Quick Answers</h6>
+                <p class="text-muted small mb-3">Many common questions are answered in our FAQ section.</p>
+                <a asp-controller="Home" asp-action="Faq" class="btn btn-outline-warning btn-sm w-100">
+                    <i class="bi bi-book me-1"></i>Browse FAQ
+                </a>
+            </div>
+
+            <!-- Social links -->
+            <div class="card border-0 shadow-sm p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-share me-2 text-info"></i>Connect With Us</h6>
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="#" class="contact-social-btn" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" class="contact-social-btn" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="contact-social-btn" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                    <a href="#" class="contact-social-btn" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                    <a href="#" class="contact-social-btn" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Office Hours Strip -->
+    <div class="contact-hours-strip mt-5 p-4 reveal">
+        <div class="row g-4 align-items-center">
+            <div class="col-md-4 text-center text-md-start">
+                <h5 class="fw-bold text-white mb-1"><i class="bi bi-building me-2 text-warning"></i>Office Hours</h5>
+                <p class="text-white-50 small mb-0">Our support team is always available</p>
+            </div>
+            <div class="col-md-8">
+                <div class="row g-3">
+                    <div class="col-4 text-center">
+                        <div class="contact-hours-item">
+                            <div class="fw-semibold text-white">Mon–Fri</div>
+                            <div class="text-warning small">9 AM – 9 PM</div>
+                        </div>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div class="contact-hours-item">
+                            <div class="fw-semibold text-white">Sat–Sun</div>
+                            <div class="text-warning small">10 AM – 6 PM</div>
+                        </div>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div class="contact-hours-item">
+                            <div class="fw-semibold text-white">Emergency</div>
+                            <div class="text-warning small">24/7 Helpline</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('contactForm').addEventListener('submit', function () {
+            var btn = document.getElementById('contactSubmitBtn');
+            btn.querySelector('.btn-text').classList.add('d-none');
+            btn.querySelector('.btn-loading').classList.remove('d-none');
+            btn.disabled = true;
+        });
+    </script>
+}

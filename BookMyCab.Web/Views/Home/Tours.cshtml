@@ -1,0 +1,170 @@
+@using BookMyCab.Domain.Entities
+@model IEnumerable<TourPackage>
+@{
+    ViewData["Title"] = "Tour Packages — Pilgrimage & Sightseeing";
+}
+
+<!-- Hero -->
+<section class="faq-hero">
+    <div class="hero-floats d-none d-lg-block">
+        <div class="hero-float hero-float-1"><i class="bi bi-map-fill"></i></div>
+        <div class="hero-float hero-float-2"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="hero-float hero-float-3"><i class="bi bi-camera-fill"></i></div>
+        <div class="hero-float hero-float-4"><i class="bi bi-compass-fill"></i></div>
+        <div class="hero-float hero-float-5"><i class="bi bi-binoculars-fill"></i></div>
+        <div class="hero-float hero-float-6"><i class="bi bi-sun-fill"></i></div>
+    </div>
+    <div class="container text-center position-relative" style="z-index:1;">
+        <div class="reveal">
+            <span class="hero-badge d-inline-flex"><span class="pulse-dot"></span>Pilgrimage & Sightseeing</span>
+            <h1 class="fw-bold text-white mb-3">Tour Packages</h1>
+            <p class="text-white-50 mb-4">Curated darshan & sightseeing packages with verified drivers who know every temple & route</p>
+        </div>
+        <div class="d-flex justify-content-center gap-3 flex-wrap reveal stagger-2">
+            <div class="d-flex align-items-center gap-2 text-white-50 small">
+                <i class="bi bi-shield-check text-warning"></i>Verified local drivers
+            </div>
+            <div class="d-flex align-items-center gap-2 text-white-50 small">
+                <i class="bi bi-cash-coin text-warning"></i>Transparent fixed pricing
+            </div>
+            <div class="d-flex align-items-center gap-2 text-white-50 small">
+                <i class="bi bi-people text-warning"></i>Group bookings welcome
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container py-5">
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-compass fs-1 text-muted"></i>
+            <p class="text-muted mt-3">No tour packages available at the moment. Check back soon!</p>
+        </div>
+    }
+    else
+    {
+        <div class="text-center mb-5 reveal">
+            <span class="section-tag">All Packages</span>
+            <h2 class="fw-bold">Choose Your Darshan</h2>
+            <div class="section-divider"></div>
+            <p class="text-muted">All packages include a verified driver, AC cab, and flexible timing</p>
+        </div>
+
+        <div class="row g-4">
+            @{int idx = 0;}
+            @foreach (var pkg in Model)
+            {
+                var highlights = pkg.Highlights.Split('|', StringSplitOptions.RemoveEmptyEntries);
+                var places = pkg.CoveredPlaces.Split('|', StringSplitOptions.RemoveEmptyEntries);
+
+                <div class="col-md-6 col-lg-4 reveal stagger-@((idx % 3) + 1)">
+                    <div class="card border-0 shadow-sm h-100 tour-card">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="d-flex align-items-start gap-3 mb-3">
+                                <div class="tour-icon-wrap rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                     style="width:52px;height:52px;background:linear-gradient(135deg,#1a1f3c,#2d3561);">
+                                    <i class="@(pkg.IconClass ?? "bi-compass") text-warning fs-4"></i>
+                                </div>
+                                <div>
+                                    <a asp-controller="Home" asp-action="TourDetail" asp-route-id="@pkg.Id"
+                                       class="text-decoration-none text-dark">
+                                        <h5 class="fw-bold mb-1 tour-title-link">@pkg.Name</h5>
+                                    </a>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        @foreach (var place in places)
+                                        {
+                                            <span class="badge bg-light text-dark small">
+                                                <i class="bi bi-geo-alt me-1 text-danger"></i>@place
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="text-muted small mb-3">@pkg.ShortDescription</p>
+
+                            @if (highlights.Length > 0)
+                            {
+                                <ul class="list-unstyled mb-3 flex-grow-1">
+                                    @foreach (var h in highlights.Take(4))
+                                    {
+                                        <li class="d-flex align-items-center gap-2 small text-muted mb-1">
+                                            <i class="bi bi-check-circle-fill text-success flex-shrink-0" style="font-size:0.75rem;"></i>
+                                            @h
+                                        </li>
+                                    }
+                                    @if (highlights.Length > 4)
+                                    {
+                                        <li class="small text-muted">
+                                            <i class="bi bi-plus-circle text-primary flex-shrink-0 me-1" style="font-size:0.75rem;"></i>
+                                            +@(highlights.Length - 4) more places
+                                            <a asp-controller="Home" asp-action="TourDetail" asp-route-id="@pkg.Id"
+                                               class="ms-1 text-primary fw-semibold small">View all</a>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+
+                            <div class="d-flex justify-content-between align-items-center small text-muted border-top pt-3 mb-3">
+                                <span><i class="bi bi-clock me-1"></i>@pkg.DurationHours hrs</span>
+                                <span><i class="bi bi-people me-1"></i>Up to @pkg.MaxPassengers pax</span>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <div>
+                                    <span class="text-muted small">Starting</span>
+                                    <div class="fw-bold fs-5 text-success">₹@pkg.BasePrice.ToString("F0")</div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a asp-controller="Home" asp-action="TourDetail" asp-route-id="@pkg.Id"
+                                       class="btn btn-outline-primary btn-sm fw-semibold">
+                                        <i class="bi bi-eye me-1"></i>Details
+                                    </a>
+                                    <a asp-controller="TourBooking" asp-action="Create"
+                                       asp-route-tourPackageId="@pkg.Id"
+                                       class="btn btn-primary btn-sm fw-semibold">
+                                        <i class="bi bi-taxi-front me-1"></i>Book
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                idx++;
+            }
+        </div>
+    }
+
+    <!-- Info strip -->
+    <div class="row g-4 mt-4">
+        <div class="col-12">
+            <div class="faq-contact-card reveal">
+                <div class="row align-items-center">
+                    <div class="col-md-7">
+                        <h5 class="fw-bold mb-2">Need a custom itinerary?</h5>
+                        <p class="text-white-50 mb-0">Call us to plan a personalised pilgrimage tour — we cover Char Dham, Jyotirlinga circuits, and multi-city packages.</p>
+                    </div>
+                    <div class="col-md-5 text-md-end mt-3 mt-md-0">
+                        <a href="tel:18001234567" class="btn btn-warning fw-semibold me-2">
+                            <i class="bi bi-telephone me-2"></i>Call Now
+                        </a>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-light">
+                            <i class="bi bi-envelope me-2"></i>Enquire
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+    .tour-card { transition: transform .25s, box-shadow .25s; }
+    .tour-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,.12) !important; }
+    .tour-title-link { transition: color .2s; }
+    .tour-title-link:hover { color: #0d6efd !important; text-decoration: underline !important; }
+</style>
+}

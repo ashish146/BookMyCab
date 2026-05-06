@@ -1,0 +1,282 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model IEnumerable<Notification>
+@{
+    ViewData["Title"] = "Notifications";
+    Layout = "_CustomerLayout";
+
+    var all        = Model.ToList();
+    var unreadList = all.Where(n => !n.IsRead).ToList();
+    var unreadCnt  = unreadList.Count;
+
+    static string GroupLabel(DateTime utc)
+    {
+        var local = utc.ToLocalTime().Date;
+        var today = DateTime.Now.Date;
+        return local == today            ? "Today"
+             : local == today.AddDays(-1) ? "Yesterday"
+             : local >= today.AddDays(-7) ? local.ToString("dddd")
+             : local.ToString("dd MMMM yyyy");
+    }
+
+    var grouped = all
+        .OrderByDescending(n => n.CreatedAt)
+        .GroupBy(n => GroupLabel(n.CreatedAt))
+        .ToList();
+}
+
+@section Styles {
+<style>
+    /* ── Stats strip ── */
+    .ntf-stat { display:flex;flex-direction:column;align-items:center;justify-content:center;
+        padding:.6rem 1.2rem;border-radius:12px;min-width:90px; }
+    .ntf-stat-val { font-size:1.35rem;font-weight:800;line-height:1; }
+    .ntf-stat-lbl { font-size:.62rem;font-weight:600;letter-spacing:.6px;text-transform:uppercase;
+        color:rgba(255,255,255,.55);margin-top:2px; }
+
+    /* ── Filter tabs ── */
+    .ntf-tabs { display:flex;gap:6px;flex-wrap:wrap; }
+    .ntf-tab  { padding:.32rem .85rem;border-radius:50px;font-size:.75rem;font-weight:600;
+        border:1.5px solid #e2e6ea;color:#6c757d;cursor:pointer;
+        background:#fff;transition:all .17s; white-space:nowrap; }
+    .ntf-tab:hover  { border-color:#6c757d; color:#343a40; }
+    .ntf-tab.active { background:var(--cp-navy);border-color:var(--cp-navy);color:#fff; }
+
+    /* ── Date group label ── */
+    .ntf-group-label {
+        font-size:.65rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+        color:#adb5bd;padding:.25rem 0;margin-bottom:.3rem;
+        display:flex;align-items:center;gap:8px;
+    }
+    .ntf-group-label::after {
+        content:'';flex:1;height:1px;background:#f0f0f0;
+    }
+
+    /* ── Notification card ── */
+    .ntf-card {
+        display:flex;align-items:flex-start;gap:13px;
+        padding:.85rem 1rem;border-radius:12px;
+        background:#fff;border:1.5px solid #f0f2f5;
+        transition:box-shadow .18s, border-color .18s, background .18s;
+        position:relative;overflow:hidden;
+    }
+    .ntf-card:hover { box-shadow:0 4px 18px rgba(0,0,0,.08);border-color:#e2e6ea; }
+    .ntf-card.unread { background:#f8f9ff;border-color:#d4daff; }
+    .ntf-card.unread::before {
+        content:'';position:absolute;left:0;top:0;bottom:0;
+        width:3.5px;border-radius:3px 0 0 3px;
+        background:linear-gradient(180deg,#6366f1,#818cf8);
+    }
+
+    /* ── Icon bubble ── */
+    .ntf-icon {
+        width:40px;height:40px;border-radius:12px;flex-shrink:0;
+        display:flex;align-items:center;justify-content:center;font-size:.95rem;
+    }
+    .ntf-icon.confirmed  { background:#dcfce7;color:#16a34a; }
+    .ntf-icon.assigned   { background:#dbeafe;color:#2563eb; }
+    .ntf-icon.started    { background:#ede9fe;color:#7c3aed; }
+    .ntf-icon.completed  { background:#d1fae5;color:#059669; }
+    .ntf-icon.cancelled  { background:#fee2e2;color:#dc2626; }
+    .ntf-icon.general    { background:#f3f4f6;color:#6b7280; }
+
+    /* ── Content ── */
+    .ntf-title { font-size:.82rem;font-weight:700;color:#1e293b;margin:0 0 2px; line-height:1.3; }
+    .ntf-msg   { font-size:.76rem;color:#64748b;margin:0;line-height:1.5; }
+    .ntf-time  { font-size:.68rem;color:#94a3b8;white-space:nowrap;margin-top:1px; }
+    .ntf-link  { font-size:.73rem;font-weight:600;color:#6366f1;text-decoration:none;
+        display:inline-flex;align-items:center;gap:4px;margin-top:4px; }
+    .ntf-link:hover { color:#4f46e5; }
+
+    /* ── New dot ── */
+    .ntf-dot {
+        width:8px;height:8px;border-radius:50%;background:#6366f1;
+        flex-shrink:0;margin-top:6px;
+    }
+
+    /* ── Mark read btn ── */
+    .ntf-mark-btn {
+        background:none;border:none;padding:0;color:#94a3b8;font-size:.72rem;
+        cursor:pointer;white-space:nowrap;transition:color .15s;
+    }
+    .ntf-mark-btn:hover { color:#6366f1; }
+
+    /* ── Empty state ── */
+    .ntf-empty {
+        text-align:center;padding:3.5rem 1rem;
+    }
+    .ntf-empty-ring {
+        width:80px;height:80px;border-radius:50%;background:#f1f5f9;
+        display:inline-flex;align-items:center;justify-content:center;
+        font-size:2rem;color:#cbd5e1;margin-bottom:1rem;
+    }
+</style>
+}
+
+<!-- Banner with stats -->
+<div class="cp-banner mb-3 d-flex align-items-center justify-content-between gap-3">
+    <div>
+        <div class="cp-banner-eyebrow">My Account</div>
+        <div class="cp-banner-title">Notifications</div>
+        <p class="cp-banner-sub mb-0">Stay up to date with your bookings</p>
+    </div>
+    <div class="d-flex gap-2 flex-shrink-0">
+        <div class="ntf-stat" style="background:rgba(255,193,7,.15);">
+            <div class="ntf-stat-val" style="color:#ffc107;">@all.Count</div>
+            <div class="ntf-stat-lbl">Total</div>
+        </div>
+        @if (unreadCnt > 0)
+        {
+            <div class="ntf-stat" style="background:rgba(99,102,241,.25);">
+                <div class="ntf-stat-val" style="color:#a5b4fc;">@unreadCnt</div>
+                <div class="ntf-stat-lbl">Unread</div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="cp-card">
+
+    <!-- Toolbar -->
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3 flex-wrap">
+        <div class="ntf-tabs" id="ntfTabs">
+            <button class="ntf-tab active" data-filter="all">
+                All <span class="ms-1 opacity-75">@all.Count</span>
+            </button>
+            @if (unreadCnt > 0)
+            {
+                <button class="ntf-tab" data-filter="unread">
+                    Unread <span class="ms-1 opacity-75">@unreadCnt</span>
+                </button>
+            }
+        </div>
+        @if (unreadCnt > 0)
+        {
+            <button class="ntf-mark-btn" id="markAllBtn">
+                <i class="bi bi-check2-all me-1"></i>Mark all as read
+            </button>
+        }
+    </div>
+
+    <!-- Notification list -->
+    <div id="ntfList">
+        @if (!all.Any())
+        {
+            <div class="ntf-empty">
+                <div class="ntf-empty-ring"><i class="bi bi-bell-slash"></i></div>
+                <div class="fw-semibold text-secondary mb-1">All caught up!</div>
+                <p class="text-muted small mb-0">You have no notifications yet.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var group in grouped)
+            {
+                <div class="ntf-group-label">@group.Key</div>
+                <div class="d-flex flex-column gap-2 mb-3">
+                    @foreach (var n in group)
+                    {
+                        var (iconClass, iconType) = n.Type switch {
+                            NotificationType.BookingConfirmed => ("bi-check2-circle", "confirmed"),
+                            NotificationType.DriverAssigned   => ("bi-person-check", "assigned"),
+                            NotificationType.TripStarted      => ("bi-car-front", "started"),
+                            NotificationType.TripCompleted    => ("bi-flag", "completed"),
+                            NotificationType.BookingCancelled => ("bi-x-circle", "cancelled"),
+                            _                                  => ("bi-bell", "general")
+                        };
+                        <div class="ntf-card @(!n.IsRead ? "unread" : "")" data-read="@n.IsRead.ToString().ToLower()" data-id="@n.Id">
+                            <div class="ntf-icon @iconType">
+                                <i class="bi @iconClass"></i>
+                            </div>
+                            <div class="flex-grow-1 min-width-0">
+                                <div class="d-flex align-items-start justify-content-between gap-2">
+                                    <p class="ntf-title">@n.Title</p>
+                                    <span class="ntf-time flex-shrink-0">@n.CreatedAt.ToLocalTime().ToString("hh:mm tt")</span>
+                                </div>
+                                <p class="ntf-msg">@n.Message</p>
+                                <div class="d-flex align-items-center gap-3 mt-1">
+                                    @if (n.RelatedBookingId.HasValue)
+                                    {
+                                        <a asp-controller="Booking" asp-action="Details" asp-route-id="@n.RelatedBookingId"
+                                           class="ntf-link">
+                                            <i class="bi bi-arrow-right-circle"></i>View Booking
+                                        </a>
+                                    }
+                                    @if (!n.IsRead)
+                                    {
+                                        <button class="ntf-mark-btn ntf-mark-one" data-id="@n.Id">
+                                            Mark as read
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                            @if (!n.IsRead)
+                            {
+                                <div class="ntf-dot flex-shrink-0"></div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var _rvt = $('meta[name="request-verification-token"]').attr('content');
+
+    // Filter tabs
+    $('#ntfTabs').on('click', '.ntf-tab', function () {
+        var filter = $(this).data('filter');
+        $('#ntfTabs .ntf-tab').removeClass('active');
+        $(this).addClass('active');
+        $('#ntfList .ntf-card').each(function () {
+            var isUnread = $(this).data('read') === false || $(this).data('read') === 'false';
+            if (filter === 'unread') {
+                $(this).closest('.ntf-card').toggle(isUnread);
+            } else {
+                $(this).show();
+            }
+        });
+    });
+
+    // Mark single as read
+    $(document).on('click', '.ntf-mark-one', function () {
+        var btn  = $(this);
+        var card = btn.closest('.ntf-card');
+        var id   = btn.data('id');
+        $.post('/Notifications/MarkRead', { id: id, __RequestVerificationToken: _rvt }, function () {
+            card.removeClass('unread').attr('data-read', 'true');
+            card.find('.ntf-dot').remove();
+            btn.remove();
+            refreshUnreadBadge();
+        });
+    });
+
+    // Mark all as read
+    $('#markAllBtn').on('click', function () {
+        $.post('/Notifications/MarkAllRead', { __RequestVerificationToken: _rvt }, function () {
+            $('.ntf-card').removeClass('unread').attr('data-read', 'true');
+            $('.ntf-dot').remove();
+            $('.ntf-mark-one').remove();
+            $('#markAllBtn').fadeOut(200);
+            refreshUnreadBadge();
+        });
+    });
+
+    function refreshUnreadBadge() {
+        $.getJSON('/Notifications/UnreadCount', function (data) {
+            var badge = $('#notifBadge');
+            if (data.count > 0) {
+                badge.text(data.count > 9 ? '9+' : data.count).removeClass('d-none');
+            } else {
+                badge.addClass('d-none');
+            }
+        });
+    }
+})();
+</script>
+}

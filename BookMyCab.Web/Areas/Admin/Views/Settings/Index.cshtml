@@ -1,0 +1,124 @@
+@using BookMyCab.Domain.Entities
+@model IEnumerable<SystemSetting>
+@{
+    ViewData["Title"] = "System Settings";
+    ViewData["HeroIcon"] = "bi-gear-wide-connected";
+    ViewData["HeroSubtitle"] = "Configure application-wide parameters";
+    Layout = "_AdminLayout";
+    var grouped = Model.GroupBy(s => s.GroupName ?? "General").OrderBy(g => g.Key).ToList();
+}
+
+@section HeroActions {
+    <button class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#addSettingModal">
+        <i class="bi bi-plus me-1"></i>Add Setting
+    </button>
+    <a href="/Admin/Settings/CancellationPolicies" class="btn btn-outline-secondary btn-sm px-3">
+        <i class="bi bi-x-circle me-1"></i>Cancellation
+    </a>
+    <a href="/Admin/Settings/NotificationTemplates" class="btn btn-outline-secondary btn-sm px-3">
+        <i class="bi bi-envelope me-1"></i>Templates
+    </a>
+}
+
+@if (!Model.Any())
+{
+    <div class="card p-5 text-center" style="border-radius:16px;">
+        <i class="bi bi-gear fs-1 text-muted mb-3"></i>
+        <p class="text-muted">No settings configured yet. Add your first setting to get started.</p>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSettingModal">
+            <i class="bi bi-plus me-1"></i>Add Setting
+        </button>
+    </div>
+}
+else
+{
+    @foreach (var group in grouped)
+    {
+        <div class="card mb-4" style="border-radius:16px;">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-folder me-2"></i>@group.Key
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                @foreach (var s in group)
+                {
+                    <div class="d-flex align-items-center px-4 py-3" style="border-bottom:1px solid var(--border);">
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold small">@s.Key</div>
+                            @if (!string.IsNullOrEmpty(s.Description))
+                            {
+                                <div class="text-muted" style="font-size:0.75rem;">@s.Description</div>
+                            }
+                        </div>
+                        <div class="text-end me-4">
+                            <code class="fw-bold" style="font-size:0.85rem;">@s.Value</code>
+                            <div class="text-muted" style="font-size:0.7rem;">Updated @s.UpdatedAt.ToString("dd MMM yyyy HH:mm")</div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary"
+                                onclick="openEditModal('@s.Key', '@System.Web.HttpUtility.JavaScriptStringEncode(s.Value)', '@System.Web.HttpUtility.JavaScriptStringEncode(s.Description ?? "")', '@s.GroupName')">
+                            <i class="bi bi-pencil-square"></i>
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+}
+
+<!-- Add/Edit Setting Modal -->
+<div class="modal fade" id="addSettingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:16px;">
+            <form asp-controller="Settings" asp-action="SaveSetting" method="post">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-gear me-2"></i><span id="settingModalTitle">Add Setting</span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body px-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Key</label>
+                        <input type="text" name="key" id="settingKey" class="form-control"
+                               required placeholder="e.g. SiteName, SupportEmail, MaintenanceMode" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Value</label>
+                        <input type="text" name="value" id="settingValue" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Description</label>
+                        <input type="text" name="description" id="settingDesc" class="form-control"
+                               placeholder="What does this setting control?" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Group</label>
+                        <input type="text" name="group" id="settingGroup" class="form-control"
+                               placeholder="e.g. General, Booking, Email, Features" />
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold">Save Setting</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function openEditModal(key, value, desc, group) {
+        document.getElementById('settingModalTitle').textContent = 'Edit Setting';
+        document.getElementById('settingKey').value = key;
+        document.getElementById('settingKey').setAttribute('readonly', 'true');
+        document.getElementById('settingValue').value = value;
+        document.getElementById('settingDesc').value = desc;
+        document.getElementById('settingGroup').value = group || '';
+        new bootstrap.Modal(document.getElementById('addSettingModal')).show();
+    }
+    document.getElementById('addSettingModal').addEventListener('hidden.bs.modal', function() {
+        document.getElementById('settingModalTitle').textContent = 'Add Setting';
+        document.getElementById('settingKey').removeAttribute('readonly');
+    });
+</script>
+}

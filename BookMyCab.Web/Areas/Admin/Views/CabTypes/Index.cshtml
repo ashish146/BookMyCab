@@ -1,0 +1,472 @@
+@using BookMyCab.Domain.Entities
+@model IEnumerable<CabType>
+@{
+    ViewData["Title"] = "Cab Types";
+    ViewData["HeroIcon"] = "bi-car-front";
+    ViewData["HeroSubtitle"] = $"{Model.Count()} cab type(s) configured";
+    Layout = "_AdminLayout";
+
+    string[] bgGradients = {
+        "linear-gradient(135deg,rgba(99,102,241,0.07) 0%,transparent 60%)",
+        "linear-gradient(135deg,rgba(16,185,129,0.07) 0%,transparent 60%)",
+        "linear-gradient(135deg,rgba(245,158,11,0.07) 0%,transparent 60%)",
+        "linear-gradient(135deg,rgba(6,182,212,0.07) 0%,transparent 60%)",
+        "linear-gradient(135deg,rgba(244,63,94,0.07) 0%,transparent 60%)",
+        "linear-gradient(135deg,rgba(139,92,246,0.07) 0%,transparent 60%)",
+    };
+    string[] iconGradients = {
+        "linear-gradient(135deg,#6366f1,#818cf8)",
+        "linear-gradient(135deg,#10b981,#0ea472)",
+        "linear-gradient(135deg,#f59e0b,#f97316)",
+        "linear-gradient(135deg,#06b6d4,#3b82f6)",
+        "linear-gradient(135deg,#f43f5e,#e11d48)",
+        "linear-gradient(135deg,#8b5cf6,#ec4899)",
+    };
+    string[] iconShadows = {
+        "rgba(99,102,241,0.30)",
+        "rgba(16,185,129,0.30)",
+        "rgba(245,158,11,0.30)",
+        "rgba(6,182,212,0.30)",
+        "rgba(244,63,94,0.30)",
+        "rgba(139,92,246,0.30)",
+    };
+    int idx = 0;
+}
+
+@section Styles {
+<style>
+/* ── Toolbar ─────────────────────────────────────────────────────── */
+.ct-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 26px;
+  padding: 14px 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.ct-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 180px;
+  max-width: 300px;
+}
+.ct-search-wrap .bi {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+  z-index: 1;
+}
+.ct-search-input {
+  padding-left: 34px !important;
+  height: 36px;
+  font-size: 0.85rem !important;
+}
+.ct-results-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.ct-filter-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.ct-pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 17px;
+  padding: 0 5px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  border-radius: 9px;
+  background: rgba(0,0,0,0.10);
+  color: inherit;
+  margin-left: 2px;
+  line-height: 1;
+}
+.status-pill.active .ct-pill-count { background: rgba(255,255,255,0.30); }
+
+/* ── Card ────────────────────────────────────────────────────────── */
+.ct-card-wrap { transition: opacity 0.18s; }
+.ct-card {
+  border-radius: var(--radius) !important;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(.4,0,.2,1), box-shadow 0.22s !important;
+  border: 1px solid var(--border) !important;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.ct-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.11) !important;
+}
+
+/* Card header */
+.ct-card-hd {
+  padding: 20px 18px 15px;
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  position: relative;
+}
+.ct-icon-circle {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  color: #fff;
+  flex-shrink: 0;
+}
+.ct-card-text { flex: 1; min-width: 0; padding-top: 1px; }
+.ct-card-name {
+  font-size: 0.97rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0 0 3px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ct-card-desc {
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ct-status-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 100px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.ct-badge-active   { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+.ct-badge-inactive { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+.ct-status-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.ct-badge-active .ct-status-dot { animation: livePulse 1.6s ease-in-out infinite; }
+
+/* Divider */
+.ct-sep { height: 1px; background: var(--border); margin: 0 18px 14px; }
+
+/* Fare grid */
+.ct-fare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 0 18px 14px;
+}
+.ct-fare-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s, background 0.2s;
+}
+.ct-card:hover .ct-fare-chip { border-color: #d1d5db; background: #fff; }
+.ct-fare-icon-wrap {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
+.ct-fare-body { min-width: 0; }
+.ct-fare-val { font-size: 0.88rem; font-weight: 600; color: var(--text-main); display: block; line-height: 1.15; }
+.ct-fare-lbl { font-size: 0.64rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+
+/* Amenities */
+.ct-amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 18px 16px;
+  margin-top: auto;
+}
+
+/* Actions footer */
+.ct-actions {
+  padding: 12px 18px 16px;
+  display: flex;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  background: #fafbff;
+  margin-top: auto;
+}
+
+/* Empty state */
+.ct-empty {
+  text-align: center;
+  padding: 80px 24px;
+  grid-column: 1 / -1;
+}
+.ct-empty-icon {
+  width: 76px; height: 76px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.9rem;
+  color: var(--accent);
+  margin: 0 auto 16px;
+}
+.ct-empty-title { font-size: 1.05rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+.ct-empty-text  { font-size: 0.84rem; color: var(--text-muted); margin: 0 0 20px; }
+</style>
+}
+
+@section HeroActions {
+    <a asp-controller="CabTypes" asp-action="Upsert" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Add Cab Type
+    </a>
+}
+
+<!-- Toolbar -->
+<div class="ct-toolbar">
+    <div class="ct-search-wrap">
+        <i class="bi bi-search"></i>
+        <input type="text" id="ctSearch" class="form-control ct-search-input"
+               placeholder="Search by name or description…" autocomplete="off">
+    </div>
+    <span class="ct-results-label" id="ctResultsLabel">
+        Showing <strong id="ctCount">@Model.Count()</strong> of @Model.Count()
+    </span>
+    <div class="ct-filter-pills ms-auto">
+        <button class="status-pill active" data-filter="all">
+            All<span class="ct-pill-count">@Model.Count()</span>
+        </button>
+        <button class="status-pill" data-filter="active">
+            Active<span class="ct-pill-count">@Model.Count(c => c.IsActive)</span>
+        </button>
+        <button class="status-pill" data-filter="inactive">
+            Inactive<span class="ct-pill-count">@Model.Count(c => !c.IsActive)</span>
+        </button>
+    </div>
+</div>
+
+<!-- Grid -->
+<div class="row g-4 row-cols-1 row-cols-md-3" id="ctGrid">
+    @foreach (var ct in Model)
+    {
+        var bg   = bgGradients[idx % bgGradients.Length];
+        var icon = iconGradients[idx % iconGradients.Length];
+        var shad = iconShadows[idx % iconShadows.Length];
+        idx++;
+
+        <div class="col ct-card-wrap"
+             data-name="@ct.Name.ToLower()"
+             data-desc="@(ct.Description?.ToLower())"
+             data-status="@(ct.IsActive ? "active" : "inactive")">
+            <div class="card ct-card">
+
+                <!-- Header -->
+                <div class="ct-card-hd" style="background:@bg;">
+                    <div class="ct-icon-circle"
+                         style="background:@icon;box-shadow:0 4px 14px @shad;">
+                        <i class="@(ct.IconClass ?? "bi bi-car-front")"></i>
+                    </div>
+                    <div class="ct-card-text">
+                        <h5 class="ct-card-name">@ct.Name</h5>
+                        <p class="ct-card-desc">@ct.Description</p>
+                    </div>
+                    <span class="ct-status-badge @(ct.IsActive ? "ct-badge-active" : "ct-badge-inactive")">
+                        <span class="ct-status-dot"></span>
+                        @(ct.IsActive ? "Active" : "Inactive")
+                    </span>
+                </div>
+
+                <div class="ct-sep"></div>
+
+                <!-- Fare chips -->
+                <div class="ct-fare-grid">
+                    <div class="ct-fare-chip">
+                        <div class="ct-fare-icon-wrap sci-primary">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                        <div class="ct-fare-body">
+                            <span class="ct-fare-val">@ct.Capacity pax</span>
+                            <span class="ct-fare-lbl">Capacity</span>
+                        </div>
+                    </div>
+                    <div class="ct-fare-chip">
+                        <div class="ct-fare-icon-wrap sci-success">
+                            <i class="bi bi-flag-fill"></i>
+                        </div>
+                        <div class="ct-fare-body">
+                            <span class="ct-fare-val">₹@ct.BaseFare</span>
+                            <span class="ct-fare-lbl">Base Fare</span>
+                        </div>
+                    </div>
+                    <div class="ct-fare-chip">
+                        <div class="ct-fare-icon-wrap sci-warning">
+                            <i class="bi bi-speedometer2"></i>
+                        </div>
+                        <div class="ct-fare-body">
+                            <span class="ct-fare-val">₹@ct.PerKmRate</span>
+                            <span class="ct-fare-lbl">Per Km</span>
+                        </div>
+                    </div>
+                    <div class="ct-fare-chip">
+                        <div class="ct-fare-icon-wrap sci-info">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <div class="ct-fare-body">
+                            <span class="ct-fare-val">₹@ct.MinimumFare</span>
+                            <span class="ct-fare-lbl">Min Fare</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Amenities -->
+                <div class="ct-amenities">
+                    @{
+                        var amenities = new (bool On, string Icon, string Label, string Color)[]
+                        {
+                            (ct.IsAC,              "bi-snow2",                   "AC",               "#0891b2"),
+                            (ct.HasWifi,           "bi-wifi",                    "Wi-Fi",             "#16a34a"),
+                            (ct.HasCharging,       "bi-lightning-charge-fill",   "Charging Port",     "#d97706"),
+                            (ct.HasMusic,          "bi-music-note-beamed",       "Music System",      "#9333ea"),
+                            (ct.HasAirbags,        "bi-shield-fill-check",       "Airbags",           "#dc2626"),
+                            (ct.HasGPS,            "bi-geo-alt-fill",            "GPS Tracking",      "#2563eb"),
+                            (ct.HasFirstAid,       "bi-heart-pulse-fill",        "First Aid Kit",     "#e11d48"),
+                            (ct.HasBottledWater,   "bi-droplet-fill",            "Bottled Water",     "#0ea5e9"),
+                            (ct.HasTissueBox,      "bi-box-fill",                "Tissue Box",        "#64748b"),
+                            (ct.HasLuggage,        "bi-briefcase-fill",          "Luggage Space",     "#7c3aed"),
+                            (ct.HasSunshade,       "bi-sun-fill",                "Sunshade",          "#ea580c"),
+                            (ct.HasCashlessPayment,"bi-credit-card-2-front-fill","Cashless Payment",  "#0d9488"),
+                            (ct.AllowsPets,        "bi-paw-fill",                "Pets Allowed",       "#b45309"),
+                        };
+                        var onAmenities = amenities.Where(a => a.On).ToList();
+                    }
+                    @if (onAmenities.Any())
+                    {
+                        foreach (var a in onAmenities)
+                        {
+                            <span class="amenity-badge amenity-on"
+                                  style="--ac:@a.Color;"
+                                  title="@a.Label"
+                                  data-bs-toggle="tooltip"
+                                  data-bs-placement="top">
+                                <i class="bi @a.Icon"></i>@a.Label
+                            </span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="amenity-badge amenity-off"><i class="bi bi-dash-circle"></i>No amenities</span>
+                    }
+                </div>
+
+                <!-- Actions -->
+                <div class="ct-actions">
+                    <a asp-controller="CabTypes" asp-action="Upsert" asp-route-id="@ct.Id"
+                       class="btn btn-outline-primary btn-sm flex-fill">
+                        <i class="bi bi-pencil-square me-1"></i>Edit
+                    </a>
+                    <form asp-controller="CabTypes" asp-action="Delete" method="post" class="flex-fill">
+                        <input type="hidden" name="id" value="@ct.Id" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100 confirm-delete">
+                            <i class="bi bi-trash3 me-1"></i>Delete
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    }
+
+    <!-- Empty state (inside grid so it spans all cols) -->
+    <div class="ct-empty d-none" id="ctEmpty" style="grid-column:1/-1;">
+        <div class="ct-empty-icon"><i class="bi bi-search"></i></div>
+        <h6 class="ct-empty-title">No cab types found</h6>
+        <p class="ct-empty-text">Try a different search term or change the filter.</p>
+        <button class="btn btn-outline-primary btn-sm" id="ctClearBtn">
+            <i class="bi bi-x-circle me-1"></i>Clear Search
+        </button>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const search   = document.getElementById('ctSearch');
+    const pills    = document.querySelectorAll('[data-filter]');
+    const cards    = document.querySelectorAll('.ct-card-wrap');
+    const empty    = document.getElementById('ctEmpty');
+    const grid     = document.getElementById('ctGrid');
+    const countEl  = document.getElementById('ctCount');
+    const clearBtn = document.getElementById('ctClearBtn');
+    const total    = cards.length;
+    let activeFilter = 'all';
+
+    function filter() {
+        const q = search.value.toLowerCase().trim();
+        let visible = 0;
+        cards.forEach(c => {
+            const name   = c.dataset.name || '';
+            const desc   = c.dataset.desc || '';
+            const status = c.dataset.status;
+            const matchText   = !q || name.includes(q) || desc.includes(q);
+            const matchFilter = activeFilter === 'all' || status === activeFilter;
+            const show = matchText && matchFilter;
+            c.classList.toggle('d-none', !show);
+            if (show) visible++;
+        });
+        countEl.textContent = visible;
+        empty.classList.toggle('d-none', visible > 0);
+    }
+
+    search.addEventListener('input', filter);
+
+    pills.forEach(p => {
+        p.addEventListener('click', () => {
+            pills.forEach(x => x.classList.remove('active'));
+            p.classList.add('active');
+            activeFilter = p.dataset.filter;
+            filter();
+        });
+    });
+
+    clearBtn.addEventListener('click', () => {
+        search.value = '';
+        pills.forEach(x => x.classList.remove('active'));
+        pills[0].classList.add('active');
+        activeFilter = 'all';
+        filter();
+    });
+})();
+</script>
+}

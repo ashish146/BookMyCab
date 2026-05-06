@@ -1,0 +1,603 @@
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery AntiforgeryService
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="request-verification-token" content="@AntiforgeryService.GetAndStoreTokens(Context).RequestToken" />
+    <title>@ViewData["Title"] — BookMyCab</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+
+    <!-- Page Loader -->
+    <div id="page-loader" aria-hidden="true">
+        <div class="loader-icon"><i class="bi bi-taxi-front-fill"></i></div>
+        <div class="loader-text">BOOKMYCAB</div>
+        <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bmc-navbar sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-4" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-taxi-front-fill me-2"></i>BookMyCab
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Home" asp-action="Index">
+                            <i class="bi bi-house me-1"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Home" asp-action="Services">
+                            <i class="bi bi-grid-3x2-gap me-1"></i>Services
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Home" asp-action="Tours">
+                            <i class="bi bi-compass me-1"></i>Tour Packages
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Home" asp-action="Contact">
+                            <i class="bi bi-envelope me-1"></i>Contact
+                        </a>
+                    </li>
+                    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Customer"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="Customer" asp-controller="Customer" asp-action="Dashboard">
+                                <i class="bi bi-speedometer2 me-1"></i>My Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Booking" asp-action="Create">
+                                <i class="bi bi-taxi-front me-1"></i>Book a Cab
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Rental" asp-action="Index">
+                                <i class="bi bi-clock me-1"></i>Rent a Cab
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Booking" asp-action="Index">
+                                <i class="bi bi-list-ul me-1"></i>My Bookings
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Booking" asp-action="Track">
+                                <i class="bi bi-geo-alt me-1"></i>Track
+                            </a>
+                        </li>
+                    }
+                    @if (User.Identity?.IsAuthenticated != true)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Booking" asp-action="Track">
+                                <i class="bi bi-geo-alt me-1"></i>Track Booking
+                            </a>
+                        </li>
+                    }
+                    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Driver"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="Driver" asp-controller="Driver" asp-action="Dashboard">
+                                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="Driver" asp-controller="Driver" asp-action="Requests">
+                                <i class="bi bi-bell me-1"></i>Requests
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="Driver" asp-controller="Driver" asp-action="Earnings">
+                                <i class="bi bi-cash-coin me-1"></i>Earnings
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="Driver" asp-controller="Driver" asp-action="Documents">
+                                <i class="bi bi-folder2-open me-1"></i>Documents
+                            </a>
+                        </li>
+                    }
+                    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" href="/Admin">
+                                <i class="bi bi-shield-lock me-1"></i>Admin Panel
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Booking" asp-action="Index">
+                                <i class="bi bi-list-ul me-1"></i>My Bookings
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Booking" asp-action="Track">
+                                <i class="bi bi-geo-alt me-1"></i>Track
+                            </a>
+                        </li>
+                    }
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    @{ var _navPhoto = User.FindFirst("ProfilePhotoPath")?.Value; }
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <li class="nav-item me-1 dropdown">
+                            <button class="nav-link btn btn-link position-relative p-2" id="notifDropdownBtn"
+                                    data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                                    aria-expanded="false" title="Notifications" style="background:none;border:none;">
+                                <i class="bi bi-bell fs-5"></i>
+                                <span id="notifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size:0.6rem;"></span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-0 shadow-lg" id="notifDropdown"
+                                 style="width:390px;max-width:95vw;border-radius:12px;overflow:hidden;">
+                                <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom"
+                                     style="background:#f8f9fa;">
+                                    <span class="fw-semibold small">Notifications</span>
+                                    <button class="btn btn-link btn-sm text-muted p-0 small" id="markAllReadBtn"
+                                            style="font-size:0.78rem;">Mark all as read</button>
+                                </div>
+                                <div id="notifList" style="max-height:420px;overflow-y:auto;"></div>
+                                <div class="border-top text-center py-2" style="background:#f8f9fa;">
+                                    <a asp-controller="Notifications" asp-action="Index"
+                                       class="text-primary fw-semibold" style="font-size:0.82rem;text-decoration:none;">
+                                        View all notifications <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link bmc-user-toggle dropdown-toggle" href="#" id="userDrop" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="bmc-avatar-sm">
+                                    @if (!string.IsNullOrEmpty(_navPhoto))
+                                    {
+                                        <img src="@_navPhoto" alt="Profile" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" />
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-person-fill"></i>
+                                    }
+                                </span>
+                                <span class="bmc-user-name ms-2">@User.Identity.Name</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end bmc-user-dropdown p-0" aria-labelledby="userDrop">
+                                <li class="bmc-dropdown-header px-3 py-3">
+                                    <div class="bmc-dh-avatar">
+                                        @if (!string.IsNullOrEmpty(_navPhoto))
+                                        {
+                                            <img src="@_navPhoto" alt="Profile" style="width:48px;height:48px;border-radius:50%;object-fit:cover;" />
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-person-fill fs-4"></i>
+                                        }
+                                    </div>
+                                    <div class="bmc-dh-info">
+                                        <div class="bmc-dh-name fw-semibold">@User.Identity.Name</div>
+                                        <div class="bmc-dh-role">
+                                            @if (User.IsInRole("Admin")) { <span><i class="bi bi-shield-fill-check me-1"></i>Administrator</span> }
+                                            else if (User.IsInRole("Driver")) { <span><i class="bi bi-car-front-fill me-1"></i>Driver</span> }
+                                            else { <span><i class="bi bi-person-fill me-1"></i>Customer</span> }
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="bmc-dropdown-body px-2 py-2">
+                                    @if (User.IsInRole("Customer"))
+                                    {
+                                        <a class="bmc-drop-item" asp-area="Customer" asp-controller="Customer" asp-action="Dashboard">
+                                            <span class="bmc-drop-icon bmc-icon-blue"><i class="bi bi-speedometer2"></i></span>
+                                            <span class="bmc-drop-label">My Dashboard</span>
+                                            <i class="bi bi-chevron-right bmc-drop-arrow"></i>
+                                        </a>
+                                    }
+                                    <a class="bmc-drop-item" asp-controller="Account" asp-action="Profile">
+                                        <span class="bmc-drop-icon bmc-icon-blue"><i class="bi bi-person-lines-fill"></i></span>
+                                        <span class="bmc-drop-label">My Profile</span>
+                                        <i class="bi bi-chevron-right bmc-drop-arrow"></i>
+                                    </a>
+                                    <a class="bmc-drop-item" asp-controller="Account" asp-action="ChangePassword">
+                                        <span class="bmc-drop-icon bmc-icon-purple"><i class="bi bi-shield-lock-fill"></i></span>
+                                        <span class="bmc-drop-label">Change Password</span>
+                                        <i class="bi bi-chevron-right bmc-drop-arrow"></i>
+                                    </a>
+                                </li>
+                                <li class="bmc-dropdown-footer px-2 pb-2">
+                                    <form asp-controller="Account" asp-action="Logout" method="post">
+                                        <button type="submit" class="bmc-drop-item bmc-drop-logout w-100 border-0 bg-transparent text-start">
+                                            <span class="bmc-drop-icon bmc-icon-red"><i class="bi bi-box-arrow-right"></i></span>
+                                            <span class="bmc-drop-label">Sign Out</span>
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Account" asp-action="Login">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-warning btn-sm ms-2" asp-controller="Account" asp-action="Register">
+                                <i class="bi bi-person-plus me-1"></i>Register
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="container mt-2">
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="container mt-2">
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+    @if (TempData["Info"] != null)
+    {
+        <div class="container mt-2">
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <i class="bi bi-info-circle me-2"></i>@TempData["Info"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!-- Main Content -->
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="bmc-footer">
+        <!-- Top strip -->
+        <div class="footer-top-strip">
+            <div class="container">
+                <div class="row align-items-center g-3">
+                    <div class="col-md-5">
+                        <h6 class="text-white fw-semibold mb-1"><i class="bi bi-bell-fill me-2 text-warning"></i>Get ride updates on WhatsApp</h6>
+                        <p class="text-white-50 small mb-0">Send "HI" to <strong class="text-warning">+91 98765 43210</strong> to enable booking alerts</p>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <span class="footer-trust-badge"><i class="bi bi-shield-fill-check me-1 text-success"></i>Verified Drivers</span>
+                            <span class="footer-trust-badge"><i class="bi bi-lock-fill me-1 text-warning"></i>Secure Payments</span>
+                            <span class="footer-trust-badge"><i class="bi bi-star-fill me-1 text-warning"></i>4.8 Rated App</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-md-end">
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-warning btn-sm fw-semibold px-3">
+                            <i class="bi bi-headset me-1"></i>Get Support
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Footer -->
+        <div class="container py-5">
+            <div class="row g-5">
+                <!-- Brand -->
+                <div class="col-lg-4 col-md-12">
+                    <div class="footer-brand mb-3">
+                        <i class="bi bi-taxi-front-fill me-2"></i>BookMyCab
+                    </div>
+                    <p class="footer-desc">Your Ride, Our Commitment. Safe, affordable, and reliable cab booking available 24/7 across 20+ cities in India.</p>
+                    <!-- Social -->
+                    <div class="footer-social mt-4">
+                        <p class="footer-section-label">Follow Us</p>
+                        <div class="d-flex gap-2">
+                            <a href="#" class="footer-social-btn" aria-label="Facebook" title="Facebook">
+                                <i class="bi bi-facebook"></i>
+                            </a>
+                            <a href="#" class="footer-social-btn" aria-label="Twitter" title="Twitter / X">
+                                <i class="bi bi-twitter-x"></i>
+                            </a>
+                            <a href="#" class="footer-social-btn" aria-label="Instagram" title="Instagram">
+                                <i class="bi bi-instagram"></i>
+                            </a>
+                            <a href="#" class="footer-social-btn" aria-label="LinkedIn" title="LinkedIn">
+                                <i class="bi bi-linkedin"></i>
+                            </a>
+                            <a href="#" class="footer-social-btn footer-social-wa" aria-label="WhatsApp" title="WhatsApp">
+                                <i class="bi bi-whatsapp"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="col-lg-2 col-6">
+                    <h6 class="footer-section-title">Ride With Us</h6>
+                    <ul class="footer-links">
+                        <li><a asp-controller="Home" asp-action="Index"><i class="bi bi-chevron-right"></i>Home</a></li>
+                        <li><a asp-controller="Booking" asp-action="Create"><i class="bi bi-chevron-right"></i>Book a Cab</a></li>
+                        <li><a asp-controller="Rental" asp-action="Index"><i class="bi bi-chevron-right"></i>Rental Packages</a></li>
+                        <li><a asp-controller="Booking" asp-action="Track"><i class="bi bi-chevron-right"></i>Track Booking</a></li>
+                        <li><a asp-controller="Home" asp-action="Services"><i class="bi bi-chevron-right"></i>Our Services</a></li>
+                        <li><a asp-controller="Home" asp-action="Tours"><i class="bi bi-chevron-right"></i>Tour Packages</a></li>
+                    </ul>
+                </div>
+
+                <!-- Company -->
+                <div class="col-lg-2 col-6">
+                    <h6 class="footer-section-title">Company</h6>
+                    <ul class="footer-links">
+                        <li><a asp-controller="Home" asp-action="Faq"><i class="bi bi-chevron-right"></i>FAQ</a></li>
+                        <li><a asp-controller="Home" asp-action="TermsAndConditions"><i class="bi bi-chevron-right"></i>Terms &amp; Conditions</a></li>
+                        <li><a asp-controller="Home" asp-action="Contact"><i class="bi bi-chevron-right"></i>Contact Us</a></li>
+                        <li><a asp-controller="Account" asp-action="Register"><i class="bi bi-chevron-right"></i>Join as Driver</a></li>
+                        <li><a asp-controller="Account" asp-action="Register"><i class="bi bi-chevron-right"></i>Partner With Us</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact -->
+                <div class="col-lg-4 col-md-12">
+                    <h6 class="footer-section-title">Get In Touch</h6>
+                    <div class="footer-contact-list">
+                        <a href="tel:18001234567" class="footer-contact-row">
+                            <span class="footer-contact-icon"><i class="bi bi-telephone-fill"></i></span>
+                            <div>
+                                <div class="footer-contact-label">24/7 Helpline</div>
+                                <div class="footer-contact-value">1800-123-4567</div>
+                            </div>
+                        </a>
+                        <a href="mailto:support@bookmycab.com" class="footer-contact-row">
+                            <span class="footer-contact-icon"><i class="bi bi-envelope-fill"></i></span>
+                            <div>
+                                <div class="footer-contact-label">Email Support</div>
+                                <div class="footer-contact-value">support@bookmycab.com</div>
+                            </div>
+                        </a>
+                        <div class="footer-contact-row">
+                            <span class="footer-contact-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                            <div>
+                                <div class="footer-contact-label">Coverage</div>
+                                <div class="footer-contact-value">20+ cities across India</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Payment badges -->
+                    <div class="mt-3">
+                        <p class="footer-section-label mb-2">We Accept</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="footer-pay-badge"><i class="bi bi-credit-card me-1"></i>Card</span>
+                            <span class="footer-pay-badge"><i class="bi bi-phone me-1"></i>UPI</span>
+                            <span class="footer-pay-badge"><i class="bi bi-cash me-1"></i>Cash</span>
+                            <span class="footer-pay-badge"><i class="bi bi-wallet2 me-1"></i>Wallet</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="footer-bottom">
+            <div class="container">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 py-3">
+                    <p class="footer-copy mb-0">
+                        &copy; @DateTime.Now.Year <strong>BookMyCab</strong>. Made with <i class="bi bi-heart-fill text-danger" style="font-size:0.75rem"></i> in India.
+                    </p>
+                    <div class="d-flex gap-3 align-items-center">
+                        <a asp-controller="Home" asp-action="TermsAndConditions" class="footer-bottom-link">Privacy &amp; Terms</a>
+                        <span class="footer-bottom-divider">|</span>
+                        <a asp-controller="Home" asp-action="Faq" class="footer-bottom-link">FAQ</a>
+                        <span class="footer-bottom-divider">|</span>
+                        <a asp-controller="Home" asp-action="Contact" class="footer-bottom-link">Contact</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scroll to Top -->
+    <button id="scrollTop" aria-label="Scroll to top">
+        <i class="bi bi-chevron-up"></i>
+    </button>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <!-- Notification Detail Modal -->
+        <div class="modal fade" id="notifDetailModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg" style="border-radius:14px;overflow:hidden;">
+                    <div class="modal-header border-0 pb-0">
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body text-center pt-0 px-4 pb-3">
+                        <i class="bi fs-1 mb-3 d-block" id="notifDetailIcon"></i>
+                        <h5 class="fw-bold mb-2" id="notifDetailTitle"></h5>
+                        <p class="text-muted mb-1" id="notifDetailMessage"></p>
+                        <p class="text-muted mb-0" style="font-size:0.78rem;" id="notifDetailTime"></p>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 justify-content-center pb-4" id="notifDetailFooter" style="display:none!important;">
+                        <a class="btn btn-primary rounded-pill px-4" id="notifDetailBookingLink" href="#">
+                            <i class="bi bi-calendar-check me-1"></i> View Booking
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            var _rvt = $('meta[name="request-verification-token"]').attr('content');
+
+            // ── Badge polling ─────────────────────────────────────────
+            function updateNotifBadge() {
+                $.getJSON('/Notifications/UnreadCount', function (data) {
+                    var badge = $('#notifBadge');
+                    if (data.count > 0) {
+                        badge.text(data.count > 9 ? '9+' : data.count).removeClass('d-none');
+                    } else {
+                        badge.addClass('d-none');
+                    }
+                });
+            }
+            (function pollNotifications() {
+                updateNotifBadge();
+                setTimeout(pollNotifications, 60000);
+            })();
+
+            // ── Dropdown load ─────────────────────────────────────────
+            $('#notifDropdownBtn').on('show.bs.dropdown', function () {
+                loadNotifDropdown();
+            });
+
+            function loadNotifDropdown() {
+                $('#notifList').html(
+                    '<div class="text-center py-4 text-muted">' +
+                    '<div class="spinner-border spinner-border-sm"></div>' +
+                    '</div>'
+                );
+                $.getJSON('/Notifications/GetPreview', function (data) {
+                    renderNotifList(data);
+                });
+            }
+
+            function getNotifIcon(typeName) {
+                var map = {
+                    'BookingConfirmed': 'bi-check-circle-fill text-success',
+                    'DriverAssigned':   'bi-person-check-fill text-info',
+                    'TripStarted':      'bi-car-front-fill text-primary',
+                    'TripCompleted':    'bi-flag-fill text-success',
+                    'BookingCancelled': 'bi-x-circle-fill text-danger'
+                };
+                return map[typeName] || 'bi-bell-fill text-secondary';
+            }
+
+            function escHtml(s) {
+                return $('<div>').text(s).html();
+            }
+
+            function renderNotifList(data) {
+                if (!data || data.length === 0) {
+                    $('#notifList').html(
+                        '<div class="text-center py-5 text-muted">' +
+                        '<i class="bi bi-bell-slash fs-2"></i>' +
+                        '<p class="mt-2 mb-0 small">No notifications yet</p>' +
+                        '</div>'
+                    );
+                    return;
+                }
+                var html = '';
+                $.each(data, function (_, n) {
+                    var icon = getNotifIcon(n.typeName);
+                    var unreadDot = !n.isRead
+                        ? '<span class="flex-shrink-0 ms-1 align-self-start mt-2">' +
+                          '<i class="bi bi-circle-fill text-primary" style="font-size:0.45rem;" data-unread-dot></i>' +
+                          '</span>'
+                        : '';
+                    var unreadCls = !n.isRead ? ' notif-unread' : '';
+                    html += '<div class="notif-item' + unreadCls + ' px-3 py-2 border-bottom" ' +
+                        'data-id="' + n.id + '" ' +
+                        'data-title="' + escHtml(n.title) + '" ' +
+                        'data-message="' + escHtml(n.message) + '" ' +
+                        'data-time="' + escHtml(n.createdAt) + '" ' +
+                        'data-type="' + escHtml(n.typeName) + '" ' +
+                        'data-booking="' + (n.relatedBookingId || '') + '" ' +
+                        'style="cursor:pointer;">' +
+                        '<div class="d-flex align-items-start gap-2">' +
+                        '<i class="bi ' + icon + ' fs-5 mt-1 flex-shrink-0"></i>' +
+                        '<div class="flex-grow-1 overflow-hidden">' +
+                        '<div class="d-flex justify-content-between align-items-start">' +
+                        '<p class="fw-semibold mb-0 text-truncate" style="font-size:0.82rem;max-width:200px;">' + escHtml(n.title) + '</p>' +
+                        '<span class="text-muted ms-2 flex-shrink-0" style="font-size:0.68rem;">' + escHtml(n.createdAt) + '</span>' +
+                        '</div>' +
+                        '<p class="text-muted mb-0 text-truncate" style="font-size:0.78rem;">' + escHtml(n.message) + '</p>' +
+                        '</div>' +
+                        unreadDot +
+                        '</div>' +
+                        '</div>';
+                });
+                $('#notifList').html(html);
+
+                $('#notifList').off('click', '.notif-item').on('click', '.notif-item', function () {
+                    var $item = $(this);
+                    var id = $item.data('id');
+                    var title = $item.attr('data-title');
+                    var message = $item.attr('data-message');
+                    var time = $item.attr('data-time');
+                    var typeName = $item.attr('data-type');
+                    var bookingId = $item.attr('data-booking');
+
+                    // Mark as read visually
+                    $item.removeClass('notif-unread').find('[data-unread-dot]').remove();
+
+                    // Mark as read on server
+                    $.post('/Notifications/MarkRead', { id: id, __RequestVerificationToken: _rvt });
+                    updateNotifBadge();
+
+                    // Show detail modal
+                    var icon = getNotifIcon(typeName);
+                    $('#notifDetailIcon').attr('class', 'bi ' + icon + ' fs-1 mb-3 d-block');
+                    $('#notifDetailTitle').text(title);
+                    $('#notifDetailMessage').text(message);
+                    $('#notifDetailTime').text(time);
+
+                    if (bookingId) {
+                        $('#notifDetailBookingLink').attr('href', '/Booking/Details/' + bookingId);
+                        $('#notifDetailFooter').css('display', '');
+                    } else {
+                        $('#notifDetailFooter').css('display', 'none');
+                    }
+
+                    // Close dropdown first, then show modal
+                    var dropInstance = bootstrap.Dropdown.getInstance(document.getElementById('notifDropdownBtn'));
+                    if (dropInstance) dropInstance.hide();
+                    new bootstrap.Modal(document.getElementById('notifDetailModal')).show();
+                });
+            }
+
+            // ── Mark all as read ──────────────────────────────────────
+            $('#markAllReadBtn').on('click', function (e) {
+                e.stopPropagation();
+                $.post('/Notifications/MarkAllRead', { __RequestVerificationToken: _rvt }, function () {
+                    $('#notifList .notif-item').removeClass('notif-unread').find('[data-unread-dot]').remove();
+                    $('#notifBadge').addClass('d-none');
+                });
+            });
+        </script>
+    }
+</body>
+</html>

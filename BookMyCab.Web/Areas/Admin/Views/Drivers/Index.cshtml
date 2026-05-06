@@ -1,0 +1,162 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model IEnumerable<Driver>
+@{
+    ViewData["Title"] = "Drivers";
+    Layout = "_AdminLayout";
+    var all      = Model.ToList();
+    var approved = all.Count(d => d.Status == DriverStatus.Approved);
+    var pending  = all.Count(d => d.Status == DriverStatus.Pending);
+    var blocked  = all.Count(d => d.Status == DriverStatus.Rejected || d.Status == DriverStatus.Blocked);
+    var online   = all.Count(d => d.OnlineStatus == OnlineStatus.Online);
+    var avgRating = all.Any(d => d.TotalRatings > 0)
+        ? all.Where(d => d.TotalRatings > 0).Average(d => d.Rating) : 0;
+    ViewData["HeroIcon"] = "bi-person-badge";
+    ViewData["HeroSubtitle"] = $"{all.Count} driver(s) registered";
+}
+
+<!-- Hero Stats -->
+<div class="page-stats">
+    <div class="stat-card">
+        <div class="stat-card-icon sci-primary"><i class="bi bi-person-badge"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@all.Count</div>
+            <div class="stat-card-label">Total Drivers</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-success"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@approved</div>
+            <div class="stat-card-label">Approved</div>`
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-warning"><i class="bi bi-hourglass"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@pending</div>
+            <div class="stat-card-label">Pending Review</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-danger"><i class="bi bi-shield-x"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@blocked</div>
+            <div class="stat-card-label">Blocked</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-info"><i class="bi bi-wifi"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@online</div>
+            <div class="stat-card-label">Online Now</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-purple"><i class="bi bi-star-fill"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@avgRating.ToString("F1")</div>
+            <div class="stat-card-label">Avg Rating</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 admin-table" id="driversTable">
+            <thead>
+                <tr>
+                    <th>Driver</th>
+                    <th>Email</th>
+                    <th>Vehicle</th>
+                    <th>License</th>
+                    <th>Status</th>
+                    <th>Online</th>
+                    <th>Rating</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var driver in all)
+                {
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="row-avatar">@(driver.User?.FullName?.Length > 0 ? driver.User.FullName[0].ToString() : "?")</div>
+                                <span class="fw-semibold">@driver.User?.FullName</span>
+                            </div>
+                        </td>
+                        <td class="small text-muted">@driver.User?.Email</td>
+                        <td class="small text-muted">@driver.Vehicle?.Make @driver.Vehicle?.Model
+                            @if (!string.IsNullOrEmpty(driver.Vehicle?.RegistrationNumber))
+                            {
+                                <span class="badge bg-secondary ms-1">@driver.Vehicle.RegistrationNumber</span>
+                            }
+                        </td>
+                        <td class="small">@driver.LicenseNumber</td>
+                        <td>
+                            <span class="badge bg-@(driver.Status == DriverStatus.Approved ? "success" : driver.Status == DriverStatus.Pending ? "warning" : "danger")">
+                                @driver.Status
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-@(driver.OnlineStatus == OnlineStatus.Online ? "success" : "secondary")">
+                                @driver.OnlineStatus
+                            </span>
+                        </td>
+                        <td>
+                            @if (driver.TotalRatings > 0)
+                            {
+                                <span class="fw-semibold" style="color:#f59e0b;"><i class="bi bi-star-fill me-1"></i>@driver.Rating.ToString("F1")</span>
+                                <span class="text-muted small">(@driver.TotalRatings)</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">No ratings</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="action-btns">
+                                <a asp-controller="Drivers" asp-action="Details" asp-route-id="@driver.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye me-1"></i>View
+                                </a>
+                                @if (driver.Status == DriverStatus.Pending)
+                                {
+                                    <form asp-controller="Drivers" asp-action="Approve" method="post" style="display:inline" data-no-loader>
+                                        <input type="hidden" name="id" value="@driver.Id" />
+                                        <button type="submit" class="btn btn-sm btn-success" title="Approve">
+                                            <i class="bi bi-check2"></i>
+                                        </button>
+                                    </form>
+                                    <form asp-controller="Drivers" asp-action="Reject" method="post" style="display:inline" data-no-loader>
+                                        <input type="hidden" name="id" value="@driver.Id" />
+                                        <input type="hidden" name="remarks" value="Application rejected." />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Reject">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                }
+                                @if (driver.Status == DriverStatus.Approved)
+                                {
+                                    <form asp-controller="Drivers" asp-action="Block" method="post" style="display:inline" data-no-loader>
+                                        <input type="hidden" name="id" value="@driver.Id" />
+                                        <button type="submit" class="btn btn-sm btn-danger confirm-block" title="Block">
+                                            <i class="bi bi-shield-x"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $('#driversTable').DataTable({ pageLength: 25 });
+    </script>
+}

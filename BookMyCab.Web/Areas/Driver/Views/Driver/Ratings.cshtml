@@ -1,0 +1,54 @@
+@using BookMyCab.Domain.Entities
+@model IEnumerable<Review>
+@{
+    ViewData["Title"] = "My Ratings";
+    dynamic driver = ViewBag.Driver;
+}
+
+<div class="container py-4">
+    <div class="d-flex align-items-center mb-4 gap-4">
+        <h4 class="fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>My Ratings</h4>
+        <div class="ms-auto text-end">
+            <div class="fs-3 fw-bold text-warning">@driver?.Rating?.ToString("F1")</div>
+            <div class="text-muted small">@driver?.TotalRatings reviews</div>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-star fs-1 text-muted"></i>
+            <p class="text-muted mt-3">No reviews yet. Complete trips to get rated.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var review in Model)
+            {
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <p class="fw-semibold mb-0">@review.Customer?.FullName</p>
+                                    <small class="text-muted">@review.CreatedAt.ToString("dd MMM yyyy")</small>
+                                </div>
+                                <div class="text-warning">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        <i class="bi bi-star@(i <= review.Rating ? "-fill" : "")"></i>
+                                    }
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(review.Comment))
+                            {
+                                <p class="text-muted small mb-0 fst-italic">"@review.Comment"</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

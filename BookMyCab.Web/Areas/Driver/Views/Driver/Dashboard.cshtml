@@ -1,0 +1,272 @@
+@using BookMyCab.Domain.Enums
+@model BookMyCab.Web.ViewModels.DriverDashboardViewModel
+@{
+    ViewData["Title"] = "Driver Dashboard";
+}
+
+<style>
+    .drv-kpi-card {
+        border-radius: 16px;
+        border: none;
+        overflow: hidden;
+        position: relative;
+        transition: transform 0.22s, box-shadow 0.22s;
+        cursor: default;
+    }
+    .drv-kpi-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.14) !important; }
+    .drv-kpi-card::after {
+        content: '';
+        position: absolute;
+        right: -22px; top: -22px;
+        width: 100px; height: 100px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.09);
+        pointer-events: none;
+    }
+    .drv-kpi-icon {
+        width: 46px; height: 46px;
+        border-radius: 13px;
+        background: rgba(255,255,255,0.20);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.3rem;
+        margin-bottom: 14px;
+        color: #fff;
+    }
+    .drv-kpi-value { font-size: 1.9rem; font-weight: 700; color: #fff; line-height: 1; margin-bottom: 4px; }
+    .drv-kpi-label { font-size: 0.82rem; color: rgba(255,255,255,0.82); margin: 0; font-weight: 400; }
+
+    .drv-pending-row { transition: background 0.15s; }
+    .drv-pending-row:hover { background: #f8faff; }
+    .drv-trip-row { transition: background 0.15s; }
+    .drv-trip-row:hover { background: #f8faff; }
+
+    .drv-section-icon {
+        width: 34px; height: 34px;
+        border-radius: 9px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+    }
+</style>
+
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div style="width:52px;height:52px;border-radius:15px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 18px rgba(99,102,241,0.32);">
+                <i class="bi bi-person-workspace" style="font-size:1.4rem;color:#fff;"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold mb-0" style="font-size:1.25rem">Driver Dashboard</h4>
+                <p class="text-muted small mb-0">Welcome back, <strong>@Model.Driver?.User?.FullName</strong></p>
+            </div>
+        </div>
+        @if (Model.Driver?.Status == DriverStatus.Approved)
+        {
+            <div class="d-flex align-items-center gap-2">
+                <span id="statusBadge" class="badge @(Model.Driver.OnlineStatus == OnlineStatus.Online ? "bg-success" : "bg-secondary")" style="font-size:0.82rem;padding:6px 14px;border-radius:100px;">
+                    <i class="bi bi-circle-fill me-1" style="font-size:0.5rem;"></i>@Model.Driver.OnlineStatus
+                </span>
+                <button id="toggleStatusBtn" class="btn btn-sm @(Model.Driver.OnlineStatus == OnlineStatus.Online ? "btn-outline-danger" : "btn-outline-success")" style="border-radius:100px;padding:5px 16px;">
+                    <i class="bi bi-toggle-@(Model.Driver.OnlineStatus == OnlineStatus.Online ? "on" : "off") me-1"></i>
+                    Go @(Model.Driver.OnlineStatus == OnlineStatus.Online ? "Offline" : "Online")
+                </button>
+            </div>
+        }
+    </div>
+
+    <!-- Status Alerts -->
+    @if (Model.Driver?.Status == DriverStatus.Pending)
+    {
+        <div class="alert border-0 mb-4 d-flex align-items-center gap-3" style="background:#fffbeb;border-left:4px solid #f59e0b !important;border-radius:12px;padding:14px 18px;">
+            <i class="bi bi-hourglass-split" style="color:#f59e0b;font-size:1.3rem;flex-shrink:0;"></i>
+            <div>
+                <div class="fw-semibold" style="color:#92400e;font-size:0.88rem;">Pending Approval</div>
+                <div class="text-muted small">Your driver profile is pending admin approval. You'll be notified once approved.</div>
+            </div>
+        </div>
+    }
+    else if (Model.Driver?.Status == DriverStatus.Rejected)
+    {
+        <div class="alert border-0 mb-4 d-flex align-items-center gap-3" style="background:#fef2f2;border-left:4px solid #ef4444 !important;border-radius:12px;padding:14px 18px;">
+            <i class="bi bi-x-circle-fill" style="color:#ef4444;font-size:1.3rem;flex-shrink:0;"></i>
+            <div>
+                <div class="fw-semibold" style="color:#991b1b;font-size:0.88rem;">Application Rejected</div>
+                <div class="text-muted small">@Model.Driver.AdminRemarks</div>
+            </div>
+        </div>
+    }
+    else if (Model.Driver?.Status == DriverStatus.Blocked)
+    {
+        <div class="alert border-0 mb-4 d-flex align-items-center gap-3" style="background:#f1f5f9;border-left:4px solid #64748b !important;border-radius:12px;padding:14px 18px;">
+            <i class="bi bi-shield-x" style="color:#64748b;font-size:1.3rem;flex-shrink:0;"></i>
+            <div>
+                <div class="fw-semibold" style="color:#334155;font-size:0.88rem;">Account Blocked</div>
+                <div class="text-muted small">Your account has been blocked. Please contact support.</div>
+            </div>
+        </div>
+    }
+
+    <!-- KPI Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-md-3">
+            <div class="card drv-kpi-card shadow-sm" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);">
+                <div class="card-body p-4">
+                    <div class="drv-kpi-icon"><i class="bi bi-cash-stack"></i></div>
+                    <div class="drv-kpi-value">₹@((Model.Earnings as dynamic)?.TodayEarnings?.ToString("F0") ?? "0")</div>
+                    <p class="drv-kpi-label">Today's Earnings</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="card drv-kpi-card shadow-sm" style="background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);">
+                <div class="card-body p-4">
+                    <div class="drv-kpi-icon"><i class="bi bi-car-front-fill"></i></div>
+                    <div class="drv-kpi-value">@((Model.Earnings as dynamic)?.TodayTrips ?? 0)</div>
+                    <p class="drv-kpi-label">Today's Trips</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="card drv-kpi-card shadow-sm" style="background:linear-gradient(135deg,#f59e0b 0%,#f97316 100%);">
+                <div class="card-body p-4">
+                    <div class="drv-kpi-icon"><i class="bi bi-wallet2"></i></div>
+                    <div class="drv-kpi-value">₹@((Model.Earnings as dynamic)?.WeekEarnings?.ToString("F0") ?? "0")</div>
+                    <p class="drv-kpi-label">Week Earnings</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="card drv-kpi-card shadow-sm" style="background:linear-gradient(135deg,#06b6d4 0%,#3b82f6 100%);">
+                <div class="card-body p-4">
+                    <div class="drv-kpi-icon"><i class="bi bi-star-fill"></i></div>
+                    <div class="drv-kpi-value">@Model.Driver?.Rating.ToString("F1")</div>
+                    <p class="drv-kpi-label">Rating &mdash; @Model.Driver?.TotalRatings review@(Model.Driver?.TotalRatings == 1 ? "" : "s")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Requests -->
+    @if (Model.PendingRequests.Any())
+    {
+        <div class="card border-0 shadow-sm mb-4" style="border-radius:16px;overflow:hidden;">
+            <div class="card-header d-flex align-items-center gap-2" style="background:#fffbeb;border-bottom:1px solid #fde68a;padding:14px 20px;">
+                <div class="drv-section-icon" style="background:#fef3c7;color:#d97706;">
+                    <i class="bi bi-bell-fill"></i>
+                </div>
+                <div>
+                    <h6 class="mb-0 fw-semibold" style="font-size:0.9rem;color:#92400e;">Pending Ride Requests</h6>
+                    <div style="font-size:0.72rem;color:#b45309;">@Model.PendingRequests.Count() request@(Model.PendingRequests.Count() == 1 ? "" : "s") awaiting your response</div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                @foreach (var req in Model.PendingRequests.Take(5))
+                {
+                    <div class="drv-pending-row p-3 border-bottom d-flex justify-content-between align-items-start gap-3">
+                        <div style="flex:1;min-width:0;">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <i class="bi bi-geo-alt-fill" style="color:#10b981;font-size:0.85rem;flex-shrink:0;"></i>
+                                <span class="fw-semibold" style="font-size:0.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@req.PickupAddress</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <span class="badge" style="background:#f0fdf4;color:#166534;border-radius:100px;font-size:0.72rem;padding:3px 10px;">@req.CabType?.Name</span>
+                                <span class="text-muted" style="font-size:0.78rem;"><i class="bi bi-clock me-1"></i>@req.ScheduledAt.ToString("dd MMM, hh:mm tt")</span>
+                                <span class="fw-semibold" style="font-size:0.85rem;color:#059669;">₹@req.EstimatedFare.ToString("F0")</span>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 flex-shrink-0">
+                            <form asp-action="Accept" method="post" style="display:inline">
+                                <input type="hidden" name="bookingId" value="@req.Id" />
+                                <button type="submit" class="btn btn-success btn-sm" style="border-radius:100px;padding:5px 14px;font-size:0.8rem;">
+                                    <i class="bi bi-check-lg me-1"></i>Accept
+                                </button>
+                            </form>
+                            <form asp-action="Reject" method="post" style="display:inline">
+                                <input type="hidden" name="bookingId" value="@req.Id" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm" style="border-radius:100px;padding:5px 10px;font-size:0.8rem;">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Recent Trips -->
+    <div class="card border-0 shadow-sm" style="border-radius:16px;overflow:hidden;">
+        <div class="card-header d-flex align-items-center gap-2" style="background:#fff;border-bottom:1px solid #e2e8f0;padding:14px 20px;">
+            <div class="drv-section-icon" style="background:rgba(99,102,241,0.10);color:#6366f1;">
+                <i class="bi bi-journal-text"></i>
+            </div>
+            <div>
+                <h6 class="mb-0 fw-semibold" style="font-size:0.9rem;">Recent Trips</h6>
+                <div style="font-size:0.72rem;color:#64748b;">Your latest completed rides</div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (!Model.RecentBookings.Any())
+            {
+                <div class="py-5 text-center">
+                    <div style="width:56px;height:56px;border-radius:16px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                        <i class="bi bi-car-front" style="font-size:1.5rem;color:#94a3b8;"></i>
+                    </div>
+                    <p class="text-muted small mb-0">No trips yet. Accept your first ride to get started.</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var trip in Model.RecentBookings)
+                {
+                    <div class="drv-trip-row p-3 border-bottom d-flex justify-content-between align-items-center gap-3">
+                        <div class="d-flex align-items-center gap-3" style="flex:1;min-width:0;">
+                            <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#818cf8);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <i class="bi bi-person-fill" style="color:#fff;font-size:0.9rem;"></i>
+                            </div>
+                            <div style="min-width:0;">
+                                <div class="fw-semibold" style="font-size:0.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@trip.Customer?.FullName</div>
+                                <div class="text-muted" style="font-size:0.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                    <i class="bi bi-arrow-right me-1"></i>@(trip.DropAddress ?? "Rental")
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="fw-bold" style="font-size:0.92rem;">₹@((trip.FinalFare ?? trip.EstimatedFare).ToString("F0"))</div>
+                            @{
+                                var (bg, fg) = trip.Status == BookingStatus.Completed
+                                    ? ("#dcfce7", "#166534")
+                                    : ("#f1f5f9", "#475569");
+                            }
+                            <span class="badge" style="background:@bg;color:@fg;border-radius:100px;font-size:0.7rem;padding:3px 9px;">@trip.Status</span>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        $('#toggleStatusBtn').on('click', function () {
+            $.post('@Url.Action("ToggleStatus", "Driver")', $('form').serialize(), function (res) {
+                if (res.success) {
+                    const online = res.status === 'Online';
+                    $('#statusBadge')
+                        .removeClass('bg-success bg-secondary')
+                        .addClass(online ? 'bg-success' : 'bg-secondary')
+                        .html(`<i class="bi bi-circle-fill me-1" style="font-size:0.5rem;"></i>${res.status}`);
+                    $('#toggleStatusBtn')
+                        .removeClass('btn-outline-success btn-outline-danger')
+                        .addClass(online ? 'btn-outline-danger' : 'btn-outline-success')
+                        .html(`<i class="bi bi-toggle-${online ? 'on' : 'off'} me-1"></i>Go ${online ? 'Offline' : 'Online'}`);
+                    toastr.success('Status updated to ' + res.status);
+                }
+            });
+        });
+    </script>
+}

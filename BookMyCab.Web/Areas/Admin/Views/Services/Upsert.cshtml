@@ -1,0 +1,87 @@
+@model BookMyCab.Web.ViewModels.ServiceOfferingViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add Service" : "Edit Service";
+    ViewData["HeroIcon"] = "bi-grid-3x2-gap";
+    Layout = "_AdminLayout";
+}
+
+@section HeroActions {
+    <a href="/Admin/Services" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Upsert" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Name" class="form-label small fw-semibold"></label>
+                            <input asp-for="Name" class="form-control" placeholder="e.g. Airport Pickup & Drop" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="IconClass" class="form-label small fw-semibold"></label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i id="iconPreview" class="bi bi-grid"></i></span>
+                                <input asp-for="IconClass" class="form-control" placeholder="bi-airplane-fill" id="iconInput" />
+                            </div>
+                            <span asp-validation-for="IconClass" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="ShortDescription" class="form-label small fw-semibold"></label>
+                            <input asp-for="ShortDescription" class="form-control" placeholder="One-line description shown on the card" />
+                            <span asp-validation-for="ShortDescription" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label small fw-semibold"></label>
+                            <textarea asp-for="Description" class="form-control" rows="4" placeholder="Detailed description for the service page"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Features" class="form-label small fw-semibold"></label>
+                            <textarea asp-for="Features" class="form-control" rows="3"
+                                      placeholder="Flight tracking|Meet & greet|24/7 availability"></textarea>
+                            <span class="form-text text-muted small">Separate features with <code>|</code></span>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="GradientStyle" class="form-label small fw-semibold"></label>
+                            <input asp-for="GradientStyle" class="form-control"
+                                   placeholder="linear-gradient(135deg,#1a1f3c,#2d3561)" />
+                            <span class="form-text text-muted small">CSS gradient for the card background</span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="SortOrder" class="form-label small fw-semibold"></label>
+                            <input asp-for="SortOrder" class="form-control" type="number" min="0" />
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label fw-semibold">Active (visible on website)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-3 justify-content-center">
+                        <button type="submit" class="btn btn-primary fw-semibold">
+                            <i class="bi bi-check2 me-2"></i>Save
+                        </button>
+                        <a href="/Admin/Services" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        document.getElementById('iconInput')?.addEventListener('input', function () {
+            var preview = document.getElementById('iconPreview');
+            preview.className = 'bi ' + this.value.trim();
+        });
+    </script>
+}

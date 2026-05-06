@@ -1,0 +1,118 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model Dispute
+@{
+    ViewData["Title"] = $"Dispute D-{Model.Id}";
+    ViewData["HeroIcon"] = "bi-shield-exclamation";
+    ViewData["HeroSubtitle"] = Model.Subject;
+    Layout = "_AdminLayout";
+    var badgeClass = Model.Status switch
+    {
+        DisputeStatus.Open => "bg-danger",
+        DisputeStatus.UnderReview => "bg-warning text-dark",
+        DisputeStatus.Resolved => "bg-success",
+        DisputeStatus.Closed => "bg-secondary",
+        _ => "bg-secondary"
+    };
+}
+
+@section HeroActions {
+    <a href="/Admin/Disputes" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+    <span class="badge @badgeClass" style="font-size:0.78rem;padding:6px 14px;border-radius:20px;">@Model.Status</span>
+}
+
+<div class="row g-4">
+    <!-- Left: Dispute info -->
+    <div class="col-lg-8">
+        <div class="card mb-4" style="border-radius:16px;">
+            <div class="card-header"><h6 class="card-title mb-0"><i class="bi bi-chat-left-dots me-2"></i>Dispute Details</h6></div>
+            <div class="card-body p-4">
+                <div class="mb-3">
+                    <label class="text-muted small fw-semibold text-uppercase">Subject</label>
+                    <p class="fw-bold mb-0">@Model.Subject</p>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small fw-semibold text-uppercase">Description</label>
+                    <div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0;white-space:pre-wrap;">@Model.Description</div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="text-muted small fw-semibold text-uppercase">Raised By</label>
+                        <p class="fw-semibold mb-0">@Model.RaisedByUser?.FullName</p>
+                        <small class="text-muted">@Model.RaisedByUser?.Email</small>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="text-muted small fw-semibold text-uppercase">Booking</label>
+                        <p class="mb-0">
+                            <a href="/Admin/Bookings/Details/@Model.BookingId" class="fw-semibold text-decoration-none">
+                                #@Model.Booking?.BookingNumber
+                            </a>
+                        </p>
+                        <small class="text-muted">Customer: @Model.Booking?.Customer?.FullName</small><br>
+                        <small class="text-muted">Driver: @(Model.Booking?.Driver?.User?.FullName ?? "Not assigned")</small>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="text-muted small fw-semibold text-uppercase">Raised On</label>
+                        <p class="mb-0">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</p>
+                    </div>
+                    @if (Model.ResolvedAt.HasValue)
+                    {
+                        <div class="col-sm-6">
+                            <label class="text-muted small fw-semibold text-uppercase">Resolved On</label>
+                            <p class="mb-0">@Model.ResolvedAt.Value.ToString("dd MMM yyyy HH:mm")</p>
+                        </div>
+                    }
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Resolution))
+                {
+                    <div class="mt-3">
+                        <label class="text-muted small fw-semibold text-uppercase">Resolution</label>
+                        <div class="p-3 rounded-3 bg-success-subtle border-success border" style="white-space:pre-wrap;">@Model.Resolution</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Admin action panel -->
+    <div class="col-lg-4">
+        <div class="card" style="border-radius:16px;">
+            <div class="card-header"><h6 class="card-title mb-0"><i class="bi bi-pencil-square me-2"></i>Admin Action</h6></div>
+            <div class="card-body p-4">
+                <form asp-controller="Disputes" asp-action="Update" method="post">
+                    <input type="hidden" name="disputeId" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Update Status</label>
+                        <select name="status" class="form-select">
+                            @foreach (DisputeStatus s in Enum.GetValues(typeof(DisputeStatus)))
+                            {
+                                if (Model.Status == s)
+                                {
+                                    <option value="@s" selected>@s</option>
+                                }
+                                else
+                                {
+                                    <option value="@s">@s</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Admin Note (internal)</label>
+                        <textarea name="adminNote" class="form-control" rows="3"
+                                  placeholder="Internal notes visible only to admins...">@Model.AdminNote</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Resolution (shown to user)</label>
+                        <textarea name="resolution" class="form-control" rows="4"
+                                  placeholder="Describe the resolution or outcome...">@Model.Resolution</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                        <i class="bi bi-check2 me-1"></i>Save Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

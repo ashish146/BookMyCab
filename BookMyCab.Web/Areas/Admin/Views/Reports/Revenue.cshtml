@@ -1,0 +1,91 @@
+@model BookMyCab.Web.ViewModels.ReportFilterViewModel
+@{
+    ViewData["Title"] = "Revenue Report";
+    ViewData["HeroIcon"] = "bi-bar-chart-line";
+    ViewData["HeroSubtitle"] = $"{Model.From:dd MMM} – {Model.To:dd MMM yyyy}";
+    Layout = "_AdminLayout";
+}
+
+@section HeroActions {
+    <a asp-action="ExportRevenueCsv" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")"
+       class="btn btn-outline-success btn-sm">
+        <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+}
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="card-title"><i class="bi bi-funnel me-2 text-primary"></i>Filter Period</h6>
+    </div>
+    <div class="card-body p-4">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="From" class="form-label"></label>
+                <input asp-for="From" type="date" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="To" class="form-label"></label>
+                <input asp-for="To" type="date" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>Apply Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Results.Any())
+{
+    var totalAmount = Model.Results.Sum(r => {
+        var t = r.GetType();
+        var v = t.GetProperty("Amount")?.GetValue(r);
+        return v != null ? Convert.ToDecimal(v) : 0m;
+    });
+    <div class="card mb-4 kpi-card kpi-card-success" style="max-width:280px;">
+        <div class="card-body p-4">
+            <div class="kpi-icon"><i class="bi bi-currency-rupee"></i></div>
+            <div class="kpi-value">₹@totalAmount.ToString("F0")</div>
+            <p class="kpi-label">Total Revenue</p>
+            <span class="kpi-sub">@Model.Results.Count() transactions</span>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 admin-table" id="revenueTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Booking #</th>
+                    <th>Customer</th>
+                    <th>Cab Type</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Results)
+                {
+                    var t = row.GetType();
+                    <tr>
+                        <td class="small text-muted">@t.GetProperty("Date")?.GetValue(row)</td>
+                        <td><span class="fw-semibold" style="color:var(--accent);font-size:0.80rem;">#@t.GetProperty("BookingNo")?.GetValue(row)</span></td>
+                        <td class="fw-semibold">@t.GetProperty("Customer")?.GetValue(row)</td>
+                        <td><span class="badge bg-primary">@t.GetProperty("CabType")?.GetValue(row)</span></td>
+                        <td><span class="fw-bold" style="color:var(--success);">₹@t.GetProperty("Amount")?.GetValue(row)</span></td>
+                        <td class="small text-muted">@t.GetProperty("Method")?.GetValue(row)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $('#revenueTable').DataTable({ pageLength: 25, order: [[0, 'desc']] });
+    </script>
+}

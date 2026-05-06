@@ -1,0 +1,190 @@
+@using BookMyCab.Domain.Entities
+@model IEnumerable<ContactInquiry>
+@{
+    ViewData["Title"] = "Contact Inquiries";
+    Layout = "_AdminLayout";
+    var status  = ViewBag.StatusFilter as string;
+    var total   = (int)(ViewBag.TotalCount ?? 0);
+    var unread  = (int)(ViewBag.UnreadCount ?? 0);
+    var replied = (int)(ViewBag.RepliedCount ?? 0);
+    var pending = total - replied;
+    ViewData["HeroIcon"] = "bi-envelope-open";
+    ViewData["HeroSubtitle"] = "Messages submitted via the Contact Us page";
+}
+
+@section HeroActions {
+    <a href="/Admin/Contacts" class="status-pill @(status == null ? "active" : "")">All</a>
+    <a href="/Admin/Contacts?status=unread" class="status-pill @(status == "unread" ? "active" : "")" style="@(status != "unread" ? "border-color:rgba(255,255,255,0.5);color:#fff;" : "")">Unread</a>
+    <a href="/Admin/Contacts?status=pending" class="status-pill @(status == "pending" ? "active" : "")">Pending</a>
+    <a href="/Admin/Contacts?status=replied" class="status-pill @(status == "replied" ? "active" : "")" style="@(status != "replied" ? "border-color:rgba(255,255,255,0.5);color:#fff;" : "")">Replied</a>
+}
+
+<!-- Hero Stats -->
+<div class="page-stats">
+    <div class="stat-card">
+        <div class="stat-card-icon sci-primary"><i class="bi bi-envelope-open"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@total</div>
+            <div class="stat-card-label">Total Inquiries</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-danger"><i class="bi bi-envelope-exclamation"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@unread</div>
+            <div class="stat-card-label">Unread</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-warning"><i class="bi bi-hourglass-split"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@pending</div>
+            <div class="stat-card-label">Pending Reply</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-success"><i class="bi bi-reply-all"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@replied</div>
+            <div class="stat-card-label">Replied</div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="text-center py-5">
+        <i class="bi bi-inbox display-4 text-muted"></i>
+        <p class="text-muted mt-3">No inquiries found.</p>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col-12">
+                <div class="card border-0 shadow-sm contact-admin-card @(!item.IsRead ? "border-start border-danger border-3" : "")">
+                    <div class="card-body p-4">
+                        <div class="row align-items-start g-3">
+                            <div class="col-md-8">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="contact-admin-avatar">
+                                        @item.Name.FirstOrDefault()
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                            <h6 class="fw-bold mb-0">@item.Name</h6>
+                                            @if (!item.IsRead)
+                                            {
+                                                <span class="badge bg-danger" style="font-size:0.65rem">NEW</span>
+                                            }
+                                            @if (item.IsReplied)
+                                            {
+                                                <span class="badge bg-success" style="font-size:0.65rem"><i class="bi bi-check2 me-1"></i>Replied</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning text-dark" style="font-size:0.65rem">Pending</span>
+                                            }
+                                        </div>
+                                        <p class="text-muted small mb-1">
+                                            <a href="mailto:@item.Email" class="text-muted">@item.Email</a>
+                                            @if (!string.IsNullOrEmpty(item.Phone))
+                                            {
+                                                <span class="ms-2"><i class="bi bi-telephone me-1"></i>@item.Phone</span>
+                                            }
+                                        </p>
+                                        <p class="fw-semibold mb-1 small">Subject: @item.Subject</p>
+                                        <p class="text-muted small mb-0 lh-sm">@item.Message</p>
+                                        @if (item.IsReplied && !string.IsNullOrEmpty(item.AdminReply))
+                                        {
+                                            <div class="mt-2 p-2 rounded" style="background:#f0fdf4;border-left:3px solid #16a34a">
+                                                <p class="text-muted small mb-0"><i class="bi bi-reply me-1 text-success"></i><strong>Your reply:</strong> @item.AdminReply</p>
+                                                @if (item.RepliedAt.HasValue)
+                                                {
+                                                    <p class="text-muted" style="font-size:0.7rem;margin-top:2px;margin-bottom:0">Sent @item.RepliedAt.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</p>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-md-end">
+                                <p class="text-muted small mb-3">
+                                    <i class="bi bi-clock me-1"></i>@item.SubmittedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                                </p>
+                                <div class="d-flex gap-2 justify-content-md-end flex-wrap">
+                                    @if (!item.IsRead)
+                                    {
+                                        <form asp-action="MarkRead" asp-route-id="@item.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mark as read">
+                                                <i class="bi bi-check2"></i> Read
+                                            </button>
+                                        </form>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-primary"
+                                            data-bs-toggle="modal" data-bs-target="#replyModal"
+                                            data-id="@item.Id" data-name="@item.Name" data-email="@item.Email" data-subject="@item.Subject">
+                                        <i class="bi bi-reply me-1"></i>Reply
+                                    </button>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Delete this inquiry?')">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Reply Modal -->
+<div class="modal fade" id="replyModal" tabindex="-1" aria-labelledby="replyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="replyModalLabel"><i class="bi bi-reply me-2"></i>Reply to Inquiry</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Reply" method="post" id="replyForm">
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="replyInquiryId" />
+                    <div class="mb-3 small text-muted">
+                        Replying to <strong id="replyName"></strong> (<span id="replyEmail"></span>) — <em id="replySubject"></em>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Your Reply <span class="text-danger">*</span></label>
+                        <textarea name="reply" class="form-control" rows="6" required
+                                  placeholder="Type your reply here…"></textarea>
+                        <div class="form-text small">This reply will be emailed to the user.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-1"></i>Send Reply
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var replyModal = document.getElementById('replyModal');
+        replyModal.addEventListener('show.bs.modal', function (e) {
+            var btn = e.relatedTarget;
+            document.getElementById('replyInquiryId').value = btn.dataset.id;
+            document.getElementById('replyName').textContent = btn.dataset.name;
+            document.getElementById('replyEmail').textContent = btn.dataset.email;
+            document.getElementById('replySubject').textContent = btn.dataset.subject;
+        });
+    </script>
+}

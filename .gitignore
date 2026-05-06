@@ -1,0 +1,27 @@
+# Added by code-review-graph
+.code-review-graph/
+
+# .NET build output
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+
+# User secrets (stored outside project, but just in case)
+secrets.json
+
+# Uploaded files and logs (runtime-generated)
+BookMyCab.Web/wwwroot/uploads/
+BookMyCab.Web/wwwroot/logs/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,76 @@
+@model BookMyCab.Web.ViewModels.DriverRegisterViewModel
+@{
+    ViewData["Title"] = "Driver Registration";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-person-badge me-2"></i>Register as a Driver</h5>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-muted mb-4">Complete your driver profile. Your application will be reviewed by our team.</p>
+                    <form asp-action="Register" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                        <h6 class="fw-bold mb-3 text-muted">License Information</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label asp-for="LicenseNumber" class="form-label small fw-semibold"></label>
+                                <input asp-for="LicenseNumber" class="form-control text-uppercase" placeholder="DL1420200012345" />
+                                <span asp-validation-for="LicenseNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="CabTypeId" class="form-label small fw-semibold"></label>
+                                <select asp-for="CabTypeId" class="form-select"
+                                        asp-items="@(new SelectList(Model.CabTypes, "Id", "Name"))">
+                                    <option value="">-- Select --</option>
+                                </select>
+                                <span asp-validation-for="CabTypeId" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <h6 class="fw-bold mb-3 text-muted">Vehicle Information</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label asp-for="VehicleMake" class="form-label small fw-semibold"></label>
+                                <input asp-for="VehicleMake" class="form-control" placeholder="Maruti" />
+                                <span asp-validation-for="VehicleMake" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="VehicleModel" class="form-label small fw-semibold"></label>
+                                <input asp-for="VehicleModel" class="form-control" placeholder="Swift Dzire" />
+                                <span asp-validation-for="VehicleModel" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="VehicleColor" class="form-label small fw-semibold"></label>
+                                <input asp-for="VehicleColor" class="form-control" placeholder="White" />
+                                <span asp-validation-for="VehicleColor" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="RegistrationNumber" class="form-label small fw-semibold"></label>
+                                <input asp-for="RegistrationNumber" class="form-control text-uppercase" placeholder="DL01AB1234" />
+                                <span asp-validation-for="RegistrationNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Year" class="form-label small fw-semibold"></label>
+                                <input asp-for="Year" class="form-control" type="number" />
+                                <span asp-validation-for="Year" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary fw-semibold">
+                            <i class="bi bi-send me-2"></i>Submit Application
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

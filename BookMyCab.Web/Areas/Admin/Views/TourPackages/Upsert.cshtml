@@ -1,0 +1,111 @@
+@model BookMyCab.Web.ViewModels.TourPackageViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add Tour Package" : "Edit Tour Package";
+    ViewData["HeroIcon"] = "bi-compass";
+    Layout = "_AdminLayout";
+}
+
+@section HeroActions {
+    <a href="/Admin/TourPackages" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+    @if (Model.Id != 0)
+    {
+        <a href="/Home/TourDetail/@Model.Id" target="_blank" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-eye me-1"></i>View on Site
+        </a>
+    }
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Upsert" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Name" class="form-label small fw-semibold"></label>
+                            <input asp-for="Name" class="form-control" placeholder="e.g. Kashi Darshan" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="IconClass" class="form-label small fw-semibold"></label>
+                            <input asp-for="IconClass" class="form-control" placeholder="bi-compass" />
+                            <span class="form-text text-muted small">Bootstrap Icons class</span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="ShortDescription" class="form-label small fw-semibold"></label>
+                            <input asp-for="ShortDescription" class="form-control" placeholder="One-line teaser shown on cards" />
+                            <span asp-validation-for="ShortDescription" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label small fw-semibold"></label>
+                            <textarea asp-for="Description" class="form-control" rows="4" placeholder="Full description shown on tour detail page"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Highlights" class="form-label small fw-semibold"></label>
+                            <textarea asp-for="Highlights" class="form-control" rows="2"
+                                      placeholder="Kashi Vishwanath Temple|Dashashwamedh Ghat|Sarnath"></textarea>
+                            <span class="form-text text-muted small">Separate items with <code>|</code></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="CoveredPlaces" class="form-label small fw-semibold"></label>
+                            <input asp-for="CoveredPlaces" class="form-control" placeholder="Varanasi|Sarnath" />
+                            <span class="form-text text-muted small">Separate places with <code>|</code></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="BasePrice" class="form-label small fw-semibold"></label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input asp-for="BasePrice" class="form-control" type="number" step="1" min="0" />
+                            </div>
+                            <span asp-validation-for="BasePrice" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="DurationHours" class="form-label small fw-semibold"></label>
+                            <div class="input-group">
+                                <input asp-for="DurationHours" class="form-control" type="number" min="1" />
+                                <span class="input-group-text">hrs</span>
+                            </div>
+                            <span asp-validation-for="DurationHours" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="MaxPassengers" class="form-label small fw-semibold"></label>
+                            <div class="input-group">
+                                <input asp-for="MaxPassengers" class="form-control" type="number" min="1" />
+                                <span class="input-group-text">pax</span>
+                            </div>
+                            <span asp-validation-for="MaxPassengers" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="ImageUrl" class="form-label small fw-semibold"></label>
+                            <input asp-for="ImageUrl" class="form-control" placeholder="https://... (optional)" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="SortOrder" class="form-label small fw-semibold"></label>
+                            <input asp-for="SortOrder" class="form-control" type="number" min="0" />
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label fw-semibold">Active (visible on website)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-3 justify-content-center">
+                        <button type="submit" class="btn btn-primary fw-semibold">
+                            <i class="bi bi-check2 me-2"></i>Save
+                        </button>
+                        <a href="/Admin/TourPackages" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

@@ -1,0 +1,174 @@
+@model BookMyCab.Web.ViewModels.ReviewViewModel
+@{
+    ViewData["Title"] = "Rate Your Trip";
+}
+
+@section Styles {
+<style>
+    .review-hero {
+        background: linear-gradient(135deg, #1a1f3c 0%, #2d3561 65%, #c77c00 100%);
+        padding: 2.5rem 0 4.5rem;
+        text-align: center;
+        color: #fff;
+    }
+    .review-hero .emoji { font-size: 3rem; line-height: 1; margin-bottom: .5rem; }
+
+    .review-card {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 24px 64px rgba(0,0,0,.13);
+        margin-top: -2.5rem;
+        overflow: hidden;
+    }
+
+    /* ── Star picker ── */
+    .star-picker {
+        display: flex;
+        justify-content: center;
+        gap: .5rem;
+    }
+    .star-picker .s-star {
+        font-size: 3rem;
+        line-height: 1;
+        color: #ddd;
+        cursor: pointer;
+        transition: color .12s, transform .1s;
+        user-select: none;
+    }
+    .star-picker .s-star.lit   { color: #f5a623; }
+    .star-picker .s-star:hover { transform: scale(1.2); }
+
+    /* ── Rating badge ── */
+    .rating-badge {
+        display: inline-block;
+        padding: .25rem 1.1rem;
+        border-radius: 20px;
+        font-size: .8rem;
+        font-weight: 700;
+        background: #fff8e1;
+        color: #c77c00;
+        letter-spacing: .02em;
+        min-width: 90px;
+        transition: opacity .18s;
+    }
+
+    /* ── Submit btn disabled look ── */
+    #submitBtn:disabled { opacity: .55; cursor: not-allowed; }
+</style>
+}
+
+<!-- Hero -->
+<div class="review-hero">
+    <div class="emoji">&#9971;</div>
+    <h4 class="fw-bold mb-1">Rate Your Trip</h4>
+    <p class="mb-0" style="color:rgba(255,255,255,.6);font-size:.95rem;">
+        Your feedback helps us serve you better
+    </p>
+</div>
+
+<div class="container pb-5" style="max-width:520px;">
+    <div class="review-card card">
+        <div class="card-body p-4 p-md-5">
+            <form asp-action="Review" method="post">
+                <input type="hidden" asp-for="BookingId" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                <!-- ── Stars ── -->
+                <div class="mb-4 text-center">
+                    <p class="fw-semibold text-dark mb-3">How was your experience?</p>
+
+                    <div class="star-picker mb-2" id="starPicker">
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            <span class="s-star" data-val="@i">&#9733;</span>
+                        }
+                    </div>
+
+                    <input type="hidden" asp-for="Rating" id="ratingInput" />
+
+                    <div style="min-height:2rem;" class="mt-2">
+                        <span class="rating-badge d-none" id="ratingBadge"></span>
+                    </div>
+
+                    <span asp-validation-for="Rating" class="text-danger small d-block mt-1"></span>
+                </div>
+
+                <hr class="my-4 text-muted opacity-25" />
+
+                <!-- ── Comment ── -->
+                <div class="mb-4">
+                    <label asp-for="Comment" class="form-label fw-semibold">
+                        <i class="bi bi-chat-left-text me-1 text-muted"></i>Comment
+                        <span class="text-muted fw-normal small ms-1">(Optional)</span>
+                    </label>
+                    <textarea asp-for="Comment" class="form-control" rows="3"
+                              placeholder="Tell us what you loved or what we can improve..."
+                              maxlength="500" id="commentArea"
+                              style="resize:vertical;"></textarea>
+                    <div class="text-end mt-1">
+                        <span style="font-size:.77rem;color:#bbb;">
+                            <span id="charCount">0</span>/500
+                        </span>
+                    </div>
+                </div>
+
+                <!-- ── Actions ── -->
+                <div class="d-flex gap-3 align-items-center">
+                    <button type="submit" class="btn btn-warning fw-bold flex-grow-1 py-2"
+                            id="submitBtn" disabled>
+                        <i class="bi bi-check2-circle me-2"></i>Submit Review
+                    </button>
+                    <a asp-action="Details" asp-route-id="@Model.BookingId"
+                       class="btn btn-outline-secondary px-4 py-2">
+                        Skip
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- tip -->
+    <p class="text-center text-muted small mt-4">
+        <i class="bi bi-shield-check me-1 text-success"></i>
+        Reviews are verified and help future passengers choose the right ride.
+    </p>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
+        const stars  = [...document.querySelectorAll('#starPicker .s-star')];
+        const input  = document.getElementById('ratingInput');
+        const badge  = document.getElementById('ratingBadge');
+        const btn    = document.getElementById('submitBtn');
+
+        function paint(upTo) {
+            stars.forEach((s, i) => s.classList.toggle('lit', i < upTo));
+        }
+        function showBadge(val) {
+            if (val > 0) { badge.textContent = LABELS[val]; badge.classList.remove('d-none'); }
+            else           badge.classList.add('d-none');
+        }
+
+        stars.forEach((star, idx) => {
+            star.addEventListener('mouseenter', () => paint(idx + 1));
+            star.addEventListener('click', () => {
+                const val = idx + 1;
+                input.value = val;
+                btn.disabled = false;
+                showBadge(val);
+                paint(val);
+            });
+        });
+
+        document.getElementById('starPicker').addEventListener('mouseleave', () => {
+            const cur = parseInt(input.value) || 0;
+            paint(cur);
+        });
+
+        document.getElementById('commentArea').addEventListener('input', function () {
+            document.getElementById('charCount').textContent = this.value.length;
+        });
+    </script>
+}

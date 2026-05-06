@@ -1,0 +1,74 @@
+@using BookMyCab.Domain.Entities
+@model IEnumerable<Booking>
+@{
+    ViewData["Title"] = "My Earnings";
+    dynamic summary = ViewBag.Summary;
+    dynamic driver = ViewBag.Driver;
+}
+
+<div class="container py-4">
+    <h4 class="fw-bold mb-4"><i class="bi bi-cash-coin me-2"></i>Earnings Dashboard</h4>
+
+    <div class="row g-4 mb-5">
+        <div class="col-sm-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3 bg-success text-white">
+                <div class="fs-2 fw-bold">₹@(((decimal)(summary?.TodayEarnings ?? 0m)).ToString("F0"))</div>
+                <div class="small">Today</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3 bg-primary text-white">
+                <div class="fs-2 fw-bold">₹@(((decimal)(summary?.WeekEarnings ?? 0m)).ToString("F0"))</div>
+                <div class="small">This Week</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3 bg-warning text-dark">
+                <div class="fs-2 fw-bold">₹@(((decimal)(summary?.MonthEarnings ?? 0m)).ToString("F0"))</div>
+                <div class="small">This Month</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3 bg-info text-white">
+                <div class="fs-2 fw-bold">@(summary?.TotalTrips ?? 0)</div>
+                <div class="small">Total Trips</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trips Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom py-3">
+            <h6 class="mb-0 fw-bold">Trip History</h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Booking #</th>
+                            <th>Customer</th>
+                            <th>Route</th>
+                            <th>Date</th>
+                            <th>Fare</th>
+                            <th>Your Share (80%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var trip in Model.Where(t => t.Status == BookMyCab.Domain.Enums.BookingStatus.Completed))
+                        {
+                            <tr>
+                                <td class="fw-semibold">#@trip.BookingNumber</td>
+                                <td>@trip.Customer?.FullName</td>
+                                <td class="small">@trip.PickupAddress → @(trip.DropAddress ?? "—")</td>
+                                <td class="small">@trip.CompletedAt?.ToString("dd MMM")</td>
+                                <td>₹@(trip.FinalFare?.ToString("F0") ?? "—")</td>
+                                <td class="fw-semibold text-success">₹@(((trip.FinalFare ?? 0) * 0.8m).ToString("F0"))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

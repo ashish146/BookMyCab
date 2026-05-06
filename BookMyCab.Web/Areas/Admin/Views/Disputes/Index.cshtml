@@ -1,0 +1,103 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model IEnumerable<Dispute>
+@{
+    ViewData["Title"] = "Dispute Resolution";
+    ViewData["HeroIcon"] = "bi-shield-exclamation";
+    ViewData["HeroSubtitle"] = "Manage and resolve booking disputes";
+    Layout = "_AdminLayout";
+    var currentStatus = ViewBag.Status as string;
+    var disputes = Model.ToList();
+}
+
+@section HeroActions {
+    @foreach (var s in new[] { ("", "All"), ("Open", "Open"), ("UnderReview", "Under Review"), ("Resolved", "Resolved"), ("Closed", "Closed") })
+    {
+        var isActive = currentStatus == (s.Item1 == "" ? null : s.Item1);
+        <a href="/Admin/Disputes?status=@s.Item1" class="btn btn-sm @(isActive ? "btn-primary" : "btn-outline-secondary") px-3">@s.Item2</a>
+    }
+}
+
+<div class="row g-3 mb-4">
+    @foreach (var (label, color, statusVal) in new[]
+    {
+        ("Open", "danger", "Open"),
+        ("Under Review", "warning", "UnderReview"),
+        ("Resolved", "success", "Resolved"),
+        ("Closed", "secondary", "Closed")
+    })
+    {
+        var cnt = disputes.Count(d => d.Status.ToString() == statusVal);
+        <div class="col-sm-6 col-lg-3">
+            <div class="card text-center p-3" style="border-radius:12px;border-left:4px solid var(--bs-@color);">
+                <div class="fs-2 fw-bold text-@color">@cnt</div>
+                <div class="small text-muted">@label</div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card" style="border-radius:16px;">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="disputeTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Booking</th>
+                        <th>Raised By</th>
+                        <th>Subject</th>
+                        <th>Status</th>
+                        <th>Raised On</th>
+                        <th>Resolved On</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in disputes)
+                    {
+                        var badgeClass = d.Status switch
+                        {
+                            DisputeStatus.Open => "bg-danger",
+                            DisputeStatus.UnderReview => "bg-warning text-dark",
+                            DisputeStatus.Resolved => "bg-success",
+                            DisputeStatus.Closed => "bg-secondary",
+                            _ => "bg-secondary"
+                        };
+                        <tr>
+                            <td class="fw-semibold text-muted small">D-@d.Id</td>
+                            <td>
+                                <a href="/Admin/Bookings/Details/@d.BookingId" class="text-decoration-none small fw-semibold">
+                                    #@d.Booking?.BookingNumber
+                                </a>
+                                <div class="small text-muted">@d.Booking?.Customer?.FullName</div>
+                            </td>
+                            <td class="small fw-semibold">@d.RaisedByUser?.FullName</td>
+                            <td>
+                                <span class="d-inline-block text-truncate small" style="max-width:200px;" title="@d.Subject">
+                                    @d.Subject
+                                </span>
+                            </td>
+                            <td><span class="badge @badgeClass">@d.Status</span></td>
+                            <td class="small text-muted">@d.CreatedAt.ToString("dd MMM yyyy")</td>
+                            <td class="small text-muted">
+                                @(d.ResolvedAt.HasValue ? d.ResolvedAt.Value.ToString("dd MMM yyyy") : "—")
+                            </td>
+                            <td>
+                                <a href="/Admin/Disputes/Details/@d.Id" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye me-1"></i>View
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    $('#disputeTable').DataTable({ pageLength: 25, order: [[5, 'desc']] });
+</script>
+}

@@ -1,0 +1,325 @@
+@model BookMyCab.Web.ViewModels.CustomerDashboardViewModel
+@using BookMyCab.Domain.Enums
+@{
+    ViewData["Title"] = "My Dashboard";
+    Layout = "_CustomerLayout";
+    var firstName = Model.FullName.Split(' ')[0];
+}
+
+<style>
+    .dash-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: .85rem;
+        margin-bottom: 1.25rem;
+    }
+
+    @@media (max-width: 991px) { .dash-stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @@media (max-width: 576px) { .dash-stats-grid { grid-template-columns: 1fr; } }
+
+    .dash-stat {
+        background: #fff; border-radius: 14px;
+        box-shadow: 0 4px 20px rgba(0,0,0,.06);
+        padding: 1rem 1.1rem;
+        display: flex; align-items: center; gap: .85rem;
+        border-left: 4px solid transparent;
+        transition: transform .18s;
+    }
+    .dash-stat:hover { transform: translateY(-2px); }
+
+    .dash-stat-icon {
+        width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    }
+
+    .dash-stat-label { font-size: .58rem; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #adb5bd; }
+    .dash-stat-value { font-size: 1.25rem; font-weight: 800; color: #1a1f3c; line-height: 1.1; }
+
+    /* Status badge */
+    .ride-badge {
+        font-size: .60rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: .4px;
+    }
+
+    .ride-card {
+        background: #fff; border-radius: 13px;
+        box-shadow: 0 3px 14px rgba(0,0,0,.06);
+        padding: .85rem 1rem; margin-bottom: .6rem;
+        transition: box-shadow .18s;
+    }
+
+    .ride-card:hover { box-shadow: 0 6px 22px rgba(0,0,0,.10); }
+
+    .route-line {
+        display: flex; align-items: center; gap: .4rem;
+        font-size: .76rem; color: #444; font-weight: 500;
+    }
+
+    .route-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .route-dot-pickup { background: #1a1f3c; }
+    .route-dot-drop   { background: #ffc107; }
+
+    .quick-action {
+        display: flex; flex-direction: column; align-items: center; gap: 6px;
+        background: #fff; border-radius: 14px;
+        box-shadow: 0 4px 18px rgba(0,0,0,.06);
+        padding: 1rem .75rem; text-decoration: none;
+        color: #1a1f3c; transition: all .2s; border: 2px solid transparent;
+    }
+
+    .quick-action:hover {
+        border-color: #ffc107;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(255,193,7,.2);
+        color: #1a1f3c;
+    }
+
+    .quick-action-icon {
+        width: 44px; height: 44px; border-radius: 11px;
+        display: flex; align-items: center; justify-content: center; font-size: 1.15rem;
+    }
+
+    .quick-action-label { font-size: .70rem; font-weight: 600; text-align: center; }
+
+    .section-title {
+        font-size: .65rem; font-weight: 700; letter-spacing: 1px;
+        text-transform: uppercase; color: #adb5bd; margin-bottom: .6rem;
+    }
+</style>
+
+<!-- Banner -->
+<div class="cp-banner position-relative">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3" style="position:relative;z-index:1;">
+        <div>
+            <p class="cp-banner-eyebrow">Customer Dashboard</p>
+            <h5 class="cp-banner-title mb-1">Welcome back, @firstName!</h5>
+            <p class="cp-banner-sub">Here's a snapshot of your BookMyCab activity</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <div class="cp-stat-chip">
+                <div class="cp-stat-chip-icon"><i class="bi bi-car-front-fill"></i></div>
+                <div>
+                    <div class="cp-stat-label">Total Rides</div>
+                    <div class="cp-stat-value">@Model.TotalRides</div>
+                </div>
+            </div>
+            <div class="cp-stat-chip">
+                <div class="cp-stat-chip-icon"><i class="bi bi-currency-rupee"></i></div>
+                <div>
+                    <div class="cp-stat-label">Total Spend</div>
+                    <div class="cp-stat-value">₹@Model.TotalSpend.ToString("N0")</div>
+                </div>
+            </div>
+            <div class="cp-stat-chip">
+                <div class="cp-stat-chip-icon"><i class="bi bi-calendar3"></i></div>
+                <div>
+                    <div class="cp-stat-label">Today</div>
+                    <div class="cp-stat-value">@DateTime.Now.ToString("dd MMM")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats row -->
+<div class="dash-stats-grid">
+    <div class="dash-stat" style="border-left-color:#6366f1;">
+        <div class="dash-stat-icon" style="background:#ede9fe;color:#6366f1;"><i class="bi bi-list-ul"></i></div>
+        <div>
+            <div class="dash-stat-label">Total Rides</div>
+            <div class="dash-stat-value">@Model.TotalRides</div>
+        </div>
+    </div>
+    <div class="dash-stat" style="border-left-color:#22c55e;">
+        <div class="dash-stat-icon" style="background:#dcfce7;color:#16a34a;"><i class="bi bi-check-circle-fill"></i></div>
+        <div>
+            <div class="dash-stat-label">Completed</div>
+            <div class="dash-stat-value">@Model.CompletedRides</div>
+        </div>
+    </div>
+    <div class="dash-stat" style="border-left-color:#ffc107;">
+        <div class="dash-stat-icon" style="background:#fff3cd;color:#e67e00;"><i class="bi bi-currency-rupee"></i></div>
+        <div>
+            <div class="dash-stat-label">Total Spend</div>
+            <div class="dash-stat-value">₹@Model.TotalSpend.ToString("N0")</div>
+        </div>
+    </div>
+    <div class="dash-stat" style="border-left-color:#0ea5e9;">
+        <div class="dash-stat-icon" style="background:#e0f2fe;color:#0284c7;"><i class="bi bi-signpost-split-fill"></i></div>
+        <div>
+            <div class="dash-stat-label">Km Travelled</div>
+            <div class="dash-stat-value">@Model.TotalDistanceKm.ToString("N0")</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<p class="section-title">Quick Actions</p>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-sm-3">
+        <a asp-controller="Booking" asp-action="Create" class="quick-action">
+            <div class="quick-action-icon" style="background:linear-gradient(135deg,#fff3cd,#ffeeba);color:#e67e00;">
+                <i class="bi bi-taxi-front-fill"></i>
+            </div>
+            <span class="quick-action-label">Book a Cab</span>
+        </a>
+    </div>
+    <div class="col-6 col-sm-3">
+        <a asp-controller="Booking" asp-action="Track" class="quick-action">
+            <div class="quick-action-icon" style="background:linear-gradient(135deg,#e0f2fe,#bae6fd);color:#0284c7;">
+                <i class="bi bi-geo-alt-fill"></i>
+            </div>
+            <span class="quick-action-label">Track Ride</span>
+        </a>
+    </div>
+    <div class="col-6 col-sm-3">
+        <a asp-controller="Customer" asp-action="Rides" class="quick-action">
+            <div class="quick-action-icon" style="background:linear-gradient(135deg,#dcfce7,#bbf7d0);color:#16a34a;">
+                <i class="bi bi-list-check"></i>
+            </div>
+            <span class="quick-action-label">My Rides</span>
+        </a>
+    </div>
+    <div class="col-6 col-sm-3">
+        <a asp-controller="Customer" asp-action="SavedAddresses" class="quick-action">
+            <div class="quick-action-icon" style="background:linear-gradient(135deg,#ede9fe,#ddd6fe);color:#7c3aed;">
+                <i class="bi bi-bookmark-heart-fill"></i>
+            </div>
+            <span class="quick-action-label">Saved Places</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Active / Upcoming Rides -->
+    <div class="col-lg-6">
+        <div class="cp-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                    <p class="section-title mb-0">Active & Upcoming</p>
+                    <h6 class="fw-bold mb-0" style="color:#1a1f3c;font-size:.90rem;">Current Bookings</h6>
+                </div>
+                <a asp-controller="Customer" asp-action="Rides"
+                   class="btn btn-sm btn-outline-secondary rounded-pill" style="font-size:.72rem;">View All</a>
+            </div>
+
+            @if (!Model.UpcomingBookings.Any())
+            {
+                <div class="text-center py-4">
+                    <i class="bi bi-calendar-x text-muted" style="font-size:2rem;"></i>
+                    <p class="text-muted mt-2 mb-1" style="font-size:.80rem;">No active bookings right now</p>
+                    <a asp-controller="Booking" asp-action="Create"
+                       class="btn btn-sm rounded-pill px-3 mt-1"
+                       style="background:linear-gradient(135deg,#ffc107,#e67e00);color:#fff;font-size:.75rem;">
+                        <i class="bi bi-plus me-1"></i>Book Now
+                    </a>
+                </div>
+            }
+            else
+            {
+                @foreach (var b in Model.UpcomingBookings)
+                {
+                    <div class="ride-card">
+                        <div class="d-flex align-items-start justify-content-between gap-2">
+                            <div class="flex-grow-1 overflow-hidden">
+                                <div class="route-line mb-1">
+                                    <div class="route-dot route-dot-pickup"></div>
+                                    <span class="text-truncate">@b.PickupAddress</span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(b.DropAddress))
+                                {
+                                    <div class="route-line">
+                                        <div class="route-dot route-dot-drop"></div>
+                                        <span class="text-truncate">@b.DropAddress</span>
+                                    </div>
+                                }
+                                <div class="mt-1" style="font-size:.63rem;color:#adb5bd;">
+                                    <i class="bi bi-clock me-1"></i>@b.ScheduledAt.ToString("dd MMM, hh:mm tt")
+                                    &nbsp;&middot;&nbsp;@b.CabType.Name
+                                </div>
+                            </div>
+                            <div class="text-end flex-shrink-0">
+                                @{
+                                    var (bg, txt) = b.Status switch {
+                                        BookingStatus.Confirmed      => ("#dcfce7","#16a34a"),
+                                        BookingStatus.DriverAssigned => ("#e0f2fe","#0284c7"),
+                                        BookingStatus.OnTrip         => ("#fff3cd","#e67e00"),
+                                        _                            => ("#f3f4f6","#6b7280")
+                                    };
+                                }
+                                <span class="ride-badge" style="background:@bg;color:@txt;">@b.Status</span>
+                                <div class="mt-1" style="font-size:.70rem;font-weight:700;color:#1a1f3c;">
+                                    ₹@b.EstimatedFare.ToString("N0")
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Recent Rides -->
+    <div class="col-lg-6">
+        <div class="cp-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                    <p class="section-title mb-0">History</p>
+                    <h6 class="fw-bold mb-0" style="color:#1a1f3c;font-size:.90rem;">Recent Rides</h6>
+                </div>
+                <a asp-controller="Customer" asp-action="Rides"
+                   class="btn btn-sm btn-outline-secondary rounded-pill" style="font-size:.72rem;">View All</a>
+            </div>
+
+            @if (!Model.RecentBookings.Any())
+            {
+                <div class="text-center py-4">
+                    <i class="bi bi-car-front text-muted" style="font-size:2rem;"></i>
+                    <p class="text-muted mt-2 mb-0" style="font-size:.80rem;">No rides yet — book your first one!</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var b in Model.RecentBookings)
+                {
+                    <div class="ride-card">
+                        <div class="d-flex align-items-start justify-content-between gap-2">
+                            <div class="flex-grow-1 overflow-hidden">
+                                <div class="route-line mb-1">
+                                    <div class="route-dot route-dot-pickup"></div>
+                                    <span class="text-truncate">@b.PickupAddress</span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(b.DropAddress))
+                                {
+                                    <div class="route-line">
+                                        <div class="route-dot route-dot-drop"></div>
+                                        <span class="text-truncate">@b.DropAddress</span>
+                                    </div>
+                                }
+                                <div class="mt-1" style="font-size:.63rem;color:#adb5bd;">
+                                    <i class="bi bi-calendar3 me-1"></i>@b.CreatedAt.ToString("dd MMM yyyy")
+                                    &nbsp;&middot;&nbsp;#@b.BookingNumber
+                                </div>
+                            </div>
+                            <div class="text-end flex-shrink-0">
+                                @{
+                                    var (bg2, txt2) = b.Status switch {
+                                        BookingStatus.Completed  => ("#dcfce7","#16a34a"),
+                                        BookingStatus.Cancelled  => ("#fee2e2","#dc2626"),
+                                        BookingStatus.OnTrip     => ("#fff3cd","#e67e00"),
+                                        _                        => ("#f3f4f6","#6b7280")
+                                    };
+                                }
+                                <span class="ride-badge" style="background:@bg2;color:@txt2;">@b.Status</span>
+                                <div class="mt-1" style="font-size:.70rem;font-weight:700;color:#1a1f3c;">
+                                    ₹@((b.FinalFare ?? b.EstimatedFare).ToString("N0"))
+                                </div>
+                                <a asp-controller="Booking" asp-action="Details" asp-route-id="@b.Id"
+                                   style="font-size:.62rem;color:#0284c7;text-decoration:none;">Details →</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

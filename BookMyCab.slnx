@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="BookMyCab.Application/BookMyCab.Application.csproj" />
+  <Project Path="BookMyCab.Domain/BookMyCab.Domain.csproj" />
+  <Project Path="BookMyCab.Infrastructure/BookMyCab.Infrastructure.csproj" />
+  <Project Path="BookMyCab.Web/BookMyCab.Web.csproj" />
+</Solution>

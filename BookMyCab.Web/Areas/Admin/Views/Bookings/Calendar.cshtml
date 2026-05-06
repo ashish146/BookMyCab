@@ -1,0 +1,72 @@
+@model IEnumerable<object>
+@{
+    ViewData["Title"] = "Bookings Calendar";
+    ViewData["HeroIcon"] = "bi-calendar3";
+    ViewData["HeroSubtitle"] = "Month and week view of all scheduled bookings";
+    Layout = "_AdminLayout";
+}
+
+@section HeroActions {
+    <a href="/Admin/Bookings" class="btn btn-light btn-sm px-3">
+        <i class="bi bi-list-ul me-1"></i>List View
+    </a>
+}
+
+@section Styles {
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet" />
+<style>
+    #calendar { font-family: 'Poppins', sans-serif; }
+    .fc-toolbar-title { font-size: 1.1rem !important; font-weight: 700 !important; }
+    .fc-event { border-radius: 6px !important; font-size: 0.78rem !important; cursor: pointer; }
+    .fc-daygrid-event { padding: 2px 5px !important; }
+    .fc-button-primary { background: var(--accent) !important; border-color: var(--accent) !important; font-size: 0.82rem !important; }
+    .fc-button-primary:hover { background: #4f46e5 !important; }
+    .calendar-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--border); background: #fafbff; border-radius: 0 0 16px 16px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+</style>
+}
+
+<div class="card" style="border-radius:16px;overflow:hidden;">
+    <div class="card-body p-4" id="calendarWrapper">
+        <div id="calendar"></div>
+    </div>
+    <div class="calendar-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#94a3b8"></div>Pending</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>Confirmed</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#6366f1"></div>Driver Assigned</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>On Trip</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>Completed</div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script>
+const events = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model));
+
+document.addEventListener('DOMContentLoaded', function() {
+    const cal = new FullCalendar.Calendar(document.getElementById('calendar'), {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+        },
+        events: events,
+        eventClick: function(info) {
+            if (info.event.url) {
+                info.jsEvent.preventDefault();
+                window.location.href = info.event.url;
+            }
+        },
+        eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+        height: 'auto',
+        nowIndicator: true,
+        dayMaxEvents: 4,
+        eventDisplay: 'block'
+    });
+    cal.render();
+});
+</script>
+}

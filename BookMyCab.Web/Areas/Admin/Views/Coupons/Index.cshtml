@@ -1,0 +1,129 @@
+@using BookMyCab.Domain.Entities
+@model IEnumerable<Coupon>
+@{
+    ViewData["Title"] = "Coupons";
+    Layout = "_AdminLayout";
+    var all      = Model.ToList();
+    var active   = all.Count(c => c.IsActive && c.ValidTo >= DateTime.Today);
+    var expired  = all.Count(c => c.ValidTo < DateTime.Today);
+    var inactive = all.Count(c => !c.IsActive);
+    var totalUsage = all.Sum(c => c.UsageCount);
+    ViewData["HeroIcon"] = "bi-ticket-perforated";
+    ViewData["HeroSubtitle"] = $"{all.Count} coupon(s) configured";
+}
+
+@section HeroActions {
+    <a asp-controller="Coupons" asp-action="Upsert" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Add Coupon
+    </a>
+}
+
+<!-- Hero Stats -->
+<div class="page-stats">
+    <div class="stat-card">
+        <div class="stat-card-icon sci-primary"><i class="bi bi-ticket-perforated"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@all.Count</div>
+            <div class="stat-card-label">Total</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-success"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@active</div>
+            <div class="stat-card-label">Active</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-danger"><i class="bi bi-clock"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@expired</div>
+            <div class="stat-card-label">Expired</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-warning"><i class="bi bi-graph-up"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@totalUsage</div>
+            <div class="stat-card-label">Total Uses</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 admin-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Description</th>
+                    <th>Discount</th>
+                    <th>Min Order</th>
+                    <th>Valid Until</th>
+                    <th>Usage</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in all)
+                {
+                    var isActive = c.IsActive && c.ValidTo >= DateTime.Today;
+                    <tr>
+                        <td>
+                            <span class="fw-bold" style="color:var(--accent);font-family:monospace;font-size:0.88rem;letter-spacing:1px;">@c.Code</span>
+                        </td>
+                        <td class="small text-muted">@c.Description</td>
+                        <td class="fw-semibold">
+                            @if (c.IsPercentage)
+                            {
+                                <span>@c.DiscountValue%</span>
+                                @if (c.MaxDiscountAmount.HasValue)
+                                {
+                                    <small class="text-muted d-block" style="font-size:0.70rem;">max ₹@c.MaxDiscountAmount</small>
+                                }
+                            }
+                            else
+                            {
+                                <span>₹@c.DiscountValue</span>
+                            }
+                        </td>
+                        <td class="small">₹@c.MinOrderAmount</td>
+                        <td class="small @(c.ValidTo < DateTime.Today ? "text-danger fw-semibold" : "text-muted")">
+                            @c.ValidTo.ToString("dd MMM yyyy")
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="fw-semibold">@c.UsageCount</span>
+                                <span class="text-muted small">/ @(c.UsageLimit?.ToString() ?? "∞")</span>
+                            </div>
+                            @if (c.UsageLimit.HasValue && c.UsageLimit.Value > 0)
+                            {
+                                <div class="progress mt-1" style="height:3px;border-radius:2px;">
+                                    <div class="progress-bar" style="background:var(--accent);width:@(Math.Min(c.UsageCount * 100 / c.UsageLimit.Value, 100))%"></div>
+                                </div>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge bg-@(isActive ? "success" : "secondary")">@(isActive ? "Active" : "Inactive")</span>
+                        </td>
+                        <td>
+                            <div class="action-btns">
+                                <a asp-controller="Coupons" asp-action="Upsert" asp-route-id="@c.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil me-1"></i>Edit
+                                </a>
+                                <form asp-controller="Coupons" asp-action="Delete" method="post" style="display:inline">
+                                    <input type="hidden" name="id" value="@c.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger confirm-delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

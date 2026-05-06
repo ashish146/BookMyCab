@@ -1,0 +1,2352 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model Booking
+@{
+    ViewData["Title"] = $"Booking #{Model.BookingNumber}";
+    Layout = "_AdminLayout";
+    var statusColor = Model.Status switch {
+        BookingStatus.Completed      => "success",
+        BookingStatus.Cancelled      => "danger",
+        BookingStatus.OnTrip         => "info",
+        BookingStatus.Confirmed      => "primary",
+        BookingStatus.DriverAssigned => "primary",
+        _                            => "secondary"
+    };
+    var statusGradient = Model.Status switch {
+        BookingStatus.Completed      => "linear-gradient(135deg,#059669,#10b981)",
+        BookingStatus.Cancelled      => "linear-gradient(135deg,#dc2626,#ef4444)",
+        BookingStatus.OnTrip         => "linear-gradient(135deg,#0891b2,#06b6d4)",
+        BookingStatus.Confirmed      => "linear-gradient(135deg,#4f46e5,#6366f1)",
+        BookingStatus.DriverAssigned => "linear-gradient(135deg,#7c3aed,#8b5cf6)",
+        _                            => "linear-gradient(135deg,#475569,#64748b)"
+    };
+    ViewData["HeroIcon"] = "bi-journal-text";
+    ViewData["HeroSubtitle"] = $"Created {Model.CreatedAt:dd MMM yyyy, HH:mm}";
+}
+
+@section HeroActions {
+    <a href="/Admin/Bookings" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+    <span class="badge bg-@statusColor" id="statusBadge">@Model.Status</span>
+    @if (Model.Status == BookingStatus.Completed)
+    {
+        <a asp-controller="Bookings" asp-action="Invoice" asp-route-id="@Model.Id"
+           class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Invoice PDF
+        </a>
+    }
+}
+
+@section Styles {
+<style>
+/* ── Tokens ─────────────────────────────────── */
+:root {
+  --bk-radius: 16px;
+  --bk-radius-sm: 10px;
+  --bk-shadow: 0 2px 12px rgba(0,0,0,.06);
+  --bk-shadow-hover: 0 8px 32px rgba(0,0,0,.12);
+}
+
+/* ── Section label ──────────────────────────── */
+.sec-label {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 20px;
+}
+.sec-label-bar {
+  width: 3px; height: 16px; border-radius: 2px; flex-shrink: 0;
+}
+.sec-label-text {
+  font-size: .65rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--text-muted);
+}
+
+/* ── Route card ─────────────────────────────── */
+.route-card {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%);
+  border-radius: var(--bk-radius);
+  padding: 28px 28px 24px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.route-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 70% 20%, rgba(99,102,241,.25) 0%, transparent 70%);
+  pointer-events: none;
+}
+.route-card-badge {
+  position: absolute; top: 18px; right: 18px;
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 100px;
+  padding: 5px 14px;
+  font-size: .72rem; font-weight: 700;
+  color: rgba(255,255,255,.8);
+  letter-spacing: .5px;
+  backdrop-filter: blur(8px);
+}
+.copy-btn {
+  background: none; border: none; padding: 0;
+  color: rgba(255,255,255,.5); cursor: pointer;
+  font-size: .8rem; line-height: 1;
+  transition: color .15s;
+}
+.copy-btn:hover { color: #fff; }
+.maps-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: .72rem; font-weight: 600;
+  color: rgba(255,255,255,.45);
+  text-decoration: none;
+  transition: color .15s;
+  margin-top: 4px;
+}
+.maps-link:hover { color: #6ee7b7; }
+.maps-link-drop:hover { color: #fca5a5; }
+.maps-full-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 18px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: .75rem; font-weight: 600;
+  color: rgba(255,255,255,.7);
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+  transition: background .15s, color .15s;
+}
+.maps-full-btn:hover { background: rgba(255,255,255,.14); color: #fff; }
+.route-label {
+  font-size: .6rem; font-weight: 700; letter-spacing: 1.2px;
+  text-transform: uppercase; margin-bottom: 6px;
+  display: flex; align-items: center; gap: 6px;
+}
+.route-value {
+  font-size: .93rem; font-weight: 500; line-height: 1.45;
+}
+.route-dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+}
+.route-line {
+  width: 2px; height: 40px; margin: 4px 5px;
+  background: repeating-linear-gradient(to bottom,
+    rgba(255,255,255,.25) 0px, rgba(255,255,255,.25) 5px,
+    transparent 5px, transparent 10px);
+}
+
+/* ── Route card two-panel split ─────────────── */
+.route-card-panels {
+  display: flex; gap: 0; align-items: stretch;
+}
+.route-panel-left {
+  flex: 1 1 55%; padding-right: 24px;
+}
+.route-panel-divider {
+  width: 1px; flex-shrink: 0;
+  background: rgba(255,255,255,.1);
+  margin: 4px 0;
+}
+.route-panel-right {
+  flex: 1 1 45%; padding-left: 24px;
+  display: flex; flex-direction: column; justify-content: center;
+}
+@@media (max-width: 640px) {
+  .route-card-panels { flex-direction: column; }
+  .route-panel-left  { padding-right: 0; padding-bottom: 20px; }
+  .route-panel-divider { width: 100%; height: 1px; margin: 0; }
+  .route-panel-right { padding-left: 0; padding-top: 20px; }
+}
+
+/* ── Trip stat chips ────────────────────────── */
+.stat-chips-label {
+  font-size: .58rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.2px; color: rgba(255,255,255,.35);
+  margin-bottom: 6px; padding-left: 2px;
+}
+.stat-chips {
+  display: flex; gap: 10px; flex-wrap: wrap;
+}
+.stat-chip {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 10px;
+  padding: 8px 14px;
+  backdrop-filter: blur(8px);
+}
+.stat-chip-icon {
+  width: 28px; height: 28px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .75rem;
+}
+.stat-chip-lbl { font-size: .6rem; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: rgba(255,255,255,.5); }
+.stat-chip-val { font-size: .82rem; font-weight: 700; color: #fff; margin-top: 1px; }
+
+/* ── Info fields grid ───────────────────────── */
+.info-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.info-cell {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--bk-radius-sm);
+  padding: 13px 15px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.info-cell:hover { border-color: #c7d2fe; box-shadow: 0 2px 8px rgba(99,102,241,.08); }
+.info-cell.full { grid-column: 1 / -1; }
+.info-lbl {
+  font-size: .62rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .9px; color: var(--text-muted); margin-bottom: 5px;
+  display: flex; align-items: center; gap: 5px;
+}
+.info-val {
+  font-size: .875rem; font-weight: 600; color: var(--text-main); line-height: 1.4;
+}
+
+/* ── Driver card ────────────────────────────── */
+.driver-hero {
+  display: flex; align-items: center; gap: 16px;
+  background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+  border-radius: var(--bk-radius-sm);
+  padding: 18px;
+  margin-bottom: 18px;
+  border: 1px solid #dbeafe;
+}
+.driver-avatar {
+  width: 60px; height: 60px; border-radius: 14px;
+  object-fit: cover; border: 3px solid #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,.12); flex-shrink: 0;
+}
+.driver-avatar-placeholder {
+  width: 60px; height: 60px; border-radius: 14px;
+  background: linear-gradient(135deg, #6366f1, #06b6d4);
+  color: #fff; font-size: 1.4rem; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 12px rgba(99,102,241,.3); flex-shrink: 0;
+}
+.driver-name { font-size: .98rem; font-weight: 800; color: var(--text-main); }
+.driver-stars { color: #f59e0b; font-size: .72rem; }
+.driver-rating-num { font-size: .75rem; color: var(--text-muted); margin-left: 4px; font-weight: 600; }
+
+/* ── Timeline (horizontal) ──────────────────── */
+.timeline-wrap {
+  display: flex; overflow-x: auto;
+  padding: 4px 0 12px; position: relative;
+}
+.timeline-wrap::before {
+  content: ''; position: absolute;
+  top: 15px; left: 11px; right: 11px;
+  height: 2px; background: #e2e8f0; border-radius: 2px;
+}
+.tl-item {
+  display: flex; flex-direction: column; align-items: center;
+  flex: 1; min-width: 130px; padding: 0 8px; text-align: center;
+}
+.tl-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 3px solid #fff; z-index: 1;
+  position: relative; margin-bottom: 10px; flex-shrink: 0;
+}
+.tl-dot.d-success  { background: #10b981; box-shadow: 0 0 0 3px #d1fae5; }
+.tl-dot.d-danger   { background: #ef4444; box-shadow: 0 0 0 3px #fee2e2; }
+.tl-dot.d-info     { background: #06b6d4; box-shadow: 0 0 0 3px #cffafe; }
+.tl-dot.d-primary  { background: #6366f1; box-shadow: 0 0 0 3px #e0e7ff; }
+.tl-dot.d-warning  { background: #f59e0b; box-shadow: 0 0 0 3px #fef3c7; }
+.tl-dot.d-secondary{ background: #94a3b8; box-shadow: 0 0 0 3px #f1f5f9; }
+.tl-status-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: .75rem; font-weight: 700; padding: 3px 10px;
+  border-radius: 100px; margin-bottom: 4px;
+}
+.chip-success  { background: #d1fae5; color: #065f46; }
+.chip-danger   { background: #fee2e2; color: #991b1b; }
+.chip-info     { background: #cffafe; color: #155e75; }
+.chip-primary  { background: #e0e7ff; color: #3730a3; }
+.chip-warning  { background: #fef3c7; color: #92400e; }
+.chip-secondary{ background: #f1f5f9; color: #475569; }
+.tl-date       { font-size: .75rem; color: var(--text-muted); }
+.tl-remark     { font-size: .73rem; color: var(--text-muted); font-style: italic; margin-top: 5px;
+  background: #f8fafc; border: 1px solid #e2e8f0; padding: 4px 8px; border-radius: 4px; }
+
+/* ── Fare card ──────────────────────────────── */
+.fare-hero {
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  border-radius: var(--bk-radius-sm);
+  padding: 20px;
+  margin-bottom: 16px;
+  text-align: center;
+  position: relative; overflow: hidden;
+}
+.fare-hero::before {
+  content: '₹';
+  position: absolute; right: -8px; top: -12px;
+  font-size: 6rem; font-weight: 900; color: rgba(255,255,255,.06);
+  line-height: 1;
+}
+.fare-lbl { font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: rgba(255,255,255,.65); }
+.fare-amount { font-size: 2.4rem; font-weight: 900; color: #fff; line-height: 1.1; margin: 4px 0; }
+.fare-sub { font-size: .72rem; color: rgba(255,255,255,.6); }
+/* ── Fare hero 3-column payment summary ──── */
+.fare-hero-grid { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 0; margin-bottom: 6px; }
+.fare-hero-col { text-align: center; }
+.fare-hero-divider { width: 1px; height: 38px; background: rgba(255,255,255,.2); margin: 0 4px; }
+.fare-hero-lbl { font-size: .58rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,.6); }
+.fare-hero-val { font-size: 1.15rem; font-weight: 900; color: #fff; line-height: 1.15; margin: 3px 0; }
+.fare-hero-val.val-paid { color: #6ee7b7; }
+.fare-hero-val.val-due  { color: #fcd34d; }
+.fare-hero-val.val-clear { color: #6ee7b7; }
+/* ── Partial payment summary box ─────────── */
+.partial-pay-box {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1.5px solid #fcd34d; border-radius: var(--bk-radius-sm);
+  padding: 14px 16px; margin-top: 14px;
+}
+.partial-pay-title { font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #92400e; margin-bottom: 10px; }
+.partial-pay-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.partial-pay-item { background: #fff; border-radius: 6px; padding: 8px 10px; text-align: center; border: 1px solid #fde68a; }
+.partial-pay-item-lbl { font-size: .58rem; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: #92400e; }
+.partial-pay-item-val { font-size: .95rem; font-weight: 900; margin-top: 2px; }
+.ppv-total { color: #1e293b; }
+.ppv-paid  { color: #059669; }
+.ppv-due   { color: #d97706; }
+
+/* ── Fare breakdown table ─────────────────── */
+.fare-table { border-collapse: collapse; width: 100%; font-size: .82rem; }
+.fare-table tr { border-bottom: 1px dashed var(--border); }
+.fare-table tr:last-child { border-bottom: none; }
+.fare-table td { padding: 9px 6px; vertical-align: middle; }
+.ft-label { color: var(--text-main); font-weight: 500; }
+.ft-label i { width: 16px; text-align: center; margin-right: 5px; color: #6366f1; }
+.ft-note { font-size: .68rem; font-weight: 400; color: #94a3b8; margin-left: 4px; }
+.ft-value { text-align: right; font-weight: 700; color: var(--text-main); white-space: nowrap; min-width: 90px; }
+.ft-add { color: #0ea5e9; }
+.ft-discount { color: #10b981; }
+.ft-extra { color: #d97706; }
+.ft-sep { border-top: 2px solid var(--border) !important; border-bottom: none !important; }
+.ft-sep td { padding-top: 12px; }
+.ft-pay-label { font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--text-muted); }
+.ft-pay-val { font-size: .875rem; font-weight: 700; color: var(--text-main); text-align: right; }
+
+/* ── Update status form ─────────────────────── */
+.action-card {
+  border-radius: var(--bk-radius);
+  border: 2px solid #fde68a;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  overflow: hidden;
+}
+.action-card-head {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.action-card-head .icon-wrap {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: .85rem;
+}
+.action-card-head .title {
+  font-size: .75rem; font-weight: 800; color: #fff;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.action-card-body { padding: 20px; }
+
+.status-pill-group { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.status-pill {
+  border: 2px solid transparent;
+  border-radius: 100px;
+  padding: 6px 16px;
+  font-size: .78rem; font-weight: 700;
+  cursor: pointer; transition: all .15s;
+  background: #fff;
+}
+.status-pill:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+.status-pill.active { color: #fff; }
+.status-pill:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+  filter: grayscale(40%);
+}
+.pill-Pending        { border-color: #94a3b8; color: #64748b; }
+.pill-Pending.active { background: #64748b; border-color: #64748b; }
+.pill-Confirmed        { border-color: #6366f1; color: #6366f1; }
+.pill-Confirmed.active { background: #6366f1; border-color: #6366f1; }
+.pill-DriverAssigned        { border-color: #8b5cf6; color: #7c3aed; }
+.pill-DriverAssigned.active { background: #8b5cf6; border-color: #8b5cf6; }
+.pill-OnTrip        { border-color: #06b6d4; color: #0891b2; }
+.pill-OnTrip.active { background: #06b6d4; border-color: #06b6d4; }
+.pill-Completed        { border-color: #10b981; color: #059669; }
+.pill-Completed.active { background: #10b981; border-color: #10b981; }
+.pill-Cancelled        { border-color: #ef4444; color: #dc2626; }
+.pill-Cancelled.active { background: #ef4444; border-color: #ef4444; }
+
+.action-textarea {
+  border-radius: 10px; border: 1px solid #e2e8f0;
+  background: #fff;
+  font-size: .875rem; resize: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.action-textarea:focus {
+  border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.12);
+}
+.action-textarea.danger-focus:focus {
+  border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.12);
+}
+
+.btn-update {
+  border: none; border-radius: 10px;
+  padding: 11px 26px; font-size: .875rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 7px;
+  transition: all .2s; cursor: pointer;
+}
+.btn-update:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+.btn-update.primary { background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; }
+.btn-update.danger  { background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff; }
+
+/* ── Coupon & instructions ──────────────────── */
+.coupon-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  border: 1.5px dashed #34d399;
+  border-radius: 10px; padding: 10px 16px;
+  font-size: .875rem; font-weight: 800; color: #065f46;
+}
+.instructions-box {
+  background: #f0f9ff; border: 1px solid #bae6fd;
+  border-left: 3px solid #0ea5e9;
+  border-radius: 0 8px 8px 0;
+  padding: 12px 14px;
+  font-size: .875rem; color: var(--text-main); line-height: 1.6;
+}
+
+/* ── Weather card ───────────────────────────── */
+.weather-panel {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 1px solid #bae6fd;
+  border-radius: var(--bk-radius-sm);
+  padding: 18px;
+  height: 100%;
+}
+.weather-panel.drop-panel {
+  background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%);
+  border-color: #fed7aa;
+}
+.weather-temp {
+  font-size: 2.2rem; font-weight: 900; line-height: 1;
+}
+.weather-icon-big { font-size: 1.9rem; line-height: 1; }
+.weather-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: .72rem; font-weight: 700; padding: 3px 10px;
+  border-radius: 100px;
+  background: rgba(14,165,233,.12); color: #0284c7;
+}
+.weather-badge.drop-badge { background: rgba(245,158,11,.12); color: #b45309; }
+.weather-detail-row {
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+}
+.weather-detail-chip {
+  display: flex; align-items: center; gap: 5px;
+  background: rgba(255,255,255,.65);
+  border: 1px solid rgba(0,0,0,.07);
+  border-radius: 8px; padding: 5px 10px;
+  font-size: .75rem; font-weight: 600; color: #334155;
+}
+
+/* ── Payment status banner ──────────────────── */
+.payment-banner {
+  border-radius: var(--bk-radius-sm);
+  padding: 16px 18px; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 14px;
+}
+.payment-banner-icon {
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+}
+.payment-banner-lbl { font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+.payment-banner-title { font-size: 1rem; font-weight: 800; line-height: 1.2; margin: 2px 0; }
+.payment-banner-sub { font-size: .72rem; font-weight: 500; }
+.pb-paid     { background:#ecfdf5; border:1.5px solid #6ee7b7; }
+.pb-paid .payment-banner-icon { background:#d1fae5; color:#059669; }
+.pb-paid .payment-banner-lbl,.pb-paid .payment-banner-sub { color:#065f46; }
+.pb-paid .payment-banner-title { color:#047857; }
+.pb-partial  { background:#fffbeb; border:1.5px solid #fcd34d; }
+.pb-partial .payment-banner-icon { background:#fef3c7; color:#d97706; }
+.pb-partial .payment-banner-lbl,.pb-partial .payment-banner-sub { color:#92400e; }
+.pb-partial .payment-banner-title { color:#b45309; }
+.pb-pending  { background:#f8fafc; border:1.5px solid #e2e8f0; }
+.pb-pending .payment-banner-icon { background:#f1f5f9; color:#64748b; }
+.pb-pending .payment-banner-lbl,.pb-pending .payment-banner-sub { color:#475569; }
+.pb-pending .payment-banner-title { color:#334155; }
+.pb-refunded { background:#eff6ff; border:1.5px solid #bfdbfe; }
+.pb-refunded .payment-banner-icon { background:#dbeafe; color:#2563eb; }
+.pb-refunded .payment-banner-lbl,.pb-refunded .payment-banner-sub { color:#1e40af; }
+.pb-refunded .payment-banner-title { color:#1d4ed8; }
+.pb-failed   { background:#fff1f2; border:1.5px solid #fecdd3; }
+.pb-failed .payment-banner-icon { background:#fee2e2; color:#dc2626; }
+.pb-failed .payment-banner-lbl,.pb-failed .payment-banner-sub { color:#991b1b; }
+.pb-failed .payment-banner-title { color:#b91c1c; }
+
+/* ── Action card tint variants ──────────────── */
+.action-card-teal { border-color:#a7f3d0; background:linear-gradient(135deg,#f0fdf4,#ecfdf5); }
+.action-card-teal .action-card-head { background:linear-gradient(135deg,#059669,#10b981); }
+.action-card-blue { border-color:#bae6fd; background:linear-gradient(135deg,#f0f9ff,#e0f2fe); }
+.action-card-blue .action-card-head { background:linear-gradient(135deg,#0369a1,#0891b2); }
+
+/* ── Audit trail ────────────────────────────── */
+.audit-entry {
+  display:flex; gap:14px; align-items:flex-start;
+  padding:12px 0; border-bottom:1px dashed var(--border);
+}
+.audit-entry:last-child { border-bottom:none; padding-bottom:0; }
+.audit-scroll {
+  max-height:480px; overflow-y:auto; padding-right:4px;
+  scrollbar-width:thin; scrollbar-color:#c7d2fe #f1f5f9;
+}
+.audit-scroll::-webkit-scrollbar { width:5px; }
+.audit-scroll::-webkit-scrollbar-track { background:#f1f5f9; border-radius:4px; }
+.audit-scroll::-webkit-scrollbar-thumb { background:#c7d2fe; border-radius:4px; }
+.audit-scroll::-webkit-scrollbar-thumb:hover { background:#a5b4fc; }
+.audit-dot {
+  width:34px; height:34px; border-radius:10px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:.85rem;
+}
+.audit-action { font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--text-muted); }
+.audit-desc   { font-size:.82rem; font-weight:600; color:var(--text-main); margin:2px 0; }
+.audit-meta   { font-size:.7rem; color:var(--text-muted); }
+.audit-diff-toggle {
+  display:inline-flex; align-items:center; gap:4px; margin-top:6px;
+  font-size:.68rem; font-weight:600; color:#6366f1;
+  background:rgba(99,102,241,.08); border:1px solid rgba(99,102,241,.25);
+  border-radius:6px; padding:3px 10px; cursor:pointer; transition:background .15s;
+}
+.audit-diff-toggle:hover { background:rgba(99,102,241,.15); }
+.audit-diff-toggle.open  { color:#059669; background:rgba(16,185,129,.08); border-color:rgba(16,185,129,.3); }
+.audit-diff-table {
+  margin-top:6px; border-radius:8px; overflow:hidden;
+  border:1px solid #e2e8f0; font-size:.7rem; font-family:monospace;
+}
+.audit-diff-table table { width:100%; border-collapse:collapse; }
+.audit-diff-table th {
+  background:#f1f5f9; color:var(--text-muted); font-size:.62rem; font-weight:700;
+  text-transform:uppercase; letter-spacing:.6px; padding:5px 10px; text-align:left;
+}
+.audit-diff-table td { padding:5px 10px; vertical-align:middle; }
+.audit-diff-table tbody tr:not(:last-child) td { border-bottom:1px solid #f1f5f9; }
+.audit-diff-field { color:#475569; font-weight:700; white-space:nowrap; }
+.audit-diff-old   { color:#b91c1c; background:#fff5f5; }
+.audit-diff-new   { color:#065f46; background:#f0fdf4; }
+.audit-diff-null  { color:#94a3b8; font-style:italic; }
+
+/* ── Payment method toggle ──────────────────── */
+.pay-method-group { display:flex; gap:8px; }
+.pay-method-btn {
+  flex:1; padding:9px 0; border:2px solid #e2e8f0; border-radius:10px;
+  background:#fff; font-size:.8rem; font-weight:700; cursor:pointer; text-align:center;
+  transition:all .15s;
+}
+.pay-method-btn.active { border-color:#10b981; background:#ecfdf5; color:#059669; }
+.pay-method-btn:hover:not(.active) { border-color:#94a3b8; }
+
+/* ── General card polish ────────────────────── */
+.bk-card {
+  border-radius: var(--bk-radius);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  box-shadow: var(--bk-shadow);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.bk-card-body { padding: 24px; }
+</style>
+}
+
+@if (Model.Status == BookingStatus.Cancelled && !string.IsNullOrEmpty(Model.CancellationReason))
+{
+    <div class="alert alert-danger d-flex gap-2 align-items-start mb-4" style="border-radius:12px;">
+        <i class="bi bi-x-octagon-fill mt-1"></i>
+        <div><strong>Cancellation Reason:</strong> @Model.CancellationReason</div>
+    </div>
+}
+
+<div class="row g-4">
+
+    <!-- ── Full-width Route Card ──────────────────────────── -->
+    <div class="col-12">
+        <div class="route-card">
+            <div class="route-card-badge">
+                <i class="bi bi-hash"></i>
+                <span id="bookingNumberText">@Model.BookingNumber</span>
+                <button class="copy-btn" id="copyIdBtn" title="Copy booking ID" onclick="copyBookingId()">
+                    <i class="bi bi-copy" id="copyIcon"></i>
+                </button>
+            </div>
+
+            <!-- Two-panel layout inside route card -->
+            <div class="route-card-panels">
+
+                <!-- Panel 1: Route -->
+                <div class="route-panel-left">
+                    <div class="d-flex" style="gap:14px;">
+                        <div class="d-flex flex-column align-items-center pt-1">
+                            <div class="route-dot" style="background:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,.3);"></div>
+                            <div class="route-line"></div>
+                            <div class="route-dot" style="background:#ef4444; box-shadow:0 0 0 3px rgba(239,68,68,.3);"></div>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div style="margin-bottom:20px;">
+                                <div class="route-label" style="color:rgba(16,185,129,.8);">
+                                    <i class="bi bi-geo-alt-fill"></i>Pickup
+                                </div>
+                                <div class="route-value" style="color:#fff;">@Model.PickupAddress</div>
+                                <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(Model.PickupAddress)"
+                                   target="_blank" class="maps-link">
+                                    <i class="bi bi-map"></i>View on Google Maps
+                                </a>
+                            </div>
+                            <div>
+                                <div class="route-label" style="color:rgba(239,68,68,.8);">
+                                    <i class="bi bi-geo-fill"></i>Drop
+                                </div>
+                                <div class="route-value" style="color:rgba(255,255,255,.85);">@(Model.DropAddress ?? "N/A")</div>
+                                @if (!string.IsNullOrEmpty(Model.DropAddress))
+                                {
+                                    <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString(Model.DropAddress)"
+                                       target="_blank" class="maps-link maps-link-drop">
+                                        <i class="bi bi-map"></i>View on Google Maps
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.DropAddress))
+                    {
+                        <a href="https://www.google.com/maps/dir/?api=1&origin=@Uri.EscapeDataString(Model.PickupAddress)&destination=@Uri.EscapeDataString(Model.DropAddress)"
+                           target="_blank" class="maps-full-btn">
+                            <i class="bi bi-sign-turn-right-fill" style="color:#818cf8;"></i>
+                            Get Directions (Pickup → Drop)
+                            <i class="bi bi-box-arrow-up-right" style="font-size:.65rem;opacity:.6;"></i>
+                        </a>
+                    }
+                </div>
+
+                <!-- Divider -->
+                <div class="route-panel-divider"></div>
+
+                <!-- Panel 2: Trip Info + Timing -->
+                <div class="route-panel-right">
+                    <div class="stat-chips-label">Trip Info</div>
+                    <div class="stat-chips">
+                        @if (Model.EstimatedDistanceKm.HasValue)
+                        {
+                            <div class="stat-chip">
+                                <div class="stat-chip-icon" style="background:rgba(16,185,129,.2);color:#10b981;">
+                                    <i class="bi bi-rulers"></i>
+                                </div>
+                                <div>
+                                    <div class="stat-chip-lbl">Distance</div>
+                                    <div class="stat-chip-val">@Model.EstimatedDistanceKm?.ToString("F1") km</div>
+                                </div>
+                            </div>
+                        }
+                        <div class="stat-chip">
+                            <div class="stat-chip-icon" style="background:rgba(99,102,241,.2);color:#818cf8;">
+                                <i class="bi bi-car-front"></i>
+                            </div>
+                            <div>
+                                <div class="stat-chip-lbl">Cab Type</div>
+                                <div class="stat-chip-val">@Model.CabType?.Name</div>
+                            </div>
+                        </div>
+                        @if (Model.CabType != null)
+                        {
+                            var isAc = Model.IsAcRequired;
+                            <div class="stat-chip">
+                                <div class="stat-chip-icon" style="background:@(isAc ? "rgba(6,182,212,.2)" : "rgba(148,163,184,.2)");color:@(isAc ? "#06b6d4" : "#94a3b8");">
+                                    <i class="bi bi-@(isAc ? "wind" : "slash-circle")"></i>
+                                </div>
+                                <div>
+                                    <div class="stat-chip-lbl">Climate</div>
+                                    <div class="stat-chip-val">@(isAc ? "AC" : "Non-AC")</div>
+                                </div>
+                            </div>
+                        }
+                        @{
+                            var isRental = Model.BookingType == BookingType.Rental;
+                        }
+                        <div class="stat-chip">
+                            <div class="stat-chip-icon" style="background:@(isRental ? "rgba(139,92,246,.2)" : "rgba(245,158,11,.2)");color:@(isRental ? "#8b5cf6" : "#f59e0b");">
+                                <i class="bi bi-@(isRental ? "clock-history" : "arrow-right-circle")"></i>
+                            </div>
+                            <div>
+                                <div class="stat-chip-lbl">Booking</div>
+                                <div class="stat-chip-val">@(isRental ? "Rental" : "One Way")</div>
+                            </div>
+                        </div>
+                        @if (Model.GroupBookingId.HasValue)
+                        {
+                            <a href="/Admin/Bookings?groupId=@Model.GroupBookingId.Value" class="stat-chip text-decoration-none"
+                               title="View all bookings in this group" style="border-color:rgba(234,179,8,.4);cursor:pointer;">
+                                <div class="stat-chip-icon" style="background:rgba(234,179,8,.2);color:#ca8a04;">
+                                    <i class="bi bi-collection-fill"></i>
+                                </div>
+                                <div>
+                                    <div class="stat-chip-lbl">Group</div>
+                                    <div class="stat-chip-val d-flex align-items-center gap-1">
+                                        Group Booking
+                                        <i class="bi bi-box-arrow-up-right" style="font-size:.6rem;opacity:.7;"></i>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="stat-chip" style="opacity:.55;">
+                                <div class="stat-chip-icon" style="background:rgba(148,163,184,.15);color:#94a3b8;">
+                                    <i class="bi bi-person-fill"></i>
+                                </div>
+                                <div>
+                                    <div class="stat-chip-lbl">Group</div>
+                                    <div class="stat-chip-val">Solo Booking</div>
+                                </div>
+                            </div>
+                        }
+                        @{
+                            var bookedForSomeoneElse = !string.IsNullOrEmpty(Model.PassengerName)
+                                                    || !string.IsNullOrEmpty(Model.PassengerMobile)
+                                                    || !string.IsNullOrEmpty(Model.PassengerEmail);
+                        }
+                        <div class="stat-chip" style="@(bookedForSomeoneElse ? "border-color:rgba(16,185,129,.4);" : "opacity:.55;")">
+                            <div class="stat-chip-icon" style="background:@(bookedForSomeoneElse ? "rgba(16,185,129,.2)" : "rgba(148,163,184,.15)");color:@(bookedForSomeoneElse ? "#10b981" : "#94a3b8");">
+                                <i class="bi bi-person-plus-fill"></i>
+                            </div>
+                            <div>
+                                <div class="stat-chip-lbl">For Someone</div>
+                                <div class="stat-chip-val">@(bookedForSomeoneElse ? "Yes" : "No")</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-chips-label" style="margin-top:8px;">Timing</div>
+                    <div class="stat-chips">
+                        <div class="stat-chip" style="flex-direction:column;align-items:flex-start;gap:6px;min-width:160px;">
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <div class="stat-chip-icon" style="background:rgba(245,158,11,.2);color:#fbbf24;flex-shrink:0;">
+                                    <i class="bi bi-calendar3"></i>
+                                </div>
+                                <div>
+                                    <div class="stat-chip-lbl">Scheduled</div>
+                                    <div class="stat-chip-val">@Model.ScheduledAt.ToString("dd MMM, hh:mm tt")</div>
+                                </div>
+                            </div>
+                            <div id="bmc-countdown"
+                                 data-target="@Model.ScheduledAt.ToString("o")"
+                                 style="font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:20px;background:rgba(245,158,11,.15);color:#fbbf24;letter-spacing:.02em;white-space:nowrap;">
+                                —
+                            </div>
+                        </div>
+                        @if (Model.StartedAt.HasValue)
+                        {
+                            <div class="stat-chip">
+                                <div class="stat-chip-icon" style="background:rgba(6,182,212,.2);color:#22d3ee;">
+                                    <i class="bi bi-play-circle"></i>
+                                </div>
+                                <div>
+                                    <div class="stat-chip-lbl">Started</div>
+                                    <div class="stat-chip-val">@Model.StartedAt?.ToString("HH:mm")</div>
+                                </div>
+                            </div>
+                        }
+                        @if (Model.CompletedAt.HasValue)
+                        {
+                            <div class="stat-chip">
+                                <div class="stat-chip-icon" style="background:rgba(16,185,129,.2);color:#34d399;">
+                                    <i class="bi bi-check-circle"></i>
+                                </div>
+                                <div>
+                                    <div class="stat-chip-lbl">Completed</div>
+                                    <div class="stat-chip-val">@Model.CompletedAt?.ToString("HH:mm")</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Weather (col-3 pickup + col-3 drop) + Driver Profile (col-6) ── -->
+    <div class="col-12">
+        <div class="row g-4 align-items-stretch">
+            <div class="col-3" id="pickupWeatherCol" style="visibility:hidden;">
+                <div class="bk-card h-100" style="margin-bottom:0;">
+                    <div class="bk-card-body">
+                        <div class="sec-label">
+                            <div class="sec-label-bar" style="background:#0ea5e9;"></div>
+                            <span class="sec-label-text">Pickup Weather</span>
+                            <span style="font-size:.6rem;color:var(--text-muted);margin-left:auto;font-weight:500;">
+                                <i class="bi bi-cloud-sun me-1"></i>Open-Meteo
+                            </span>
+                        </div>
+                        <div class="weather-panel" id="pickupWeatherPanel">
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <span class="weather-badge"><i class="bi bi-geo-alt-fill"></i>Pickup</span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="weather-icon-big" id="pickupWeatherIcon"><i class="bi bi-hourglass-split" style="color:#94a3b8;"></i></div>
+                                    <div>
+                                        <div class="weather-temp" id="pickupTemp" style="color:#0284c7;">—</div>
+                                        <div style="font-size:.78rem;color:#64748b;margin-top:2px;" id="pickupCondition">Loading…</div>
+                                    </div>
+                                </div>
+                                <div class="weather-detail-row" id="pickupDetails"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-3" id="dropWeatherCol" style="visibility:hidden;">
+                <div class="bk-card h-100" style="margin-bottom:0;">
+                    <div class="bk-card-body">
+                        <div class="sec-label">
+                            <div class="sec-label-bar" style="background:#f59e0b;"></div>
+                            <span class="sec-label-text">Drop Weather</span>
+                            <span style="font-size:.6rem;color:var(--text-muted);margin-left:auto;font-weight:500;">
+                                <i class="bi bi-cloud-sun me-1"></i>Open-Meteo
+                            </span>
+                        </div>
+                        <div class="weather-panel drop-panel" id="dropWeatherPanel">
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <span class="weather-badge drop-badge"><i class="bi bi-geo-fill"></i>Drop</span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="weather-icon-big" id="dropWeatherIcon"><i class="bi bi-hourglass-split" style="color:#94a3b8;"></i></div>
+                                    <div>
+                                        <div class="weather-temp" id="dropTemp" style="color:#b45309;">—</div>
+                                        <div style="font-size:.78rem;color:#64748b;margin-top:2px;" id="dropCondition">Loading…</div>
+                                    </div>
+                                </div>
+                                <div class="weather-detail-row" id="dropDetails"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Driver Profile: col-6 -->
+            @if (Model.Driver != null)
+            {
+                <div class="col-6">
+                    <div class="bk-card h-100" style="margin-bottom:0;">
+                        <div class="bk-card-body">
+                            <div class="sec-label">
+                                <div class="sec-label-bar" style="background:#06b6d4;"></div>
+                                <span class="sec-label-text">Driver Profile</span>
+                                <a asp-controller="Drivers" asp-action="Details" asp-route-id="@Model.DriverId"
+                                   class="ms-auto btn btn-sm btn-outline-info"
+                                   style="font-size:.7rem;padding:3px 12px;border-radius:20px;">
+                                    <i class="bi bi-box-arrow-up-right me-1"></i>View Driver
+                                </a>
+                            </div>
+                            <div class="driver-hero">
+                                @if (!string.IsNullOrEmpty(Model.Driver.ProfilePhotoPath))
+                                {
+                                    <img src="@Model.Driver.ProfilePhotoPath" alt="Driver" class="driver-avatar" />
+                                }
+                                else
+                                {
+                                    <div class="driver-avatar-placeholder">@Model.Driver.User?.FullName?[0]</div>
+                                }
+                                <div>
+                                    <div class="driver-name">@Model.Driver.User?.FullName</div>
+                                    <div class="mt-1 d-flex align-items-center gap-1">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            <i class="bi bi-star@(i <= (int)Model.Driver.Rating ? "-fill" : "") driver-stars"></i>
+                                        }
+                                        <span class="driver-rating-num">@Model.Driver.Rating.ToString("F1")</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="info-grid">
+                                <div class="info-cell">
+                                    <div class="info-lbl"><i class="bi bi-telephone" style="color:#10b981;"></i>Phone</div>
+                                    <div class="info-val">
+                                        <a href="tel:@Model.Driver.User?.Phone" class="text-decoration-none">@Model.Driver.User?.Phone</a>
+                                    </div>
+                                </div>
+                                <div class="info-cell">
+                                    <div class="info-lbl"><i class="bi bi-card-text" style="color:#6366f1;"></i>License (DL)</div>
+                                    <div class="info-val">@Model.Driver.LicenseNumber</div>
+                                </div>
+                                @if (Model.Driver.Vehicle != null)
+                                {
+                                    <div class="info-cell">
+                                        <div class="info-lbl"><i class="bi bi-car-front" style="color:#f59e0b;"></i>Vehicle</div>
+                                        <div class="info-val">@Model.Driver.Vehicle.Make @Model.Driver.Vehicle.Model (@Model.Driver.Vehicle.Color)</div>
+                                    </div>
+                                    <div class="info-cell">
+                                        <div class="info-lbl"><i class="bi bi-upc-scan" style="color:#06b6d4;"></i>Reg. Number</div>
+                                        <div class="info-val text-uppercase fw-bold">@Model.Driver.Vehicle.RegistrationNumber</div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="col-6">
+                    <div class="bk-card" style="border-color:#e2e8f0;margin-bottom:0;">
+                        <div class="bk-card-body text-center py-4" style="color:#94a3b8;">
+                            <i class="bi bi-person-x" style="font-size:2rem;"></i>
+                            <div class="mt-2 fw-semibold">No Driver Assigned</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Three-panel row: Update Booking Status | Change Driver | Status Timeline -->
+    @{
+        var showActions = Model.Status != BookingStatus.Completed && Model.Status != BookingStatus.Cancelled;
+    }
+    @if (showActions || Model.StatusHistory.Any())
+    {
+        <div class="col-12">
+            <div class="row g-3">
+                @if (showActions)
+                {
+                    var drivers = ViewBag.Drivers as List<BookMyCab.Domain.Entities.Driver> ?? new();
+                    <div class="col-5">
+                        <div class="action-card h-100" style="margin-bottom:0;">
+                            <div class="action-card-head">
+                                <div class="icon-wrap"><i class="bi bi-lightning-charge-fill"></i></div>
+                                <span class="title">Update Booking Status</span>
+                            </div>
+                            <div class="action-card-body">
+                                <form asp-controller="Bookings" asp-action="UpdateStatus" method="post" id="updateForm">
+                                    <input type="hidden" name="id" value="@Model.Id" />
+                                    <input type="hidden" name="status" id="selectedStatus" value="@Model.Status" />
+                                    <label class="form-label" style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#92400e;margin-bottom:10px;">
+                                        Select new status
+                                    </label>
+                                    <div class="status-pill-group" id="pillGroup">
+                                        @foreach (var s in Enum.GetNames<BookingStatus>().Where(s => s != nameof(BookingStatus.DriverChanged)))
+                                        {
+                                            var isActive = Model.Status.ToString() == s ? "active" : "";
+                                            <button type="button" class="status-pill pill-@s @isActive" onclick="selectStatus('@s')">@s</button>
+                                        }
+                                    </div>
+                                    <div id="remarksWrap" class="mb-3">
+                                        <label id="remarksLbl" class="form-label" style="font-size:.78rem;font-weight:600;color:#92400e;">
+                                            Note / Remarks <span style="font-weight:400;color:#b45309;">(optional)</span>
+                                        </label>
+                                        <textarea id="remarksInput" name="remarks" class="form-control action-textarea" rows="2"
+                                                  placeholder="Optional note for the customer…"></textarea>
+                                    </div>
+                                    <div id="cancelWrap" style="display:none;" class="mb-3">
+                                        <label class="form-label" style="font-size:.78rem;font-weight:600;color:#dc2626;">
+                                            <i class="bi bi-exclamation-triangle me-1"></i>Cancellation Reason <span class="text-danger">*</span>
+                                        </label>
+                                        <textarea id="cancelInput" name="remarks" class="form-control action-textarea danger-focus" rows="2"
+                                                  placeholder="Provide a reason for cancellation…"></textarea>
+                                    </div>
+                                    <button type="submit" class="btn-update primary" id="updateBtn">
+                                        <i class="bi bi-check2" id="updateIcon"></i>
+                                        <span id="updateLabel">Update Status</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-2">
+                        <div class="action-card h-100" style="margin-bottom:0;">
+                            <div class="action-card-head">
+                                <div class="icon-wrap" style="background:linear-gradient(135deg,#0891b2,#06b6d4);"><i class="bi bi-person-badge-fill"></i></div>
+                                <span class="title">@(Model.Driver != null ? "Change Driver" : "Assign Driver")</span>
+                            </div>
+                            <div class="action-card-body">
+                                <form asp-controller="Bookings" asp-action="Assign" method="post" id="assignDriverForm"
+                                      onsubmit="return validateDriverSelect()">
+                                    <input type="hidden" name="bookingId" value="@Model.Id" />
+                                    <div class="mb-3">
+                                        <label class="form-label" style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#0e7490;">
+                                            Select Driver <span class="text-danger">*</span>
+                                        </label>
+                                        <select name="driverId" id="driverSelect" class="form-select">
+                                            <option value="">— Select a driver —</option>
+                                            @foreach (var d in drivers)
+                                            {
+                                                var vehicle = d.Vehicle != null ? $" · {d.Vehicle.Make} {d.Vehicle.Model} ({d.Vehicle.RegistrationNumber})" : "";
+                                                if (Model.DriverId == d.Id) {
+                                                    <option value="@d.Id" selected>@d.User?.FullName@vehicle</option>
+                                                } else {
+                                                    <option value="@d.Id">@d.User?.FullName@vehicle</option>
+                                                }
+                                            }
+                                        </select>
+                                        <div id="driverSelectError" class="text-danger mt-1" style="font-size:.78rem;display:none;">
+                                            Please select a driver before assigning.
+                                        </div>
+                                        @if (Model.Driver != null)
+                                        {
+                                            <div class="mt-2">
+                                                <a asp-controller="Drivers" asp-action="Details" asp-route-id="@Model.DriverId"
+                                                   class="text-decoration-none" style="font-size:.78rem;color:#0891b2;">
+                                                    <i class="bi bi-box-arrow-up-right me-1"></i>View @Model.Driver.User?.FullName's profile
+                                                </a>
+                                            </div>
+                                        }
+                                    </div>
+                                    <button type="submit" class="btn-update primary" style="background:linear-gradient(135deg,#0891b2,#06b6d4);">
+                                        <i class="bi bi-person-check-fill"></i>
+                                        <span>@(Model.Driver != null ? "Change Driver" : "Assign Driver")</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+                @if (Model.StatusHistory.Any())
+                {
+                    <div class="@(showActions ? "col-5" : "col-12")">
+                        <div class="bk-card h-100" style="margin-bottom:0;">
+                            <div class="bk-card-body">
+                                <div class="sec-label">
+                                    <div class="sec-label-bar" style="background:#64748b;"></div>
+                                    <span class="sec-label-text">Status Timeline</span>
+                                </div>
+                                <div class="timeline-wrap">
+                                    @foreach (var h in Model.StatusHistory.OrderBy(x => x.ChangedAt))
+                                    {
+                                        var dotCls = h.Status switch {
+                                            BookingStatus.Completed      => "d-success",
+                                            BookingStatus.Cancelled      => "d-danger",
+                                            BookingStatus.OnTrip         => "d-info",
+                                            BookingStatus.Confirmed      => "d-primary",
+                                            BookingStatus.DriverAssigned => "d-primary",
+                                            BookingStatus.DriverChanged  => "d-warning",
+                                            _                            => "d-secondary"
+                                        };
+                                        var chipCls = h.Status switch {
+                                            BookingStatus.Completed      => "chip-success",
+                                            BookingStatus.Cancelled      => "chip-danger",
+                                            BookingStatus.OnTrip         => "chip-info",
+                                            BookingStatus.Confirmed      => "chip-primary",
+                                            BookingStatus.DriverAssigned => "chip-primary",
+                                            BookingStatus.DriverChanged  => "chip-warning",
+                                            _                            => "chip-secondary"
+                                        };
+                                        <div class="tl-item">
+                                            <div class="tl-dot @dotCls"></div>
+                                            <div class="tl-status-chip @chipCls">@h.Status</div>
+                                            <div class="tl-date"><i class="bi bi-clock me-1"></i>@h.ChangedAt.ToString("dd MMM yyyy, HH:mm")</div>
+                                            @if (!string.IsNullOrEmpty(h.Remarks))
+                                            {
+                                                <div class="tl-remark"><i class="bi bi-chat-left-text me-1"></i>@h.Remarks</div>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- ── Left column ──────────────────────────────────── -->
+    <div class="col-lg-7">
+
+        <!-- Customer & Driver -->
+        <div class="bk-card">
+            <div class="bk-card-body">
+                <div class="sec-label">
+                    <div class="sec-label-bar" style="background:#6366f1;"></div>
+                    <span class="sec-label-text">People</span>
+                </div>
+                <div class="info-grid">
+                    <div class="info-cell">
+                        <div class="info-lbl">
+                            <i class="bi bi-person-circle" style="color:#6366f1;"></i>Customer
+                            <a asp-controller="Users" asp-action="Details" asp-route-id="@Model.CustomerId"
+                               class="ms-auto text-decoration-none" style="font-size:.7rem;color:#6366f1;"
+                               title="View customer profile">
+                                <i class="bi bi-box-arrow-up-right"></i>
+                            </a>
+                        </div>
+                        <div class="info-val">
+                            <a asp-controller="Users" asp-action="Details" asp-route-id="@Model.CustomerId"
+                               class="text-decoration-none fw-semibold">@Model.Customer?.FullName</a>
+                            @if (!string.IsNullOrEmpty(Model.Customer?.Phone))
+                            {
+                                <div style="font-size:.75rem;color:#64748b;margin-top:3px;">
+                                    <i class="bi bi-telephone-fill me-1" style="color:#6366f1;font-size:.7rem;"></i>@Model.Customer.Phone
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="info-cell">
+                        <div class="info-lbl"><i class="bi bi-person-badge" style="color:#06b6d4;"></i>Driver</div>
+                        <div class="info-val">
+                            @if (Model.Driver != null)
+                            {
+                                <a asp-controller="Drivers" asp-action="Details" asp-route-id="@Model.DriverId"
+                                   class="text-decoration-none fw-semibold">@Model.Driver.User?.FullName</a>
+                                @if (!string.IsNullOrEmpty(Model.Driver.User?.Phone))
+                                {
+                                    <div style="font-size:.75rem;color:#64748b;margin-top:3px;">
+                                        <i class="bi bi-telephone-fill me-1" style="color:#06b6d4;font-size:.7rem;"></i>@Model.Driver.User.Phone
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <span>Not assigned</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Booked for Someone Else -->
+        @if (!string.IsNullOrEmpty(Model.PassengerName) || !string.IsNullOrEmpty(Model.PassengerMobile) || !string.IsNullOrEmpty(Model.PassengerEmail))
+        {
+            <div class="bk-card" style="border-color:#a7f3d0;background:linear-gradient(135deg,#f0fdf4,#ecfdf5);">
+                <div class="bk-card-body">
+                    <div class="sec-label">
+                        <div class="sec-label-bar" style="background:#10b981;"></div>
+                        <span class="sec-label-text" style="color:#059669;">Booked for Someone Else</span>
+                    </div>
+                    <div class="info-grid">
+                        @if (!string.IsNullOrEmpty(Model.PassengerName))
+                        {
+                            <div class="info-cell">
+                                <div class="info-lbl"><i class="bi bi-person" style="color:#10b981;"></i>Passenger Name</div>
+                                <div class="info-val">@Model.PassengerName</div>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.PassengerMobile))
+                        {
+                            <div class="info-cell">
+                                <div class="info-lbl"><i class="bi bi-telephone" style="color:#f59e0b;"></i>Mobile No.</div>
+                                <div class="info-val">
+                                    <a href="tel:@Model.PassengerMobile" class="text-decoration-none fw-semibold">@Model.PassengerMobile</a>
+                                </div>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.PassengerEmail))
+                        {
+                            <div class="info-cell">
+                                <div class="info-lbl"><i class="bi bi-envelope" style="color:#6366f1;"></i>Email ID</div>
+                                <div class="info-val" style="word-break:break-all;">@Model.PassengerEmail</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Additional Booking Details -->
+        @{
+            bool hasPassengerName   = !string.IsNullOrEmpty(Model.PassengerName);
+            bool hasPassengerMobile = !string.IsNullOrEmpty(Model.PassengerMobile);
+            bool hasPassengerEmail  = !string.IsNullOrEmpty(Model.PassengerEmail);
+            bool hasRentalPackage   = Model.RentalPackage != null;
+            bool hasGroupBooking    = Model.GroupBookingId.HasValue;
+            bool hasActualDistance  = Model.ActualDistanceKm.HasValue;
+            bool showAdditional     = hasRentalPackage || hasGroupBooking || hasActualDistance
+                                      || Model.PassengerCount > 1;
+        }
+        @if (showAdditional)
+        {
+            <div class="bk-card">
+                <div class="bk-card-body">
+                    <div class="sec-label">
+                        <div class="sec-label-bar" style="background:#8b5cf6;"></div>
+                        <span class="sec-label-text">Additional Details</span>
+                    </div>
+                    <div class="info-grid">
+                        <div class="info-cell">
+                            <div class="info-lbl"><i class="bi bi-signpost-2" style="color:#8b5cf6;"></i>Booking Type</div>
+                            <div class="info-val">@Model.BookingType</div>
+                        </div>
+                        <div class="info-cell">
+                            <div class="info-lbl"><i class="bi bi-people" style="color:#06b6d4;"></i>Passengers</div>
+                            <div class="info-val">@Model.PassengerCount</div>
+                        </div>
+                        @if (hasRentalPackage)
+                        {
+                            <div class="info-cell">
+                                <div class="info-lbl"><i class="bi bi-clock-history" style="color:#0891b2;"></i>Rental Package</div>
+                                <div class="info-val">@Model.RentalPackage!.Name</div>
+                            </div>
+                        }
+                        @if (hasActualDistance)
+                        {
+                            <div class="info-cell">
+                                <div class="info-lbl"><i class="bi bi-rulers" style="color:#10b981;"></i>Actual Distance</div>
+                                <div class="info-val">@Model.ActualDistanceKm?.ToString("F1") km</div>
+                            </div>
+                        }
+                        @if (hasGroupBooking)
+                        {
+                            <div class="info-cell full">
+                                <div class="info-lbl"><i class="bi bi-collection" style="color:#f59e0b;"></i>Group Booking ID</div>
+                                <div class="info-val" style="font-family:monospace;font-size:.78rem;">@Model.GroupBookingId</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Distance Adjustment (Completed/OnTrip, OneWay only) -->
+        @if (Model.BookingType == BookingType.OneWay &&
+             (Model.Status == BookingStatus.Completed || Model.Status == BookingStatus.OnTrip))
+        {
+            <div class="action-card action-card-blue" style="margin-bottom:20px;">
+                <div class="action-card-head">
+                    <div class="icon-wrap"><i class="bi bi-rulers"></i></div>
+                    <span class="title">Adjust Actual Distance &amp; Fare</span>
+                </div>
+                <div class="action-card-body">
+                    <form asp-controller="Bookings" asp-action="UpdateDistance" method="post">
+                        <input type="hidden" name="bookingId" value="@Model.Id" />
+
+                        <!-- Odometer Readings -->
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#0e7490;">
+                                Odometer Readings
+                            </label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label mb-1" style="font-size:.72rem;color:#0891b2;font-weight:600;">
+                                        <i class="bi bi-speedometer2"></i> Trip Start
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text" style="background:#f0f9ff;border-color:#bae6fd;">
+                                            <i class="bi bi-speedometer2" style="color:#0891b2;font-size:.85rem;"></i>
+                                        </span>
+                                        <input type="number" id="odoStartInput" class="form-control" step="0.1" min="0"
+                                               placeholder="e.g. 12500" style="border-color:#bae6fd;" />
+                                        <span class="input-group-text" style="background:#f0f9ff;border-color:#bae6fd;font-size:.78rem;">km</span>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label mb-1" style="font-size:.72rem;color:#0891b2;font-weight:600;">
+                                        <i class="bi bi-speedometer2"></i> Trip End
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text" style="background:#f0f9ff;border-color:#bae6fd;">
+                                            <i class="bi bi-speedometer2" style="color:#0891b2;font-size:.85rem;"></i>
+                                        </span>
+                                        <input type="number" id="odoEndInput" class="form-control" step="0.1" min="0"
+                                               placeholder="e.g. 12540" style="border-color:#bae6fd;" />
+                                        <span class="input-group-text" style="background:#f0f9ff;border-color:#bae6fd;font-size:.78rem;">km</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="odoDiffBox" style="display:none;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px 14px;margin-top:10px;align-items:center;justify-content:space-between;">
+                                <div>
+                                    <div style="font-size:.68rem;font-weight:700;color:#065f46;text-transform:uppercase;letter-spacing:.8px;">
+                                        <i class="bi bi-arrows-expand-vertical"></i> Distance from Odometer
+                                    </div>
+                                    <div style="font-size:1.05rem;font-weight:900;color:#047857;margin-top:2px;">
+                                        <i class="bi bi-geo-alt-fill" style="font-size:.85rem;"></i>
+                                        <span id="odoDiffVal">0.0</span> km
+                                    </div>
+                                </div>
+                                <button type="button" id="applyOdoBtn"
+                                        style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:none;border-radius:9px;padding:7px 16px;font-size:.75rem;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px rgba(5,150,105,.35);">
+                                    <i class="bi bi-check2-circle"></i> Apply as Actual Distance
+                                </button>
+                            </div>
+
+                            <div id="odoErrorBox" style="display:none;background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;padding:8px 14px;margin-top:10px;font-size:.75rem;color:#c2410c;font-weight:600;">
+                                <i class="bi bi-exclamation-triangle-fill"></i>
+                                Trip End odometer must be greater than Trip Start.
+                            </div>
+                        </div>
+
+                        <hr style="border:none;border-top:1.5px dashed #bae6fd;margin:14px 0;" />
+
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#0e7490;">
+                                Actual Distance (km) <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text" style="background:#f0f9ff;border-color:#bae6fd;"><i class="bi bi-rulers" style="color:#0891b2;"></i></span>
+                                <input type="number" name="actualDistanceKm" id="actualDistInput"
+                                       class="form-control" step="0.1" min="0.1" required
+                                       value="@((Model.ActualDistanceKm ?? Model.EstimatedDistanceKm)?.ToString("F1", System.Globalization.CultureInfo.InvariantCulture))"
+                                       placeholder="e.g. 32.5"
+                                       style="border-color:#bae6fd;" />
+                                <span class="input-group-text" style="background:#f0f9ff;border-color:#bae6fd;">km</span>
+                            </div>
+                            <div id="farePreviewBox" class="mt-2 px-3 py-2 rounded-3"
+                                 style="background:#dbeafe;border:1px solid #93c5fd;display:none;">
+                                <span style="font-size:.72rem;color:#1e40af;font-weight:700;">RECALCULATED FARE</span>
+                                <div style="font-size:1.1rem;font-weight:900;color:#1d4ed8;">
+                                    ₹<span id="farePreviewAmt">0.00</span>
+                                </div>
+                                <div id="farePreviewBreakdown" style="font-size:.68rem;color:#3b82f6;"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size:.78rem;font-weight:600;color:#0e7490;">
+                                Remarks <span style="font-weight:400;color:#0891b2;">(optional)</span>
+                            </label>
+                            <textarea name="remarks" class="form-control action-textarea" rows="2"
+                                      placeholder="Reason for adjustment…"></textarea>
+                        </div>
+                        <button type="submit" class="btn-update" style="background:linear-gradient(135deg,#0369a1,#0891b2);color:#fff;">
+                            <i class="bi bi-calculator"></i> Recalculate &amp; Update Fare
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <!-- Extra Charges (Completed / OnTrip) -->
+        @if (Model.Status == BookingStatus.Completed || Model.Status == BookingStatus.OnTrip)
+        {
+            <div class="action-card" style="margin-bottom:20px;border:1.5px solid #fde68a;background:linear-gradient(135deg,#fffbeb,#fef9c3);">
+                <div class="action-card-head" style="background:linear-gradient(135deg,#b45309,#d97706);">
+                    <div class="icon-wrap"><i class="bi bi-receipt"></i></div>
+                    <span class="title">Extra Charges</span>
+                </div>
+                <div class="action-card-body">
+                    @if (Model.ExtraCharges.Any())
+                    {
+                        <div class="mb-3">
+                            <table class="table table-sm" style="font-size:.82rem;">
+                                <thead>
+                                    <tr style="color:#92400e;font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;">
+                                        <th>Type</th>
+                                        <th>Description</th>
+                                        <th class="text-end">Amount</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ec in Model.ExtraCharges.OrderBy(e => e.CreatedAt))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="badge" style="background:@(ec.Type == ExtraChargeType.Toll ? "#d97706" : ec.Type == ExtraChargeType.Parking ? "#0891b2" : "#7c3aed");font-size:.68rem;">
+                                                    @ec.Type
+                                                </span>
+                                            </td>
+                                            <td style="color:#78716c;">@(ec.Description ?? "—")</td>
+                                            <td class="text-end fw-semibold" style="color:#b45309;">₹@ec.Amount.ToString("F2")</td>
+                                            <td class="text-end">
+                                                <form asp-controller="Bookings" asp-action="RemoveExtraCharge" method="post" class="d-inline">
+                                                    <input type="hidden" name="bookingId" value="@Model.Id" />
+                                                    <input type="hidden" name="extraChargeId" value="@ec.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1"
+                                                            style="font-size:.68rem;"
+                                                            onclick="return confirm('Remove this charge?')">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr style="border-top:2px solid #fde68a;">
+                                        <td colspan="2" class="fw-bold" style="color:#92400e;font-size:.78rem;">Total Extra</td>
+                                        <td class="text-end fw-bold" style="color:#b45309;">₹@Model.ExtraCharges.Sum(e => e.Amount).ToString("F2")</td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    }
+                    <form asp-controller="Bookings" asp-action="AddExtraCharge" method="post">
+                        <input type="hidden" name="bookingId" value="@Model.Id" />
+                        <div class="row g-2 align-items-end">
+                            <div class="col-auto">
+                                <label class="form-label" style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#92400e;">Type</label>
+                                <select name="type" class="form-select form-select-sm" style="border-color:#fde68a;min-width:100px;" required>
+                                    <option value="Toll">Toll</option>
+                                    <option value="Parking">Parking</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col">
+                                <label class="form-label" style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#92400e;">Description <span style="font-weight:400;">(optional)</span></label>
+                                <input type="text" name="description" class="form-control form-control-sm" maxlength="200"
+                                       placeholder="e.g. NH-48 toll booth" style="border-color:#fde68a;" />
+                            </div>
+                            <div class="col-auto">
+                                <label class="form-label" style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#92400e;">Amount (₹) <span class="text-danger">*</span></label>
+                                <input type="number" name="amount" class="form-control form-control-sm" step="0.01" min="0.01" required
+                                       placeholder="0.00" style="border-color:#fde68a;width:100px;" />
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-sm" style="background:linear-gradient(135deg,#b45309,#d97706);color:#fff;font-weight:600;padding:.35rem .9rem;">
+                                    <i class="bi bi-plus-circle"></i> Add
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <!-- Update Payment (Completed / OnTrip) -->
+        @if (Model.Status == BookingStatus.Completed || Model.Status == BookingStatus.OnTrip)
+        {
+            var totalFareForPay = Model.FinalFare ?? Model.EstimatedFare;
+            var existingPaid = Model.Payment?.PaidAmount ?? 0m;
+            <div class="action-card action-card-teal" style="margin-bottom:20px;">
+                <div class="action-card-head">
+                    <div class="icon-wrap"><i class="bi bi-cash-coin"></i></div>
+                    <span class="title">Record / Update Payment</span>
+                </div>
+                <div class="action-card-body">
+                    <form asp-controller="Bookings" asp-action="UpdatePayment" method="post" id="paymentUpdateForm">
+                        <input type="hidden" name="bookingId" value="@Model.Id" />
+                        <input type="hidden" name="forceStatus" id="payForceStatus" value="" />
+
+                        <!-- Method selector -->
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#065f46;">
+                                Payment Method
+                            </label>
+                            <div class="pay-method-group" id="methodGroup">
+                                @foreach (var pm in Enum.GetValues<PaymentMethod>())
+                                {
+                                    var isCurrent = (Model.Payment?.Method ?? PaymentMethod.Cash) == pm;
+                                    <button type="button" class="pay-method-btn @(isCurrent ? "active" : "")"
+                                            onclick="selectPayMethod('@pm', this)">
+                                        <i class="bi @(pm == PaymentMethod.Cash ? "bi-cash" : pm == PaymentMethod.Card ? "bi-credit-card-2-front" : "bi-phone") me-1"></i>@pm
+                                    </button>
+                                }
+                            </div>
+                            <input type="hidden" name="method" id="payMethodInput"
+                                   value="@(Model.Payment?.Method.ToString() ?? "Cash")" />
+                        </div>
+
+                        <!-- Amount paid -->
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#065f46;">
+                                Amount Paid (₹) <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text" style="background:#ecfdf5;border-color:#6ee7b7;">₹</span>
+                                <input type="number" name="paidAmount" id="paidAmountInput"
+                                       class="form-control" step="0.01" min="0" required
+                                       value="@existingPaid.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                                       placeholder="0.00"
+                                       style="border-color:#6ee7b7;"
+                                       oninput="updatePaymentPreview()" />
+                            </div>
+                            <!-- Live status preview -->
+                            <div id="payStatusPreview" class="mt-2 d-flex align-items-center gap-2" style="display:none!important;">
+                                <span id="payStatusBadge" class="badge"></span>
+                                <span id="payStatusText" style="font-size:.72rem;color:var(--text-muted);"></span>
+                            </div>
+                        </div>
+
+                        <!-- Transaction reference -->
+                        <div class="mb-3" id="txnRefWrap">
+                            <label class="form-label" style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#065f46;">
+                                Transaction Reference <span style="font-weight:400;color:#10b981;">(optional)</span>
+                            </label>
+                            <input type="text" name="transactionReference" class="form-control"
+                                   value="@(Model.Payment?.TransactionReference ?? "")"
+                                   placeholder="e.g. TXN123456"
+                                   style="border-color:#6ee7b7;" />
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#065f46;">
+                                Admin Notes <span style="font-weight:400;color:#10b981;">(optional)</span>
+                            </label>
+                            <textarea name="notes" class="form-control action-textarea" rows="2"
+                                      placeholder="Internal note about this payment…"
+                                      style="border-color:#6ee7b7;">@(Model.Payment?.Notes ?? "")</textarea>
+                        </div>
+
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button type="submit" class="btn-update" style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;">
+                                <i class="bi bi-check2-circle"></i> Save Payment
+                            </button>
+                            @if (Model.Payment?.Status != PaymentStatus.Refunded)
+                            {
+                                <button type="button" class="btn-update"
+                                        style="background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font-size:.78rem;"
+                                        onclick="setForceStatus('Refunded')">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Mark Refunded
+                                </button>
+                            }
+                            @if (Model.Payment?.Status != PaymentStatus.Failed)
+                            {
+                                <button type="button" class="btn-update"
+                                        style="background:linear-gradient(135deg,#b91c1c,#dc2626);color:#fff;font-size:.78rem;"
+                                        onclick="setForceStatus('Failed')">
+                                    <i class="bi bi-x-circle"></i> Mark Failed
+                                </button>
+                            }
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <!-- Audit Trail -->
+        @{
+            var auditLogs = ViewBag.AuditLogs as List<BookMyCab.Domain.Entities.AuditLog> ?? new();
+        }
+        @if (auditLogs.Any())
+        {
+            <div class="bk-card">
+                <div class="bk-card-body">
+                    <div class="sec-label">
+                        <div class="sec-label-bar" style="background:#8b5cf6;"></div>
+                        <span class="sec-label-text">Audit Trail</span>
+                        <span style="font-size:.6rem;color:var(--text-muted);margin-left:auto;font-weight:500;">
+                            <i class="bi bi-shield-check me-1"></i>Payment &amp; fare changes
+                        </span>
+                    </div>
+                    <div class="audit-scroll">
+                    @foreach (var log in auditLogs)
+                    {
+                        var (dotBg, dotColor, iconCls) = log.Action switch
+                        {
+                            "DistanceUpdate" => ("rgba(6,182,212,.12)", "#0891b2", "bi-rulers"),
+                            "PaymentUpdate"  => ("rgba(16,185,129,.12)", "#059669", "bi-cash-coin"),
+                            _                => ("rgba(99,102,241,.1)", "#6366f1", "bi-pencil")
+                        };
+                        var actionLabel = log.Action switch
+                        {
+                            "DistanceUpdate" => "Distance &amp; Fare Adjusted",
+                            "PaymentUpdate"  => "Payment Updated",
+                            _                => log.Action
+                        };
+                        <div class="audit-entry">
+                            <div class="audit-dot" style="background:@dotBg;color:@dotColor;">
+                                <i class="bi @iconCls"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="audit-action">@log.EntityName</div>
+                                <div class="audit-desc">@Html.Raw(actionLabel)</div>
+                                <div class="audit-meta">
+                                    <i class="bi bi-person me-1"></i>@(log.User?.FullName ?? "System")
+                                    &nbsp;·&nbsp;
+                                    <i class="bi bi-clock me-1"></i>@log.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                                </div>
+                                @if (!string.IsNullOrEmpty(log.OldValues) || !string.IsNullOrEmpty(log.NewValues))
+                                {
+                                    <div class="audit-diff-wrapper">
+                                        <button class="audit-diff-toggle"
+                                                onclick="toggleAuditDiff(this)"
+                                                data-old="@(log.OldValues ?? "{}")"
+                                                data-new="@(log.NewValues ?? "{}")">
+                                            <i class="bi bi-table me-1"></i>
+                                            <span class="tgl-lbl">View Changes</span>
+                                        </button>
+                                        <div class="audit-diff-table" style="display:none;"></div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div>
+
+    <!-- ── Right column ──────────────────────────────────── -->
+    <div class="col-lg-5">
+
+        <!-- Fare / Payment card -->
+        @{
+            var totalFare  = Model.FinalFare ?? Model.EstimatedFare;
+            var paidAmt    = Model.Payment?.PaidAmount ?? 0m;
+            var balanceDue = totalFare - paidAmt;
+            var payStatus  = Model.Payment?.Status ?? PaymentStatus.Pending;
+
+            var (bannerCls, bannerIcon, bannerTitle, bannerSub) = payStatus switch
+            {
+                PaymentStatus.Paid          => ("pb-paid",     "bi-check-circle-fill",    "Payment Complete",          $"₹{paidAmt:F2} received in full"),
+                PaymentStatus.PartiallyPaid => ("pb-partial",  "bi-hourglass-split",      "Partial Payment Received",  $"₹{paidAmt:F2} paid · ₹{balanceDue:F2} still due"),
+                PaymentStatus.Refunded      => ("pb-refunded", "bi-arrow-counterclockwise","Payment Refunded",          $"₹{paidAmt:F2} refunded to customer"),
+                PaymentStatus.Failed        => ("pb-failed",   "bi-x-circle-fill",        "Payment Failed",            "No amount collected"),
+                _                           => ("pb-pending",  "bi-clock",                "No Payment Yet",            $"₹{totalFare:F2} due from customer")
+            };
+        }
+        <div class="bk-card">
+            <div class="bk-card-body">
+                <div class="sec-label">
+                    <div class="sec-label-bar" style="background:#10b981;"></div>
+                    <span class="sec-label-text">Payment</span>
+                </div>
+
+                <!-- Payment status banner -->
+                <div class="payment-banner @bannerCls">
+                    <div class="payment-banner-icon">
+                        <i class="bi @bannerIcon"></i>
+                    </div>
+                    <div>
+                        <div class="payment-banner-lbl">Payment Status</div>
+                        <div class="payment-banner-title">@bannerTitle</div>
+                        <div class="payment-banner-sub">@bannerSub</div>
+                    </div>
+                </div>
+
+                <!-- Fare hero -->
+                @{
+                    var displayDistKm = Model.ActualDistanceKm ?? Model.EstimatedDistanceKm ?? 0.0;
+                    var fareBase = Model.CabType.BaseFare + (decimal)displayDistKm * Model.CabType.PerKmRate;
+                    var fareBeforeAC = Math.Max(Model.CabType.MinimumFare, fareBase);
+                    var acSurchargeAmt = Model.IsAcRequired ? Math.Round(fareBeforeAC * 0.10m, 2) : 0m;
+                    var fareDiscount = Model.DiscountAmount ?? 0m;
+                    var taxAmt = Model.TaxAmount ?? 0m;
+                    var isActual = Model.ActualDistanceKm.HasValue;
+                }
+                <div class="fare-hero">
+                    <div class="fare-hero-grid">
+                        <div class="fare-hero-col">
+                            <div class="fare-hero-lbl">Total Fare</div>
+                            <div class="fare-hero-val">₹@totalFare.ToString("F2")</div>
+                        </div>
+                        <div class="fare-hero-divider"></div>
+                        <div class="fare-hero-col">
+                            <div class="fare-hero-lbl">Amount Paid</div>
+                            <div class="fare-hero-val val-paid">₹@paidAmt.ToString("F2")</div>
+                        </div>
+                        <div class="fare-hero-divider"></div>
+                        <div class="fare-hero-col">
+                            <div class="fare-hero-lbl">Remaining</div>
+                            <div class="fare-hero-val @(balanceDue <= 0 ? "val-clear" : "val-due")">₹@(Math.Max(0m, balanceDue).ToString("F2"))</div>
+                        </div>
+                    </div>
+                    @if (isActual)
+                    {
+                        <div class="fare-sub">Based on @displayDistKm.ToString("F1") km actual distance</div>
+                    }
+                    else if (Model.EstimatedDistanceKm.HasValue)
+                    {
+                        <div class="fare-sub">Estimated · @displayDistKm.ToString("F1") km</div>
+                    }
+                </div>
+
+                <!-- Fare breakdown table -->
+                <table class="fare-table">
+                    <tbody>
+                        <tr>
+                            <td class="ft-label"><i class="bi bi-car-front"></i>Base Fare</td>
+                            <td class="ft-value">₹@Model.CabType.BaseFare.ToString("F2")</td>
+                        </tr>
+                        <tr>
+                            <td class="ft-label">
+                                <i class="bi bi-rulers"></i>Distance Charge
+                                <span class="ft-note">@displayDistKm.ToString("F1") km × ₹@Model.CabType.PerKmRate.ToString("F2")/km</span>
+                            </td>
+                            <td class="ft-value">₹@(((decimal)displayDistKm * Model.CabType.PerKmRate).ToString("F2"))</td>
+                        </tr>
+                        @if (Model.IsAcRequired)
+                        {
+                            <tr>
+                                <td class="ft-label"><i class="bi bi-snow"></i>AC Surcharge <span class="ft-note">(10%)</span></td>
+                                <td class="ft-value ft-add">+₹@acSurchargeAmt.ToString("F2")</td>
+                            </tr>
+                        }
+                        @if (fareDiscount > 0)
+                        {
+                            <tr>
+                                <td class="ft-label"><i class="bi bi-tag"></i>Discount / Coupon</td>
+                                <td class="ft-value ft-discount">−₹@fareDiscount.ToString("F2")</td>
+                            </tr>
+                        }
+                        @foreach (var ec in Model.ExtraCharges.OrderBy(e => e.CreatedAt))
+                        {
+                            <tr>
+                                <td class="ft-label">
+                                    <i class="bi bi-receipt"></i>@ec.Type
+                                    @if (!string.IsNullOrEmpty(ec.Description))
+                                    {
+                                        <span class="ft-note">(@ec.Description)</span>
+                                    }
+                                </td>
+                                <td class="ft-value ft-extra">+₹@ec.Amount.ToString("F2")</td>
+                            </tr>
+                        }
+                        @if (taxAmt > 0)
+                        {
+                            <tr>
+                                <td class="ft-label"><i class="bi bi-percent"></i>GST <span class="ft-note">(5%)</span></td>
+                                <td class="ft-value ft-add">+₹@taxAmt.ToString("F2")</td>
+                            </tr>
+                        }
+                        @if (Model.Payment != null)
+                        {
+                            <tr class="ft-sep">
+                                <td class="ft-label"><i class="bi bi-credit-card"></i>Payment Method</td>
+                                <td class="ft-value">@Model.Payment.Method</td>
+                            </tr>
+                            @if (Model.Payment.PaidAmount.HasValue && Model.Payment.PaidAmount > 0)
+                            {
+                                <tr>
+                                    <td class="ft-label"><i class="bi bi-cash-coin"></i>Amount Collected</td>
+                                    <td class="ft-value" style="color:#059669;">₹@Model.Payment.PaidAmount?.ToString("F2")</td>
+                                </tr>
+                            }
+                            @if (payStatus == PaymentStatus.PartiallyPaid)
+                            {
+                                <tr>
+                                    <td class="ft-label"><i class="bi bi-exclamation-triangle"></i>Balance Due</td>
+                                    <td class="ft-value" style="color:#d97706;">₹@balanceDue.ToString("F2")</td>
+                                </tr>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.Payment.TransactionReference))
+                            {
+                                <tr>
+                                    <td class="ft-label"><i class="bi bi-hash"></i>Transaction Ref</td>
+                                    <td class="ft-value" style="font-size:.78rem;font-family:monospace;">@Model.Payment.TransactionReference</td>
+                                </tr>
+                            }
+                            @if (Model.Payment.PaidAt.HasValue)
+                            {
+                                <tr>
+                                    <td class="ft-label"><i class="bi bi-calendar-check"></i>Paid At</td>
+                                    <td class="ft-value" style="font-size:.8rem;">@Model.Payment.PaidAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                                </tr>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.Payment.Notes))
+                            {
+                                <tr>
+                                    <td class="ft-label"><i class="bi bi-sticky"></i>Admin Notes</td>
+                                    <td class="ft-value" style="font-size:.8rem;font-style:italic;">@Model.Payment.Notes</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+
+                @if (payStatus == PaymentStatus.PartiallyPaid)
+                {
+                    <div class="partial-pay-box">
+                        <div class="partial-pay-title"><i class="bi bi-hourglass-split me-1"></i>Partial Payment Summary</div>
+                        <div class="partial-pay-grid">
+                            <div class="partial-pay-item">
+                                <div class="partial-pay-item-lbl">Total Payable</div>
+                                <div class="partial-pay-item-val ppv-total">₹@totalFare.ToString("F2")</div>
+                            </div>
+                            <div class="partial-pay-item">
+                                <div class="partial-pay-item-lbl">Amount Paid</div>
+                                <div class="partial-pay-item-val ppv-paid">₹@paidAmt.ToString("F2")</div>
+                            </div>
+                            <div class="partial-pay-item">
+                                <div class="partial-pay-item-lbl">Balance Due</div>
+                                <div class="partial-pay-item-val ppv-due">₹@balanceDue.ToString("F2")</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                @{
+                    var ppRecords = Model.Payment?.PartialPaymentRecords?
+                        .OrderByDescending(r => r.PaidAt).ToList();
+
+                    // Compute running remaining per installment against the current fare.
+                    // Stored RemainingAmount can be stale if the fare was updated after payment.
+                    var ppRunningRemaining = new Dictionary<int, decimal>();
+                    if (ppRecords != null)
+                    {
+                        var cumulative = 0m;
+                        foreach (var r in ppRecords.OrderBy(r => r.PaidAt).ThenBy(r => r.Id))
+                        {
+                            cumulative += r.Amount;
+                            ppRunningRemaining[r.Id] = Math.Max(0, totalFare - cumulative);
+                        }
+                    }
+                }
+                @if (ppRecords != null && ppRecords.Count > 0)
+                {
+                    <div style="margin-top:14px;">
+                        <div class="partial-pay-title" style="margin-bottom:8px;">
+                            <i class="bi bi-list-ol me-1"></i>Payment Installment History
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="table table-sm" style="font-size:.75rem;margin-bottom:0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+                                <thead style="background:#f1f5f9;">
+                                    <tr>
+                                        <th style="padding:6px 10px;font-weight:700;color:#475569;">#</th>
+                                        <th style="padding:6px 10px;font-weight:700;color:#475569;">Date</th>
+                                        <th style="padding:6px 10px;font-weight:700;color:#475569;">Method</th>
+                                        <th style="padding:6px 10px;font-weight:700;color:#475569;text-align:right;">Amount Paid</th>
+                                        <th style="padding:6px 10px;font-weight:700;color:#475569;text-align:right;">Remaining</th>
+                                        <th style="padding:6px 10px;font-weight:700;color:#475569;text-align:center;">Full Payment</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{ var ppIdx = 0; }
+                                    @foreach (var rec in ppRecords)
+                                    {
+                                        ppIdx++;
+                                        var dynRemaining = ppRunningRemaining.GetValueOrDefault(rec.Id, rec.RemainingAmount);
+                                        <tr style="border-top:1px solid #f1f5f9;">
+                                            <td style="padding:6px 10px;color:#64748b;">@ppIdx</td>
+                                            <td style="padding:6px 10px;color:#334155;white-space:nowrap;">@rec.PaidAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                                            <td style="padding:6px 10px;">
+                                                <span style="display:inline-flex;align-items:center;gap:4px;">
+                                                    <i class="bi @(rec.Method == PaymentMethod.Cash ? "bi-cash" : rec.Method == PaymentMethod.Card ? "bi-credit-card-2-front" : "bi-phone")" style="color:#0ea5e9;"></i>
+                                                    @rec.Method
+                                                </span>
+                                            </td>
+                                            <td style="padding:6px 10px;text-align:right;font-weight:700;color:#059669;">₹@rec.Amount.ToString("F2")</td>
+                                            <td style="padding:6px 10px;text-align:right;color:@(dynRemaining > 0 ? "#dc2626" : "#059669");">
+                                                ₹@dynRemaining.ToString("F2")
+                                            </td>
+                                            <td style="padding:6px 10px;text-align:center;">
+                                                @if (rec.IsFullPayment)
+                                                {
+                                                    <span class="badge" style="background:#dcfce7;color:#166534;font-size:.65rem;">Yes</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge" style="background:#fef9c3;color:#92400e;font-size:.65rem;">No</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (Model.Coupon != null)
+        {
+            <div class="bk-card">
+                <div class="bk-card-body">
+                    <div class="sec-label">
+                        <div class="sec-label-bar" style="background:#f59e0b;"></div>
+                        <span class="sec-label-text">Coupon Applied</span>
+                    </div>
+                    <div class="coupon-chip">
+                        <i class="bi bi-ticket-perforated-fill" style="color:#10b981;font-size:1.1rem;"></i>
+                        @Model.Coupon.Code
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.SpecialInstructions))
+        {
+            <div class="bk-card">
+                <div class="bk-card-body">
+                    <div class="sec-label">
+                        <div class="sec-label-bar" style="background:#0ea5e9;"></div>
+                        <span class="sec-label-text">Special Instructions</span>
+                    </div>
+                    <div class="instructions-box">
+                        <i class="bi bi-info-circle me-1" style="color:#0ea5e9;"></i>@Model.SpecialInstructions
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+/* ── Audit diff toggle ───────────────────────── */
+function toggleAuditDiff(btn) {
+    var wrapper  = btn.closest('.audit-diff-wrapper');
+    var tableDiv = wrapper.querySelector('.audit-diff-table');
+    var isOpen   = btn.classList.contains('open');
+
+    if (isOpen) {
+        btn.classList.remove('open');
+        btn.querySelector('.tgl-lbl').textContent = 'View Changes';
+        tableDiv.style.display = 'none';
+        return;
+    }
+
+    if (!tableDiv.dataset.built) {
+        var oldData = safeParseJson(btn.dataset.old);
+        var newData = safeParseJson(btn.dataset.new);
+        var keys    = new Set(Object.keys(oldData).concat(Object.keys(newData)));
+        var changed = [];
+
+        keys.forEach(function(k) {
+            var ov = oldData[k] !== undefined ? oldData[k] : null;
+            var nv = newData[k] !== undefined ? newData[k] : null;
+            if (JSON.stringify(ov) !== JSON.stringify(nv)) changed.push({ key: k, old: ov, new: nv });
+        });
+
+        if (changed.length === 0) {
+            tableDiv.innerHTML = '<div style="padding:8px 12px;font-size:.7rem;color:#64748b;font-family:monospace;">No field-level changes detected.</div>';
+        } else {
+            var rows = changed.map(function(c) {
+                return '<tr><td class="audit-diff-field">' + escHtml(c.key) + '</td>' +
+                       '<td class="audit-diff-old">' + fmtVal(c.old) + '</td>' +
+                       '<td class="audit-diff-new">' + fmtVal(c.new) + '</td></tr>';
+            }).join('');
+            tableDiv.innerHTML =
+                '<table><thead><tr>' +
+                '<th>Field</th><th><span style="color:#b91c1c;">&#8722; Before</span></th><th><span style="color:#065f46;">+ After</span></th>' +
+                '</tr></thead><tbody>' + rows + '</tbody></table>';
+            btn.querySelector('.tgl-lbl').dataset.count = changed.length;
+        }
+        tableDiv.dataset.built = '1';
+    }
+
+    var n = btn.querySelector('.tgl-lbl').dataset.count;
+    btn.classList.add('open');
+    btn.querySelector('.tgl-lbl').textContent = 'Hide Changes' + (n ? ' (' + n + ' field' + (n > 1 ? 's' : '') + ')' : '');
+    tableDiv.style.display = 'block';
+}
+
+function safeParseJson(str) { try { return JSON.parse(str || '{}'); } catch(e) { return {}; } }
+
+function fmtVal(v) {
+    if (v === null || v === undefined) return '<span class="audit-diff-null">—</span>';
+    if (typeof v === 'number') return String(v);
+    return escHtml(String(v));
+}
+
+function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+(function () {
+    const el = document.getElementById('bmc-countdown');
+    if (!el) return;
+    const target = new Date(el.dataset.target);
+
+    function tick() {
+        const now  = new Date();
+        const diff = target - now;   // ms
+
+        if (diff <= 0) {
+            // past
+            const pastMs = Math.abs(diff);
+            const pastH  = Math.floor(pastMs / 36e5);
+            const pastD  = Math.floor(pastH / 24);
+            const remH   = pastH % 24;
+            let label = pastD > 0
+                ? pastD + 'd ' + remH + 'h ago'
+                : (pastH > 0 ? pastH + 'h ago' : 'Just now');
+            el.textContent = '⏱ ' + label;
+            el.style.background = 'rgba(239,68,68,.15)';
+            el.style.color = '#f87171';
+            return;
+        }
+
+        const totalMins = Math.floor(diff / 60000);
+        const days  = Math.floor(totalMins / 1440);
+        const hours = Math.floor((totalMins % 1440) / 60);
+        const mins  = totalMins % 60;
+
+        let label = '';
+        if (days > 0)       label = days + 'd ' + hours + 'h left';
+        else if (hours > 0) label = hours + 'h ' + mins + 'm left';
+        else                label = mins + 'm left';
+
+        // colour shifts: >24h amber, ≤24h orange, ≤1h red
+        if (days >= 1) {
+            el.style.background = 'rgba(245,158,11,.15)';
+            el.style.color = '#fbbf24';
+        } else if (hours >= 1) {
+            el.style.background = 'rgba(249,115,22,.15)';
+            el.style.color = '#fb923c';
+        } else {
+            el.style.background = 'rgba(239,68,68,.15)';
+            el.style.color = '#f87171';
+        }
+        el.textContent = '⏳ ' + label;
+    }
+
+    tick();
+    setInterval(tick, 30000);
+})();
+
+    function validateDriverSelect() {
+        const sel = document.getElementById('driverSelect');
+        const err = document.getElementById('driverSelectError');
+        if (!sel || sel.value === '') {
+            if (err) err.style.display = 'block';
+            if (sel) sel.classList.add('is-invalid');
+            return false;
+        }
+        if (err) err.style.display = 'none';
+        sel.classList.remove('is-invalid');
+        return true;
+    }
+
+    function copyBookingId() {
+        const text = document.getElementById('bookingNumberText').textContent.trim();
+        navigator.clipboard.writeText(text).then(() => {
+            const icon = document.getElementById('copyIcon');
+            icon.className = 'bi bi-check2';
+            setTimeout(() => { icon.className = 'bi bi-copy'; }, 1500);
+        });
+    }
+
+    const selectedStatusInput = document.getElementById('selectedStatus');
+    const remarksWrap  = document.getElementById('remarksWrap');
+    const cancelWrap   = document.getElementById('cancelWrap');
+    const remarksInput = document.getElementById('remarksInput');
+    const cancelInput  = document.getElementById('cancelInput');
+    const remarksLbl   = document.getElementById('remarksLbl');
+    const updateBtn    = document.getElementById('updateBtn');
+    const updateIcon   = document.getElementById('updateIcon');
+    const updateLabel  = document.getElementById('updateLabel');
+
+    function selectStatus(s) {
+        selectedStatusInput.value = s;
+        document.querySelectorAll('.status-pill').forEach(p => p.classList.remove('active'));
+        document.querySelector('.pill-' + s)?.classList.add('active');
+
+        if (s === 'Cancelled') {
+            remarksWrap.style.display = 'none';
+            remarksInput.name = '';
+            cancelWrap.style.display = 'block';
+            cancelInput.name = 'remarks';
+            cancelInput.setAttribute('required', 'required');
+            updateBtn.className = 'btn-update danger';
+            updateIcon.className = 'bi bi-x-circle';
+            updateLabel.textContent = 'Cancel Booking';
+        } else {
+            cancelWrap.style.display = 'none';
+            cancelInput.name = '';
+            cancelInput.removeAttribute('required');
+            remarksWrap.style.display = 'block';
+            remarksInput.name = 'remarks';
+            remarksLbl.innerHTML = s === 'Confirmed'
+                ? 'Admin Note for Customer <span style="font-weight:400;color:#b45309;">(optional)</span>'
+                : 'Note / Remarks <span style="font-weight:400;color:#b45309;">(optional)</span>';
+            updateBtn.className = 'btn-update primary';
+            updateIcon.className = 'bi bi-check2';
+            updateLabel.textContent = 'Update Status';
+        }
+    }
+
+    // Intercept form submit to wire hidden input
+    document.getElementById('updateForm')?.addEventListener('submit', function(e) {
+        const sel = selectedStatusInput.value;
+        if (sel === 'Cancelled' && !cancelInput.value.trim()) {
+            e.preventDefault();
+            cancelInput.focus();
+            cancelInput.classList.add('is-invalid');
+            return;
+        }
+    });
+
+    // ── Distance fare preview ─────────────────────────────
+    (function () {
+        const baseFare    = @Model.CabType.BaseFare.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        const perKmRate   = @Model.CabType.PerKmRate.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        const minFare     = @Model.CabType.MinimumFare.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        const discount    = @((Model.DiscountAmount ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        const isAcRequired = @(Model.IsAcRequired ? "true" : "false");
+
+        const inp  = document.getElementById('actualDistInput');
+        const box  = document.getElementById('farePreviewBox');
+        const amt  = document.getElementById('farePreviewAmt');
+        const brkd = document.getElementById('farePreviewBreakdown');
+        if (!inp) return;
+
+        function calcFare(km) {
+            let raw = baseFare + km * perKmRate;
+            raw = Math.max(raw, minFare);
+            if (isAcRequired) raw = Math.round(raw * 1.10 * 100) / 100;
+            return Math.max(0, raw - discount);
+        }
+
+        inp.addEventListener('input', function () {
+            const km = parseFloat(this.value);
+            if (isNaN(km) || km <= 0) { if (box) box.style.display = 'none'; return; }
+            const rawBeforeAC = Math.max(baseFare + km * perKmRate, minFare);
+            const acAmt = isAcRequired ? Math.round(rawBeforeAC * 0.10 * 100) / 100 : 0;
+            const fare = calcFare(km);
+            if (amt) amt.textContent = fare.toFixed(2);
+            if (brkd) {
+                let parts = `Base ₹${baseFare.toFixed(2)} + ${km.toFixed(1)} km × ₹${perKmRate.toFixed(2)}/km`;
+                if (isAcRequired) parts += ` + AC ₹${acAmt.toFixed(2)}`;
+                if (discount > 0) parts += ` − ₹${discount.toFixed(2)} discount`;
+                brkd.textContent = parts;
+            }
+            if (box) box.style.display = '';
+        });
+
+        // Trigger on load if value exists
+        if (inp.value) inp.dispatchEvent(new Event('input'));
+    })();
+
+    // ── Odometer readings → apply actual distance ─────────
+    (function () {
+        const odoStart   = document.getElementById('odoStartInput');
+        const odoEnd     = document.getElementById('odoEndInput');
+        const diffBox    = document.getElementById('odoDiffBox');
+        const diffVal    = document.getElementById('odoDiffVal');
+        const errBox     = document.getElementById('odoErrorBox');
+        const actualInp  = document.getElementById('actualDistInput');
+        const applyBtn   = document.getElementById('applyOdoBtn');
+        if (!odoStart || !odoEnd) return;
+
+        function updateOdo() {
+            const s = parseFloat(odoStart.value);
+            const e = parseFloat(odoEnd.value);
+            const bothFilled = !isNaN(s) && s > 0 && !isNaN(e) && e > 0;
+
+            if (!bothFilled) {
+                diffBox.style.display = 'none';
+                errBox.style.display  = 'none';
+                return;
+            }
+            if (e <= s) {
+                diffBox.style.display = 'none';
+                errBox.style.display  = '';
+                return;
+            }
+            const diff = Math.round((e - s) * 10) / 10;
+            diffVal.textContent    = diff.toFixed(1);
+            diffBox.style.display  = 'flex';
+            errBox.style.display   = 'none';
+        }
+
+        odoStart.addEventListener('input', updateOdo);
+        odoEnd.addEventListener('input', updateOdo);
+
+        if (applyBtn) {
+            applyBtn.addEventListener('click', function () {
+                const diff = parseFloat(diffVal.textContent);
+                Swal.fire({
+                    title: 'Apply Odometer Distance?',
+                    html: `Set <b>Actual Distance</b> to <span style="color:#059669;font-weight:800;">${diff.toFixed(1)} km</span><br>
+                           <small style="color:#6b7280;">(Trip End &minus; Trip Start from odometer readings)</small>`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: '<i class="bi bi-check2-circle"></i> Yes, Apply',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonColor: '#059669',
+                    cancelButtonColor: '#6b7280',
+                    reverseButtons: true
+                }).then(function (result) {
+                    if (result.isConfirmed) {
+                        actualInp.value = diff.toFixed(1);
+                        actualInp.dispatchEvent(new Event('input'));
+                        actualInp.style.transition = 'background .3s';
+                        actualInp.style.background = '#d1fae5';
+                        setTimeout(function () { actualInp.style.background = ''; }, 1000);
+                    }
+                });
+            });
+        }
+    })();
+
+    // ── Payment method toggle ─────────────────────────────
+    function selectPayMethod(method, btn) {
+        document.querySelectorAll('.pay-method-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const inp = document.getElementById('payMethodInput');
+        if (inp) inp.value = method;
+    }
+
+    // ── Payment live status preview ────────────────────────
+    @{
+        var totalFareForJs   = (Model.FinalFare ?? Model.EstimatedFare).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var existingPaidForJs = (Model.Payment?.PaidAmount ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+    (function () {
+        const totalFare   = @totalFareForJs;
+        const existingPaid = @existingPaidForJs;
+
+        function updatePaymentPreview() {
+            const inp = document.getElementById('paidAmountInput');
+            const badge = document.getElementById('payStatusBadge');
+            const text  = document.getElementById('payStatusText');
+            const wrap  = document.getElementById('payStatusPreview');
+            if (!inp || !badge || !text || !wrap) return;
+            const newInput   = parseFloat(inp.value) || 0;
+            const totalPaid  = existingPaid + newInput;
+            const balance    = totalFare - totalPaid;
+            wrap.style.display = 'flex';
+            if (newInput <= 0) {
+                badge.className = 'badge bg-secondary'; badge.textContent = 'No Payment Yet';
+                text.textContent = `₹${totalFare.toFixed(2)} still due`;
+            } else if (totalPaid >= totalFare) {
+                badge.className = 'badge bg-success'; badge.textContent = 'Fully Paid';
+                text.textContent = `₹${totalPaid.toFixed(2)} collected`;
+            } else {
+                badge.className = 'badge bg-warning text-dark'; badge.textContent = 'Partial';
+                text.textContent = `₹${totalPaid.toFixed(2)} paid · ₹${balance.toFixed(2)} balance`;
+            }
+        }
+
+        window.updatePaymentPreview = updatePaymentPreview;
+
+        const inp = document.getElementById('paidAmountInput');
+        if (inp) { inp.addEventListener('input', updatePaymentPreview); updatePaymentPreview(); }
+    })();
+
+    // ── Force payment status (Refunded / Failed) ──────────
+    function setForceStatus(status) {
+        const fld = document.getElementById('payForceStatus');
+        if (fld) fld.value = status;
+        document.getElementById('paymentUpdateForm')?.submit();
+    }
+
+    // ── Weather ───────────────────────────────────────────
+    (function () {
+        const pickupLat = @Model.PickupLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        const pickupLon = @Model.PickupLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        const dropLat   = @(Model.DropLatitude.HasValue  ? Model.DropLatitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)  : "null");
+        const dropLon   = @(Model.DropLongitude.HasValue ? Model.DropLongitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null");
+
+        function wmoIcon(code) {
+            if (code === 0)  return '<i class="bi bi-sun-fill" style="color:#f59e0b;"></i>';
+            if (code <= 2)   return '<i class="bi bi-cloud-sun-fill" style="color:#fbbf24;"></i>';
+            if (code === 3)  return '<i class="bi bi-cloud-fill" style="color:#94a3b8;"></i>';
+            if (code <= 48)  return '<i class="bi bi-cloud-fog2-fill" style="color:#94a3b8;"></i>';
+            if (code <= 57)  return '<i class="bi bi-cloud-drizzle-fill" style="color:#38bdf8;"></i>';
+            if (code <= 67)  return '<i class="bi bi-cloud-rain-fill" style="color:#0ea5e9;"></i>';
+            if (code <= 77)  return '<i class="bi bi-cloud-snow-fill" style="color:#bae6fd;"></i>';
+            if (code <= 82)  return '<i class="bi bi-cloud-rain-heavy-fill" style="color:#0284c7;"></i>';
+            if (code <= 86)  return '<i class="bi bi-cloud-snow-fill" style="color:#7dd3fc;"></i>';
+            return '<i class="bi bi-cloud-lightning-rain-fill" style="color:#a855f7;"></i>';
+        }
+
+        function wmoDesc(code) {
+            if (code === 0) return 'Clear Sky';
+            if (code === 1) return 'Mainly Clear';
+            if (code === 2) return 'Partly Cloudy';
+            if (code === 3) return 'Overcast';
+            if (code <= 48) return 'Foggy';
+            if (code <= 55) return 'Drizzle';
+            if (code <= 57) return 'Freezing Drizzle';
+            if (code <= 65) return 'Rain';
+            if (code <= 67) return 'Freezing Rain';
+            if (code <= 75) return 'Snow';
+            if (code <= 77) return 'Snow Grains';
+            if (code <= 82) return 'Rain Showers';
+            if (code <= 86) return 'Snow Showers';
+            if (code === 95) return 'Thunderstorm';
+            return 'Thunderstorm + Hail';
+        }
+
+        async function fetchWeather(lat, lon) {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+                `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code` +
+                `&wind_speed_unit=kmh&timezone=auto`;
+            const r = await fetch(url);
+            if (!r.ok) throw new Error('fetch failed');
+            return (await r.json()).current;
+        }
+
+        function renderWeather(data, prefix) {
+            document.getElementById(prefix + 'WeatherIcon').innerHTML = wmoIcon(data.weather_code);
+            document.getElementById(prefix + 'Temp').textContent = data.temperature_2m + '°C';
+            document.getElementById(prefix + 'Condition').textContent = wmoDesc(data.weather_code);
+            document.getElementById(prefix + 'Details').innerHTML =
+                `<div class="weather-detail-chip"><i class="bi bi-thermometer-half" style="color:#ef4444;"></i>Feels ${data.apparent_temperature}°C</div>` +
+                `<div class="weather-detail-chip"><i class="bi bi-droplet-fill" style="color:#38bdf8;"></i>${data.relative_humidity_2m}% Humidity</div>` +
+                `<div class="weather-detail-chip"><i class="bi bi-wind" style="color:#64748b;"></i>${data.wind_speed_10m} km/h Wind</div>`;
+        }
+
+        function setError(prefix, msg) {
+            document.getElementById(prefix + 'WeatherIcon').innerHTML = '<i class="bi bi-exclamation-circle" style="color:#ef4444;"></i>';
+            document.getElementById(prefix + 'Condition').textContent = msg;
+            document.getElementById(prefix + 'Temp').textContent = '—';
+        }
+
+        async function loadWeather() {
+            if (!pickupLat) return;
+            document.getElementById('pickupWeatherCol').style.visibility = 'visible';
+            document.getElementById('dropWeatherCol').style.visibility = 'visible';
+
+            fetchWeather(pickupLat, pickupLon)
+                .then(d => renderWeather(d, 'pickup'))
+                .catch(() => setError('pickup', 'Unavailable'));
+
+            if (dropLat && dropLon) {
+                fetchWeather(dropLat, dropLon)
+                    .then(d => renderWeather(d, 'drop'))
+                    .catch(() => setError('drop', 'Unavailable'));
+            } else {
+                document.getElementById('dropWeatherPanel').innerHTML =
+                    '<div class="d-flex align-items-center gap-2 mb-2"><span class="weather-badge drop-badge"><i class="bi bi-geo-fill"></i>Drop</span></div>' +
+                    '<div style="font-size:.82rem;color:#94a3b8;margin-top:8px;"><i class="bi bi-dash-circle me-1"></i>No drop location set</div>';
+            }
+        }
+
+        loadWeather();
+    })();
+
+    // ── Status pill gating: enforce linear flow + Cancelled always allowed ─────
+    (function () {
+        const currentStatus = '@Model.Status.ToString()';
+        const hasDriver = @(Model.Driver != null ? "true" : "false");
+
+        const validNext = {
+            'Pending':        ['Confirmed',      'Cancelled'],
+            'Confirmed':      ['DriverAssigned', 'Cancelled'],
+            'DriverAssigned': ['OnTrip',         'Cancelled'],
+            'OnTrip':         ['Completed',      'Cancelled'],
+        };
+
+        const allowed = validNext[currentStatus] || [];
+
+        document.querySelectorAll('.status-pill').forEach(function (pill) {
+            const s = pill.textContent.trim();
+            if (!allowed.includes(s)) {
+                pill.disabled = true;
+                pill.title = s === currentStatus
+                    ? 'Already the current status'
+                    : 'Complete the previous steps first';
+            } else if (s === 'OnTrip' || s === 'Completed') {
+                // Within allowed set, still require a driver for trip statuses
+                if (!hasDriver) {
+                    pill.disabled = true;
+                    pill.title = 'Assign a driver first to enable this status';
+                }
+            }
+        });
+
+        // If the selected pill gets disabled, reset selection to first allowed
+        const driverSel = document.getElementById('driverSelect');
+        if (driverSel) {
+            driverSel.addEventListener('change', function () {
+                const hasDrv = this.value !== '';
+                ['OnTrip', 'Completed'].forEach(function (s) {
+                    if (!allowed.includes(s)) return;
+                    const pill = document.querySelector('.pill-' + s);
+                    if (!pill) return;
+                    pill.disabled = !hasDrv;
+                    pill.title = hasDrv ? '' : 'Assign a driver first to enable this status';
+                    if (!hasDrv && pill.classList.contains('active')) {
+                        selectStatus(currentStatus);
+                    }
+                });
+            });
+        }
+    })();
+</script>
+}

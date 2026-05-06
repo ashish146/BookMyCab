@@ -1,0 +1,116 @@
+@using BookMyCab.Domain.Entities
+@model IEnumerable<TourPackage>
+@{
+    ViewData["Title"] = "Tour Packages";
+    Layout = "_AdminLayout";
+    var all      = Model.ToList();
+    var active   = all.Count(p => p.IsActive);
+    var minPrice = all.Any() ? all.Min(p => p.BasePrice) : 0;
+    var maxPax   = all.Any() ? all.Max(p => p.MaxPassengers) : 0;
+    ViewData["HeroIcon"] = "bi-compass";
+    ViewData["HeroSubtitle"] = $"{all.Count} package(s) configured";
+}
+
+@section HeroActions {
+    <a asp-controller="TourPackages" asp-action="Upsert" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Add Package
+    </a>
+}
+
+<!-- Hero Stats -->
+<div class="page-stats">
+    <div class="stat-card">
+        <div class="stat-card-icon sci-warning"><i class="bi bi-compass"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@all.Count</div>
+            <div class="stat-card-label">Total Tours</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-success"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@active</div>
+            <div class="stat-card-label">Active</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-info"><i class="bi bi-people"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">@maxPax</div>
+            <div class="stat-card-label">Max Passengers</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-icon sci-primary"><i class="bi bi-currency-rupee"></i></div>
+        <div class="stat-card-body">
+            <div class="stat-card-value">₹@minPrice.ToString("F0")</div>
+            <div class="stat-card-label">Starting From</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 admin-table" id="tourTable">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Duration</th>
+                    <th>Max Pax</th>
+                    <th>Base Price</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var pkg in all)
+                {
+                    <tr>
+                        <td class="text-muted small fw-semibold">@pkg.SortOrder</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="page-header-icon phi-warning" style="width:34px;height:34px;font-size:0.9rem;border-radius:8px;">
+                                    <i class="@(pkg.IconClass ?? "bi bi-compass")"></i>
+                                </div>
+                                <span class="fw-semibold">@pkg.Name</span>
+                            </div>
+                        </td>
+                        <td class="text-muted small" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@pkg.ShortDescription</td>
+                        <td class="small"><i class="bi bi-clock me-1 text-muted"></i>@pkg.DurationHours hrs</td>
+                        <td class="small"><i class="bi bi-people me-1 text-muted"></i>@pkg.MaxPassengers</td>
+                        <td><span class="fw-bold" style="color:var(--success);">₹@pkg.BasePrice.ToString("F0")</span></td>
+                        <td>
+                            <span class="badge bg-@(pkg.IsActive ? "success" : "secondary")">@(pkg.IsActive ? "Active" : "Inactive")</span>
+                        </td>
+                        <td>
+                            <div class="action-btns">
+                                <a asp-controller="TourPackages" asp-action="Upsert" asp-route-id="@pkg.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil me-1"></i>Edit
+                                </a>
+                                <a href="/Home/TourDetail/@pkg.Id" target="_blank"
+                                   class="btn btn-sm btn-outline-secondary" title="Preview">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <form asp-controller="TourPackages" asp-action="Delete" method="post" style="display:inline">
+                                    <input type="hidden" name="id" value="@pkg.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger confirm-delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    $('#tourTable').DataTable({ pageLength: 25, order: [[0, 'asc']] });
+</script>
+}

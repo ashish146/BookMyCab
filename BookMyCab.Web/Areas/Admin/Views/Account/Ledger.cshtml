@@ -1,0 +1,236 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model (BankAccount Account, List<AccountTransaction> Transactions)
+@{
+    var account  = Model.Account;
+    var txns     = Model.Transactions;
+    decimal openingBal = ViewBag.OpeningBalance ?? 0m;
+    decimal closingBal = ViewBag.ClosingBalance ?? 0m;
+    string  fromStr    = ViewBag.From ?? "";
+    string  toStr      = ViewBag.To   ?? "";
+
+    ViewData["Title"]       = $"Ledger — {account.Name}";
+    ViewData["HeroIcon"]    = "bi-journal-text";
+    ViewData["HeroSubtitle"] = account.Description ?? account.AccountType.ToString();
+    Layout = "_AdminLayout";
+
+    var totalCredits = txns.Where(t => t.Type == TransactionType.Credit).Sum(t => t.Amount);
+    var totalDebits  = txns.Where(t => t.Type == TransactionType.Debit).Sum(t => t.Amount);
+}
+
+@section HeroActions {
+    <a href="/Admin/Account" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+    @{
+        var (typeBadgeBg, typeBadgeText) = account.AccountType switch {
+            BankAccountType.Cash    => ("bg-success", "text-white"),
+            BankAccountType.Digital => ("bg-primary",  "text-white"),
+            _                       => ("bg-info",     "text-white")
+        };
+    }
+    <span class="badge @typeBadgeBg @typeBadgeText">@account.AccountType</span>
+    @if (!account.IsActive) { <span class="badge bg-secondary">Inactive</span> }
+}
+
+@section Styles {
+<style>
+.ledger-header-card {
+    background: linear-gradient(135deg,#1e293b,#0f172a);
+    border-radius: 16px; padding: 28px; color: #fff; margin-bottom: 24px;
+}
+.bal-box {
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px; padding: 16px 20px; text-align: center;
+}
+.bal-lbl  { font-size:.6rem; font-weight:700; text-transform:uppercase; letter-spacing:1.2px; color:rgba(255,255,255,.5); }
+.bal-amt  { font-size:1.4rem; font-weight:900; line-height:1.2; margin-top:4px; }
+
+.ledger-table thead th { background:#f8fafc; font-size:.7rem; font-weight:700;
+    text-transform:uppercase; letter-spacing:.8px; color:#64748b; border-bottom:2px solid #e2e8f0; }
+.ledger-table td { vertical-align: middle; font-size:.85rem; }
+.ledger-table tr.opening-row td, .ledger-table tr.closing-row td {
+    background:#fffbeb; font-weight:700;
+}
+.ledger-table tr.closing-row td { background:#ecfdf5; }
+.running-bal { font-family:monospace; font-size:.82rem; }
+</style>
+}
+
+<!-- Account Info Strip -->
+<div class="ledger-header-card">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                @{
+                    var (icoBg, icoClr, icoCls) = account.AccountType switch {
+                        BankAccountType.Cash    => ("rgba(16,185,129,.2)","#34d399","bi-cash-stack"),
+                        BankAccountType.Digital => ("rgba(99,102,241,.2)","#818cf8","bi-phone"),
+                        _                       => ("rgba(6,182,212,.2)","#22d3ee","bi-building-fill")
+                    };
+                }
+                <div style="width:48px;height:48px;border-radius:14px;background:@icoBg;color:@icoClr;
+                            display:flex;align-items:center;justify-content:center;font-size:1.3rem;">
+                    <i class="bi @icoCls"></i>
+                </div>
+                <div>
+                    <div style="font-size:1.2rem;font-weight:900;">@account.Name</div>
+                    @if (!string.IsNullOrEmpty(account.BankName))
+                    { <div style="font-size:.8rem;color:rgba(255,255,255,.6);">@account.BankName</div> }
+                    @if (!string.IsNullOrEmpty(account.AccountNumber))
+                    { <div style="font-size:.72rem;color:rgba(255,255,255,.45);font-family:monospace;">@account.AccountNumber</div> }
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(account.IFSCCode))
+            {
+                <div style="font-size:.72rem;color:rgba(255,255,255,.4);">
+                    <i class="bi bi-code-square me-1"></i>IFSC: @account.IFSCCode
+                </div>
+            }
+        </div>
+        <div class="col-md-6">
+            <div class="row g-2">
+                <div class="col-4">
+                    <div class="bal-box">
+                        <div class="bal-lbl">Opening</div>
+                        <div class="bal-amt" style="color:#94a3b8;">₹@openingBal.ToString("N2")</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="bal-box">
+                        <div class="bal-lbl">Net Change</div>
+                        @{ var netChange = totalCredits - totalDebits; }
+                        <div class="bal-amt" style="color:@(netChange >= 0 ? "#4ade80" : "#f87171");">
+                            @(netChange >= 0 ? "+" : "")₹@netChange.ToString("N2")
+                        </div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="bal-box">
+                        <div class="bal-lbl">Closing</div>
+                        <div class="bal-amt" style="color:@(closingBal >= 0 ? "#4ade80" : "#f87171");">₹@closingBal.ToString("N2")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Date Filter -->
+<div class="card mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label small fw-semibold mb-1">From</label>
+                <input type="date" name="from" class="form-control form-control-sm" value="@fromStr" />
+            </div>
+            <div class="col-auto">
+                <label class="form-label small fw-semibold mb-1">To</label>
+                <input type="date" name="to" class="form-control form-control-sm" value="@toStr" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-funnel me-1"></i>Apply</button>
+            </div>
+            <div class="col-auto ms-auto d-flex gap-2 align-items-center text-muted small">
+                <i class="bi bi-info-circle me-1"></i>
+                @txns.Count entries &nbsp;·&nbsp;
+                <span class="text-success">+₹@totalCredits.ToString("N2") in</span>&nbsp;
+                <span class="text-danger">−₹@totalDebits.ToString("N2") out</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Ledger Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table ledger-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Txn #</th>
+                        <th>Description</th>
+                        <th>Source</th>
+                        <th>Ref #</th>
+                        <th class="text-end text-success">Credit (Dr)</th>
+                        <th class="text-end text-danger">Debit (Cr)</th>
+                        <th class="text-end">Balance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Opening balance row -->
+                    <tr class="opening-row">
+                        <td colspan="7"><i class="bi bi-chevron-right me-1 text-warning"></i><strong>Opening Balance</strong>
+                            @if (!string.IsNullOrEmpty(fromStr)) { <span class="text-muted small ms-2">(as of @fromStr)</span> }
+                        </td>
+                        <td class="text-end running-bal @(openingBal >= 0 ? "text-success" : "text-danger")">
+                            ₹@openingBal.ToString("N2")
+                        </td>
+                    </tr>
+
+                    @{
+                        decimal running = openingBal;
+                    }
+                    @foreach (var txn in txns)
+                    {
+                        running += txn.Type == TransactionType.Credit ? txn.Amount : -txn.Amount;
+                        <tr>
+                            <td class="text-nowrap small">@txn.TransactionDate.ToLocalTime().ToString("dd MMM yy")<br />
+                                <span class="text-muted" style="font-size:.65rem;">@txn.TransactionDate.ToLocalTime().ToString("HH:mm")</span>
+                            </td>
+                            <td class="small" style="font-family:monospace;">
+                                <span class="text-muted">@txn.TransactionNumber</span>
+                            </td>
+                            <td class="small">
+                                @txn.Description
+                                @if (txn.BookingId.HasValue)
+                                {
+                                    <br /><a href="/Admin/Bookings/Details?id=@txn.BookingId" class="text-decoration-none" style="font-size:.7rem;">
+                                        <i class="bi bi-link me-1"></i>@(txn.Booking?.BookingNumber ?? $"Booking #{txn.BookingId}")
+                                        @if (txn.Booking?.Customer != null) { <span class="text-muted">· @txn.Booking.Customer.FullName</span> }
+                                    </a>
+                                }
+                                @if (!string.IsNullOrEmpty(txn.Notes))
+                                { <br /><span class="text-muted" style="font-size:.68rem;">@txn.Notes</span> }
+                            </td>
+                            <td><span class="badge bg-secondary-subtle text-secondary" style="font-size:.65rem;">@txn.Source</span></td>
+                            <td class="small text-muted" style="font-family:monospace; font-size:.72rem;">@(txn.ReferenceNumber ?? "—")</td>
+                            <td class="text-end fw-bold text-success">
+                                @if (txn.Type == TransactionType.Credit)
+                                { <span>+₹@txn.Amount.ToString("N2")</span> }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td class="text-end fw-bold text-danger">
+                                @if (txn.Type == TransactionType.Debit)
+                                { <span>−₹@txn.Amount.ToString("N2")</span> }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td class="text-end running-bal fw-bold @(running >= 0 ? "text-success" : "text-danger")">
+                                ₹@running.ToString("N2")
+                            </td>
+                        </tr>
+                    }
+                    @if (!txns.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-5">
+                                <i class="bi bi-journal-x fs-3 d-block mb-2"></i>No entries in this period.
+                            </td>
+                        </tr>
+                    }
+
+                    <!-- Closing balance row -->
+                    <tr class="closing-row">
+                        <td colspan="5"><i class="bi bi-chevron-double-right me-1 text-success"></i><strong>Closing Balance</strong>
+                            @if (!string.IsNullOrEmpty(toStr)) { <span class="text-muted small ms-2">(as of @toStr)</span> }
+                        </td>
+                        <td class="text-end text-success fw-bold">+₹@totalCredits.ToString("N2")</td>
+                        <td class="text-end text-danger fw-bold">−₹@totalDebits.ToString("N2")</td>
+                        <td class="text-end running-bal fw-bold @(closingBal >= 0 ? "text-success" : "text-danger") fs-6">
+                            ₹@closingBal.ToString("N2")
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

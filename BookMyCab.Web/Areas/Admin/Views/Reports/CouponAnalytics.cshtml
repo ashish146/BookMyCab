@@ -1,0 +1,120 @@
+@model IEnumerable<object>
+@{
+    ViewData["Title"] = "Coupon Analytics";
+    ViewData["HeroIcon"] = "bi-ticket-perforated";
+    ViewData["HeroSubtitle"] = "Usage statistics and revenue impact per coupon";
+    Layout = "_AdminLayout";
+    var coupons = Model.ToList();
+
+    T Get<T>(object obj, string prop) {
+        var val = obj.GetType().GetProperty(prop)?.GetValue(obj);
+        return val is T t ? t : default!;
+    }
+}
+
+@section HeroActions {
+    <a href="/Admin/Coupons" class="btn btn-light btn-sm px-3">
+        <i class="bi bi-plus me-1"></i>Manage Coupons
+    </a>
+}
+
+@{
+    var totalUsage = coupons.Sum(c => Get<int>(c, "UsageCount"));
+    var totalDiscount = coupons.Sum(c => (decimal)Get<object>(c, "TotalDiscount")!);
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;">
+            <div class="fs-2 fw-bold text-primary">@coupons.Count</div>
+            <div class="small text-muted">Total Coupons</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;">
+            <div class="fs-2 fw-bold text-success">@coupons.Count(c => Get<bool>(c, "IsActive") && !Get<bool>(c, "IsExpired"))</div>
+            <div class="small text-muted">Active</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;">
+            <div class="fs-2 fw-bold text-info">@totalUsage</div>
+            <div class="small text-muted">Total Redemptions</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center p-3" style="border-radius:12px;">
+            <div class="fs-2 fw-bold text-danger">₹@totalDiscount.ToString("N0")</div>
+            <div class="small text-muted">Total Discount Given</div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="border-radius:16px;">
+    <div class="card-header">
+        <h6 class="card-title mb-0"><i class="bi bi-ticket-perforated me-2"></i>Per-Coupon Statistics</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="couponTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Code</th>
+                        <th>Description</th>
+                        <th>Discount</th>
+                        <th>Redemptions</th>
+                        <th>Limit</th>
+                        <th>Total Discount Given</th>
+                        <th>Total Revenue</th>
+                        <th>Validity</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in coupons)
+                    {
+                        var isActive = Get<bool>(c, "IsActive");
+                        var isExpired = Get<bool>(c, "IsExpired");
+                        var usageCount = Get<int>(c, "UsageCount");
+                        var usageLimitStr = (string)c.GetType().GetProperty("UsageLimit")!.GetValue(c)!;
+                        var usageLimitNum = int.TryParse(usageLimitStr, out var lim) ? (int?)lim : null;
+                        var pctUsed = usageLimitNum.HasValue && usageLimitNum > 0
+                            ? Math.Min(100, usageCount * 100 / usageLimitNum.Value) : 0;
+
+                        <tr>
+                            <td><code class="fw-bold">@c.GetType().GetProperty("Code")?.GetValue(c)</code></td>
+                            <td><span class="small text-muted">@c.GetType().GetProperty("Description")?.GetValue(c)</span></td>
+                            <td><span class="badge bg-primary-subtle text-primary">@c.GetType().GetProperty("DiscountType")?.GetValue(c)</span></td>
+                            <td>
+                                <div class="fw-bold">@usageCount</div>
+                                @if (usageLimitNum.HasValue)
+                                {
+                                    <div class="progress mt-1" style="height:4px;">
+                                        <div class="progress-bar bg-primary" style="width:@pctUsed%"></div>
+                                    </div>
+                                }
+                            </td>
+                            <td>@usageLimitStr</td>
+                            <td class="text-danger fw-semibold">₹@(((decimal)c.GetType().GetProperty("TotalDiscount")!.GetValue(c)!).ToString("N2"))</td>
+                            <td class="text-success fw-semibold">₹@(((decimal)c.GetType().GetProperty("TotalRevenue")!.GetValue(c)!).ToString("N2"))</td>
+                            <td>
+                                <small>@c.GetType().GetProperty("ValidFrom")?.GetValue(c) → @c.GetType().GetProperty("ValidTo")?.GetValue(c)</small>
+                            </td>
+                            <td>
+                                @if (isExpired) { <span class="badge bg-danger-subtle text-danger">Expired</span> }
+                                else if (!isActive) { <span class="badge bg-secondary-subtle text-secondary">Inactive</span> }
+                                else { <span class="badge bg-success-subtle text-success">Active</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    $('#couponTable').DataTable({ pageLength: 25, order: [[3, 'desc']] });
+</script>
+}

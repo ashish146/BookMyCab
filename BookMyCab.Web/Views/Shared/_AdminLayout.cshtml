@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — BookMyCab Admin</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="admin-body">
+
+    <!-- Page Loader -->
+    <div class="page-loader" id="pageLoader"><div class="loader-spinner"></div></div>
+
+    <div class="d-flex" id="adminWrapper">
+
+        <!-- ── Sidebar ────────────────────────────────────── -->
+        <nav id="adminSidebar" class="admin-sidebar">
+
+            <div class="sidebar-brand">
+                <a href="/Admin">
+                    <div class="sidebar-brand-inner">
+                        <div class="sidebar-logo"><i class="bi bi-taxi-front-fill"></i></div>
+                        <div class="sidebar-title">
+                            <h5>BookMyCab</h5>
+                            <small>Admin Panel</small>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            @{ var _adminPhoto = User.FindFirst("ProfilePhotoPath")?.Value; }
+            <div class="sidebar-user">
+                @if (!string.IsNullOrEmpty(_adminPhoto))
+                {
+                    <img src="@_adminPhoto" alt="Profile" class="sidebar-user-avatar" style="object-fit:cover;padding:0;" />
+                }
+                else
+                {
+                    <div class="sidebar-user-avatar">@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[0].ToString().ToUpper() : "A")</div>
+                }
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">@User.Identity?.Name</div>
+                    <div class="sidebar-user-role">Super Admin</div>
+                </div>
+            </div>
+
+            <div class="sidebar-nav-scroll">
+                <ul>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")" href="/Admin">
+                            <i class="bi bi-speedometer2"></i><span class="link-text">Dashboard</span>
+                        </a>
+                    </li>
+
+                    <div class="nav-category">Management</div>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Bookings" && ViewContext.RouteData.Values["action"]?.ToString() != "Calendar" ? "active" : "")" href="/Admin/Bookings">
+                            <i class="bi bi-journal-text"></i><span class="link-text">Bookings</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Users" ? "active" : "")" href="/Admin/Users">
+                            <i class="bi bi-people"></i><span class="link-text">Users</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Drivers" ? "active" : "")" href="/Admin/Drivers">
+                            <i class="bi bi-person-badge"></i><span class="link-text">Drivers</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Fleet" ? "active" : "")" href="/Admin/Fleet">
+                            <i class="bi bi-truck-front"></i><span class="link-text">Fleet</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reviews" ? "active" : "")" href="/Admin/Reviews">
+                            <i class="bi bi-star-half"></i><span class="link-text">Reviews</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Disputes" ? "active" : "")" href="/Admin/Disputes">
+                            <i class="bi bi-shield-exclamation"></i><span class="link-text">Disputes</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Payouts" ? "active" : "")" href="/Admin/Payouts">
+                            <i class="bi bi-cash-stack"></i><span class="link-text">Payouts</span>
+                        </a>
+                    </li>
+
+                    <div class="nav-category">Catalogue</div>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "CabTypes" ? "active" : "")" href="/Admin/CabTypes">
+                            <i class="bi bi-car-front"></i><span class="link-text">Cab Types</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Packages" ? "active" : "")" href="/Admin/Packages">
+                            <i class="bi bi-box-seam"></i><span class="link-text">Rental Packages</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "TourPackages" ? "active" : "")" href="/Admin/TourPackages">
+                            <i class="bi bi-compass"></i><span class="link-text">Tour Packages</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Services" ? "active" : "")" href="/Admin/Services">
+                            <i class="bi bi-grid-3x2-gap"></i><span class="link-text">Services</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Coupons" ? "active" : "")" href="/Admin/Coupons">
+                            <i class="bi bi-ticket-perforated"></i><span class="link-text">Coupons</span>
+                        </a>
+                    </li>
+
+                    <div class="nav-category">Analytics</div>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "Revenue" ? "active" : "")" href="/Admin/Reports/Revenue">
+                            <i class="bi bi-bar-chart-line"></i><span class="link-text">Revenue Report</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "DriverPerformance" ? "active" : "")" href="/Admin/Reports/DriverPerformance">
+                            <i class="bi bi-person-lines-fill"></i><span class="link-text">Driver Performance</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "BookingMap" ? "active" : "")" href="/Admin/Reports/BookingMap">
+                            <i class="bi bi-map"></i><span class="link-text">Booking Map</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "CouponAnalytics" ? "active" : "")" href="/Admin/Reports/CouponAnalytics">
+                            <i class="bi bi-ticket-detailed"></i><span class="link-text">Coupon Analytics</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "CustomerRetention" ? "active" : "")" href="/Admin/Reports/CustomerRetention">
+                            <i class="bi bi-people-fill"></i><span class="link-text">Customer Retention</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Bookings" && ViewContext.RouteData.Values["action"]?.ToString() == "Calendar" ? "active" : "")" href="/Admin/Bookings/Calendar">
+                            <i class="bi bi-calendar3"></i><span class="link-text">Bookings Calendar</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" ? "active" : "")" href="/Admin/Account">
+                            <i class="bi bi-bank"></i><span class="link-text">Bank Account</span>
+                        </a>
+                    </li>
+
+                    <div class="nav-category">System</div>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Settings" ? "active" : "")" href="/Admin/Settings">
+                            <i class="bi bi-gear-wide-connected"></i><span class="link-text">Settings</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Zones" ? "active" : "")" href="/Admin/Zones">
+                            <i class="bi bi-geo-alt-fill"></i><span class="link-text">Service Zones</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AuditLogs" ? "active" : "")" href="/Admin/AuditLogs">
+                            <i class="bi bi-clock-history"></i><span class="link-text">Audit Logs</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Contacts" ? "active" : "")" href="/Admin/Contacts">
+                            <i class="bi bi-envelope-open"></i>
+                            <span class="link-text">Contact Inquiries</span>
+                            <span id="adminContactBadge" class="badge bg-danger link-badge d-none" style="font-size:0.6rem;padding:3px 7px;"></span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="sidebar-footer">
+                <a href="/" class="sidebar-link" style="color:rgba(255,255,255,0.55)!important;" data-bs-toggle="tooltip" data-bs-title="View Site" data-bs-placement="right">
+                    <i class="bi bi-globe2"></i><span class="link-text">View Site</span>
+                </a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="sidebar-link" style="color:#f87171!important;" data-bs-toggle="tooltip" data-bs-title="Logout" data-bs-placement="right">
+                        <i class="bi bi-box-arrow-right"></i><span class="link-text">Logout</span>
+                    </button>
+                </form>
+            </div>
+        </nav>
+
+        <!-- ── Main Content ───────────────────────────────── -->
+        <div class="admin-content flex-grow-1">
+
+            <!-- Topbar -->
+            <div class="admin-topbar">
+                <div class="topbar-left">
+                    <button id="sidebarToggle" aria-label="Toggle sidebar">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <span class="topbar-page-title d-none d-md-block">@ViewData["Title"]</span>
+                </div>
+                <div class="topbar-right">
+                    <a asp-controller="Notifications" asp-action="Index" class="topbar-notif-btn" title="Notifications">
+                        <i class="bi bi-bell" style="font-size:1.05rem;"></i>
+                        <span id="adminNotifDot" class="notif-dot"></span>
+                    </a>
+                    <div class="topbar-user">
+                        <div class="topbar-avatar">@(User.Identity?.Name?.Length > 0 ? User.Identity.Name[0].ToString().ToUpper() : "A")</div>
+                        <span class="topbar-name">@User.Identity?.Name</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flash Messages -->
+            @if (TempData["Success"] != null)
+            {
+                <div class="flash-zone">
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle-fill"></i>@TempData["Success"]
+                        <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+                    </div>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="flash-zone">
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill"></i>@TempData["Error"]
+                        <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+                    </div>
+                </div>
+            }
+
+            <div class="admin-page-body">
+                @{
+                    var _ctrl   = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+                    var _action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+                    var _heroClass = _ctrl switch {
+                        "Dashboard"     => "hero-dark",
+                        "Bookings"      => _action == "Calendar" ? "hero-teal" : "hero-indigo",
+                        "Users"         => "hero-blue",
+                        "Drivers"       => "hero-green",
+                        "Fleet"         => "hero-cyan",
+                        "CabTypes"      => "hero-amber",
+                        "Packages"      => "hero-teal",
+                        "TourPackages"  => "hero-orange",
+                        "Services"      => "hero-cyan",
+                        "Coupons"       => "hero-rose",
+                        "Reviews"       => "hero-amber",
+                        "Disputes"      => "hero-rose",
+                        "Payouts"       => "hero-green",
+                        "Reports"       => _action switch {
+                            "DriverPerformance" => "hero-violet",
+                            "BookingMap"        => "hero-teal",
+                            "CouponAnalytics"   => "hero-rose",
+                            "CustomerRetention" => "hero-blue",
+                            _                   => "hero-emerald"
+                        },
+                        "Account"       => "hero-emerald",
+                        "Settings"      => "hero-slate",
+                        "Zones"         => "hero-teal",
+                        "AuditLogs"     => "hero-slate",
+                        "Contacts"      => "hero-violet",
+                        "Notifications" => "hero-blue",
+                        _               => "hero-dark"
+                    };
+                    var _heroIcon     = ViewData["HeroIcon"]?.ToString() ?? "bi-house";
+                    var _heroSubtitle = ViewData["HeroSubtitle"]?.ToString() ?? "";
+                }
+                <div class="page-hero @_heroClass">
+                    <div class="page-hero-left">
+                        <div class="page-hero-icon"><i class="bi @_heroIcon"></i></div>
+                        <div>
+                            <h1 class="page-hero-title">@ViewData["Title"]</h1>
+                            @if (!string.IsNullOrEmpty(_heroSubtitle))
+                            {
+                                <p class="page-hero-subtitle">@_heroSubtitle</p>
+                            }
+                        </div>
+                    </div>
+                    <div class="page-hero-actions">
+                        @await RenderSectionAsync("HeroActions", required: false)
+                    </div>
+                </div>
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    <script>
+        (function pollContactBadge() {
+            $.getJSON('/Admin/Contacts/UnreadCount', function (data) {
+                var badge = $('#adminContactBadge');
+                if (data.count > 0) { badge.text(data.count > 9 ? '9+' : data.count).removeClass('d-none'); }
+                else { badge.addClass('d-none'); }
+            });
+            setTimeout(pollContactBadge, 60000);
+        })();
+        (function pollAdminNotifications() {
+            $.getJSON('/Notifications/UnreadCount', function (data) {
+                if (typeof updateNotifDot === 'function') updateNotifDot('adminNotifDot', data.count || 0);
+            });
+            setTimeout(pollAdminNotifications, 60000);
+        })();
+    </script>
+</body>
+</html>

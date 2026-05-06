@@ -1,0 +1,884 @@
+@using BookMyCab.Domain.Entities
+@using BookMyCab.Domain.Enums
+@model User
+@{
+    ViewData["Title"] = Model.FullName;
+    ViewData["HeroIcon"] = "bi-person-circle";
+    ViewData["HeroSubtitle"] = $"Joined {Model.CreatedAt:dd MMMM yyyy}";
+    Layout = "_AdminLayout";
+
+    var totalSpent     = Model.Bookings.Sum(b => b.FinalFare ?? b.EstimatedFare);
+    var completed      = Model.Bookings.Count(b => b.Status == BookingStatus.Completed);
+    var cancelled      = Model.Bookings.Count(b => b.Status == BookingStatus.Cancelled);
+    var onTrip         = Model.Bookings.Count(b => b.Status == BookingStatus.OnTrip);
+    var pending        = Model.Bookings.Count(b => b.Status == BookingStatus.Pending || b.Status == BookingStatus.DriverAssigned);
+    var avgRating      = Model.ReviewsGiven.Any() ? Model.ReviewsGiven.Average(r => r.Rating) : 0;
+    var completionRate = Model.Bookings.Count > 0 ? (completed * 100.0 / Model.Bookings.Count) : 0;
+    var memberMonths   = (int)Math.Round((DateTime.Now - Model.CreatedAt).TotalDays / 30);
+}
+
+@section HeroActions {
+    <a href="/Admin/Users" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+    @if (Model.Role != UserRole.Admin)
+    {
+        <form asp-controller="Users" asp-action="Toggle" method="post" data-no-loader class="d-inline">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <button type="submit"
+                    style="background:@(Model.IsActive ? "rgba(239,68,68,0.22)" : "rgba(16,185,129,0.22)")!important;border:1px solid @(Model.IsActive ? "rgba(239,68,68,0.55)" : "rgba(16,185,129,0.55)");font-size:0.76rem;padding:5px 13px;color:#fff;border-radius:100px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+                <i class="bi bi-@(Model.IsActive ? "slash-circle" : "check-circle")"></i>
+                @(Model.IsActive ? "Active" : "Inactive")
+            </button>
+        </form>
+        @if (!Model.IsBlacklisted)
+        {
+            <button type="button" class="btn btn-sm btn-danger" style="border-radius:100px;font-size:0.76rem;"
+                    onclick="document.getElementById('blacklistModal').style.display='block';new bootstrap.Modal(document.getElementById('blacklistModal')).show()">
+                <i class="bi bi-slash-circle me-1"></i>Blacklist
+            </button>
+        }
+        else
+        {
+            <form asp-controller="Users" asp-action="Unblacklist" method="post" data-no-loader class="d-inline">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-sm btn-outline-success" style="border-radius:100px;font-size:0.76rem;">
+                    <i class="bi bi-check-circle me-1"></i>Remove Blacklist
+                </button>
+            </form>
+        }
+    }
+    else
+    {
+        <span class="badge" style="background:rgba(255,255,255,0.18)!important;border:1px solid rgba(255,255,255,0.3);font-size:0.76rem;padding:5px 13px;color:#fff;">
+            <i class="bi bi-check-circle-fill me-1"></i>Active
+        </span>
+    }
+    <span class="badge" style="background:rgba(255,255,255,0.18)!important;border:1px solid rgba(255,255,255,0.3);font-size:0.76rem;padding:5px 13px;color:#fff;">
+        <i class="bi bi-person-badge me-1"></i>@Model.Role
+    </span>
+    @if (Model.IsBlacklisted)
+    {
+        <span class="badge bg-danger" style="font-size:0.76rem;padding:5px 13px;">
+            <i class="bi bi-slash-circle-fill me-1"></i>Blacklisted
+        </span>
+    }
+}
+
+<!-- KPI Strip -->
+<div class="ud-kpi-strip mb-4">
+    <div class="ud-kpi-card ud-kpi-primary">
+        <div class="ud-kpi-icon"><i class="bi bi-calendar2-check"></i></div>
+        <div class="ud-kpi-body">
+            <div class="ud-kpi-value">@Model.Bookings.Count</div>
+            <div class="ud-kpi-label">Total Bookings</div>
+        </div>
+        <div class="ud-kpi-glow"></div>
+    </div>
+    <div class="ud-kpi-card ud-kpi-success">
+        <div class="ud-kpi-icon"><i class="bi bi-check2-circle"></i></div>
+        <div class="ud-kpi-body">
+            <div class="ud-kpi-value">@completed</div>
+            <div class="ud-kpi-label">Completed</div>
+        </div>
+        <div class="ud-kpi-glow"></div>
+    </div>
+    <div class="ud-kpi-card ud-kpi-danger">
+        <div class="ud-kpi-icon"><i class="bi bi-x-circle"></i></div>
+        <div class="ud-kpi-body">
+            <div class="ud-kpi-value">@cancelled</div>
+            <div class="ud-kpi-label">Cancelled</div>
+        </div>
+        <div class="ud-kpi-glow"></div>
+    </div>
+    <div class="ud-kpi-card ud-kpi-warning">
+        <div class="ud-kpi-icon"><i class="bi bi-currency-rupee"></i></div>
+        <div class="ud-kpi-body">
+            <div class="ud-kpi-value">₹@((int)totalSpent)</div>
+            <div class="ud-kpi-label">Total Spent</div>
+        </div>
+        <div class="ud-kpi-glow"></div>
+    </div>
+    @if (Model.ReviewsGiven.Any())
+    {
+        <div class="ud-kpi-card ud-kpi-amber">
+            <div class="ud-kpi-icon"><i class="bi bi-star-fill"></i></div>
+            <div class="ud-kpi-body">
+                <div class="ud-kpi-value">@avgRating.ToString("F1")</div>
+                <div class="ud-kpi-label">Avg Rating</div>
+            </div>
+            <div class="ud-kpi-glow"></div>
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <!-- Profile sidebar -->
+    <div class="col-lg-3 col-md-4">
+
+        <!-- Profile Card -->
+        <div class="ud-profile-card mb-4">
+            <!-- Gradient Banner -->
+            <div class="ud-profile-banner">
+                <div class="ud-profile-banner-dots"></div>
+                @if (Model.IsBlacklisted)
+                {
+                    <div class="ud-status-ribbon ud-ribbon-danger"><i class="bi bi-slash-circle-fill me-1"></i>Blacklisted</div>
+                }
+                else if (!Model.IsActive)
+                {
+                    <div class="ud-status-ribbon ud-ribbon-muted"><i class="bi bi-x-circle-fill me-1"></i>Inactive</div>
+                }
+                else if (Model.Role == UserRole.Admin)
+                {
+                    <div class="ud-status-ribbon ud-ribbon-primary"><i class="bi bi-shield-fill-check me-1"></i>Admin</div>
+                }
+            </div>
+
+            <!-- Avatar -->
+            <div class="ud-avatar-wrap">
+                <div class="ud-avatar @(Model.IsBlacklisted ? "ud-avatar-danger" : Model.IsActive ? "ud-avatar-active" : "ud-avatar-muted")">
+                    @if (!string.IsNullOrEmpty(Model.ProfilePhotoPath))
+                    {
+                        <img src="@Model.ProfilePhotoPath" alt="@Model.FullName" />
+                    }
+                    else
+                    {
+                        <span>@Model.FullName[0]</span>
+                    }
+                </div>
+                <div class="ud-avatar-status @(Model.IsActive && !Model.IsBlacklisted ? "ud-dot-active" : "ud-dot-inactive")"></div>
+            </div>
+
+            <!-- Name & Role -->
+            <div class="text-center px-4 pb-2">
+                <h6 class="ud-name">@Model.FullName</h6>
+                <span class="ud-role-badge">
+                    <i class="bi bi-person-badge me-1"></i>@Model.Role
+                </span>
+            </div>
+
+            <!-- Mini stats inside card -->
+            <div class="ud-mini-stats">
+                <div class="ud-mini-stat">
+                    <div class="ud-mini-stat-val">@memberMonths<span style="font-size:0.65rem;font-weight:500;">mo</span></div>
+                    <div class="ud-mini-stat-lbl">Member</div>
+                </div>
+                <div class="ud-mini-stat-divider"></div>
+                <div class="ud-mini-stat">
+                    <div class="ud-mini-stat-val">@completed</div>
+                    <div class="ud-mini-stat-lbl">Trips</div>
+                </div>
+                <div class="ud-mini-stat-divider"></div>
+                <div class="ud-mini-stat">
+                    <div class="ud-mini-stat-val">@(avgRating > 0 ? avgRating.ToString("F1") : "—")</div>
+                    <div class="ud-mini-stat-lbl">Rating</div>
+                </div>
+            </div>
+
+            <div class="ud-divider"></div>
+
+            <!-- Contact Info -->
+            <div class="ud-contact-list">
+                <div class="ud-contact-item">
+                    <div class="ud-contact-icon ud-ci-purple"><i class="bi bi-envelope"></i></div>
+                    <span class="ud-contact-text" title="@Model.Email">@Model.Email</span>
+                    <button type="button" class="btn-copy" data-copy="@Model.Email" title="Copy email"><i class="bi bi-copy"></i></button>
+                </div>
+                <div class="ud-contact-item">
+                    <div class="ud-contact-icon ud-ci-green"><i class="bi bi-telephone"></i></div>
+                    <span class="ud-contact-text">@(Model.Phone ?? "Not provided")</span>
+                    @if (!string.IsNullOrEmpty(Model.Phone))
+                    {
+                        <button type="button" class="btn-copy" data-copy="@Model.Phone" title="Copy phone"><i class="bi bi-copy"></i></button>
+                    }
+                </div>
+                <div class="ud-contact-item">
+                    <div class="ud-contact-icon ud-ci-amber"><i class="bi bi-calendar3"></i></div>
+                    <span class="ud-contact-text">Joined @Model.CreatedAt.ToString("dd MMM yyyy")</span>
+                </div>
+            </div>
+
+            @if (Model.Role != UserRole.Admin)
+            {
+                <div class="ud-divider"></div>
+                <div class="px-4 pb-4">
+                    <div class="ud-account-status @(Model.IsActive ? "ud-acct-active" : "ud-acct-inactive")">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-@(Model.IsActive ? "check-circle-fill" : "x-circle-fill")"></i>
+                            <span>Account @(Model.IsActive ? "Active" : "Inactive")</span>
+                        </div>
+                        <form asp-controller="Users" asp-action="Toggle" method="post" data-no-loader class="d-inline">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button type="submit" class="ud-toggle-btn @(Model.IsActive ? "ud-toggle-deactivate" : "ud-toggle-activate")">
+                                @(Model.IsActive ? "Deactivate" : "Activate")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Completion Rate Card -->
+        @if (Model.Bookings.Count > 0)
+        {
+            <div class="card p-3 mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small fw-semibold" style="color:#1e293b;">Completion Rate</span>
+                    <span class="small fw-bold" style="color:#6366f1;">@completionRate.ToString("F0")%</span>
+                </div>
+                <div class="ud-progress-bar">
+                    <div class="ud-progress-fill ud-progress-primary" style="width:@completionRate.ToString("F0")%"></div>
+                </div>
+                <div class="d-flex justify-content-between mt-2" style="font-size:0.70rem;color:#94a3b8;">
+                    <span>@completed completed</span>
+                    <span>@Model.Bookings.Count total</span>
+                </div>
+
+                <!-- Booking breakdown -->
+                <div class="mt-3 d-flex flex-column gap-1">
+                    @if (completed > 0)
+                    {
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="ud-dot" style="background:#10b981;"></span>
+                                <span style="font-size:0.72rem;color:#64748b;">Completed</span>
+                            </div>
+                            <span style="font-size:0.72rem;font-weight:600;color:#065f46;">@completed</span>
+                        </div>
+                    }
+                    @if (cancelled > 0)
+                    {
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="ud-dot" style="background:#ef4444;"></span>
+                                <span style="font-size:0.72rem;color:#64748b;">Cancelled</span>
+                            </div>
+                            <span style="font-size:0.72rem;font-weight:600;color:#991b1b;">@cancelled</span>
+                        </div>
+                    }
+                    @if (onTrip > 0)
+                    {
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="ud-dot" style="background:#06b6d4;"></span>
+                                <span style="font-size:0.72rem;color:#64748b;">On Trip</span>
+                            </div>
+                            <span style="font-size:0.72rem;font-weight:600;color:#155e75;">@onTrip</span>
+                        </div>
+                    }
+                    @if (pending > 0)
+                    {
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="ud-dot" style="background:#94a3b8;"></span>
+                                <span style="font-size:0.72rem;color:#64748b;">Pending</span>
+                            </div>
+                            <span style="font-size:0.72rem;font-weight:600;color:#475569;">@pending</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Right column -->
+    <div class="col-lg-9 col-md-8">
+
+        <!-- Booking History -->
+        <div class="card bmc-table-card mb-4">
+            <div class="card-header ud-card-header">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="ud-card-icon-wrap ud-icon-purple">
+                        <i class="bi bi-journal-text"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold" style="font-size:0.95rem;line-height:1.2;">Booking History</div>
+                        <div style="font-size:0.72rem;color:#94a3b8;">All trips by this user</div>
+                    </div>
+                </div>
+                <span class="ud-count-badge ud-count-purple">@Model.Bookings.Count trips</span>
+            </div>
+
+            @if (!Model.Bookings.Any())
+            {
+                <div class="card-body text-center py-5">
+                    <div class="ud-empty-icon mb-3">
+                        <i class="bi bi-journal"></i>
+                    </div>
+                    <p class="text-muted small mb-0">No bookings yet</p>
+                </div>
+            }
+            else
+            {
+                <div class="card-body p-0">
+                    <!-- Toolbar -->
+                    <div class="bk-toolbar">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="small text-muted">Show</span>
+                            <select id="bkShow" class="bk-show-select">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                            <span class="small text-muted">entries</span>
+                        </div>
+                        <div class="bk-search-wrap">
+                            <i class="bi bi-search bk-search-icon"></i>
+                            <input id="bkSearch" type="search" class="bk-search-input" placeholder="Search..." />
+                        </div>
+                    </div>
+                    <!-- Scrollable table -->
+                    <div class="bk-table-wrap">
+                        <table class="table table-hover mb-0 admin-table" id="userBookingsTable">
+                            <thead>
+                                <tr>
+                                    <th class="bk-sortable" data-col="0">Booking # <span class="bk-sort-icon"></span></th>
+                                    <th class="bk-sortable" data-col="1">Pickup <span class="bk-sort-icon"></span></th>
+                                    <th class="bk-sortable" data-col="2">Date <span class="bk-sort-icon"></span></th>
+                                    <th class="bk-sortable" data-col="3">Cab <span class="bk-sort-icon"></span></th>
+                                    <th class="bk-sortable" data-col="4">Fare <span class="bk-sort-icon"></span></th>
+                                    <th class="bk-sortable" data-col="5">Status <span class="bk-sort-icon"></span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var b in Model.Bookings.OrderByDescending(b => b.CreatedAt))
+                                {
+                                    var dateSort = b.ScheduledAt.ToString("yyyyMMddHHmm");
+                                    var fareSort = ((int)(b.FinalFare ?? b.EstimatedFare)).ToString();
+                                    var (dotColor, badgeBg, badgeText) = b.Status switch {
+                                        BookingStatus.Completed => ("#10b981", "rgba(16,185,129,0.10)", "#065f46"),
+                                        BookingStatus.Cancelled => ("#ef4444", "rgba(239,68,68,0.10)",  "#991b1b"),
+                                        BookingStatus.OnTrip    => ("#06b6d4", "rgba(6,182,212,0.10)",  "#155e75"),
+                                        _                       => ("#94a3b8", "#f1f5f9",                "#475569")
+                                    };
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Bookings" asp-action="Details" asp-route-id="@b.Id"
+                                               class="bmc-booking-num">#@b.BookingNumber</a>
+                                        </td>
+                                        <td class="bmc-truncate small text-muted">@b.PickupAddress</td>
+                                        <td class="small text-muted" data-sort="@dateSort">@b.ScheduledAt.ToString("dd MMM, HH:mm")</td>
+                                        <td>
+                                            <span class="ud-cab-pill">@b.CabType?.Name</span>
+                                        </td>
+                                        <td data-sort="@fareSort">
+                                            <span class="fw-semibold small" style="color:#1e293b;">₹@((b.FinalFare ?? b.EstimatedFare).ToString("F0"))</span>
+                                        </td>
+                                        <td>
+                                            <span class="ud-status-pill"
+                                                  style="background:@badgeBg;color:@badgeText;">
+                                                <span class="ud-status-dot" style="background:@dotColor;"></span>
+                                                @b.Status
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Footer -->
+                    <div class="bk-footer">
+                        <span id="bkInfo" class="small text-muted"></span>
+                        <div id="bkPager" class="bk-pager"></div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Reviews Given -->
+        @if (Model.ReviewsGiven.Any())
+        {
+            <div class="card">
+                <div class="card-header ud-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="ud-card-icon-wrap ud-icon-amber">
+                            <i class="bi bi-star-fill"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold" style="font-size:0.95rem;line-height:1.2;">Reviews Given</div>
+                            <div style="font-size:0.72rem;color:#94a3b8;">Avg rating: @avgRating.ToString("F1") / 5</div>
+                        </div>
+                    </div>
+                    <span class="ud-count-badge ud-count-amber">@Model.ReviewsGiven.Count reviews</span>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row g-3">
+                        @foreach (var r in Model.ReviewsGiven.OrderByDescending(r => r.CreatedAt))
+                        {
+                            <div class="col-md-6">
+                                <div class="ud-review-card">
+                                    <!-- Header row -->
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div class="d-flex gap-1">
+                                            @for (int i = 1; i <= 5; i++)
+                                            {
+                                                <i class="bi bi-star@(i <= r.Rating ? "-fill" : "")"
+                                                   style="font-size:0.8rem;color:@(i <= r.Rating ? "#f59e0b" : "#e2e8f0");"></i>
+                                            }
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="ud-rating-badge">@r.Rating / 5</span>
+                                            <span class="text-muted" style="font-size:0.70rem;">@r.CreatedAt.ToString("dd MMM yyyy")</span>
+                                        </div>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(r.Comment))
+                                    {
+                                        <p class="ud-review-comment">"@r.Comment"</p>
+                                    }
+                                    <div class="ud-review-booking">
+                                        <i class="bi bi-receipt me-1"></i>
+                                        <a asp-controller="Bookings" asp-action="Details" asp-route-id="@r.BookingId"
+                                           class="bmc-booking-num">#@r.Booking?.BookingNumber</a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* ── KPI Strip ───────────────────────────── */
+        .ud-kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+        }
+        .ud-kpi-card {
+            border-radius: 16px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .ud-kpi-icon {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+        .ud-kpi-body { z-index: 1; }
+        .ud-kpi-value { font-size: 1.4rem; font-weight: 700; line-height: 1.1; }
+        .ud-kpi-label { font-size: 0.72rem; font-weight: 500; opacity: 0.7; margin-top: 2px; }
+        .ud-kpi-glow {
+            position: absolute; right: -20px; top: -20px;
+            width: 80px; height: 80px; border-radius: 50%;
+            opacity: 0.15;
+        }
+
+        .ud-kpi-primary { background: linear-gradient(135deg,#ede9fe,#e0e7ff); color: #4338ca; }
+        .ud-kpi-primary .ud-kpi-icon { background: rgba(99,102,241,0.15); color: #6366f1; }
+        .ud-kpi-primary .ud-kpi-glow { background: #6366f1; }
+
+        .ud-kpi-success { background: linear-gradient(135deg,#d1fae5,#ecfdf5); color: #065f46; }
+        .ud-kpi-success .ud-kpi-icon { background: rgba(16,185,129,0.15); color: #10b981; }
+        .ud-kpi-success .ud-kpi-glow { background: #10b981; }
+
+        .ud-kpi-danger { background: linear-gradient(135deg,#fee2e2,#fef2f2); color: #991b1b; }
+        .ud-kpi-danger .ud-kpi-icon { background: rgba(239,68,68,0.15); color: #ef4444; }
+        .ud-kpi-danger .ud-kpi-glow { background: #ef4444; }
+
+        .ud-kpi-warning { background: linear-gradient(135deg,#fef3c7,#fffbeb); color: #92400e; }
+        .ud-kpi-warning .ud-kpi-icon { background: rgba(245,158,11,0.15); color: #f59e0b; }
+        .ud-kpi-warning .ud-kpi-glow { background: #f59e0b; }
+
+        .ud-kpi-amber { background: linear-gradient(135deg,#fef3c7,#fefce8); color: #78350f; }
+        .ud-kpi-amber .ud-kpi-icon { background: rgba(245,158,11,0.18); color: #d97706; }
+        .ud-kpi-amber .ud-kpi-glow { background: #d97706; }
+
+        /* ── Profile Card ────────────────────────── */
+        .ud-profile-card {
+            background: #fff;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+        }
+        .ud-profile-banner {
+            height: 80px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 60%, #a855f7 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .ud-profile-banner-dots {
+            position: absolute; inset: 0;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        .ud-status-ribbon {
+            position: absolute; top: 12px; right: -1px;
+            font-size: 0.65rem; font-weight: 600;
+            padding: 3px 10px 3px 8px;
+            border-radius: 4px 0 0 4px;
+        }
+        .ud-ribbon-danger  { background: #ef4444; color: #fff; }
+        .ud-ribbon-muted   { background: #94a3b8; color: #fff; }
+        .ud-ribbon-primary { background: #6366f1; color: #fff; }
+
+        .ud-avatar-wrap {
+            position: relative;
+            width: 88px; height: 88px;
+            margin: -44px auto 0;
+            z-index: 2;
+        }
+        .ud-avatar {
+            width: 88px; height: 88px;
+            border-radius: 50%;
+            border: 4px solid #fff;
+            box-shadow: 0 6px 24px rgba(99,102,241,0.25);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem; font-weight: 700; color: #fff;
+            overflow: hidden;
+        }
+        .ud-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .ud-avatar span { font-size: 1.8rem; font-weight: 700; }
+
+        .ud-avatar-active { background: linear-gradient(135deg,#6366f1,#8b5cf6); }
+        .ud-avatar-inactive { background: linear-gradient(135deg,#94a3b8,#64748b); }
+        .ud-avatar-danger   { background: linear-gradient(135deg,#ef4444,#dc2626); }
+
+        .ud-avatar-status {
+            position: absolute; bottom: 4px; right: 4px;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+        }
+        .ud-dot-active   { background: #10b981; }
+        .ud-dot-inactive { background: #94a3b8; }
+
+        .ud-name {
+            font-size: 1rem; font-weight: 700;
+            color: #1e293b; margin: 10px 0 4px;
+        }
+        .ud-role-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: rgba(99,102,241,0.10); color: #6366f1;
+            padding: 3px 10px; border-radius: 20px;
+            font-size: 0.70rem; font-weight: 600;
+        }
+
+        .ud-mini-stats {
+            display: flex; align-items: center;
+            margin: 14px 16px 0;
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 10px 0;
+        }
+        .ud-mini-stat { flex: 1; text-align: center; }
+        .ud-mini-stat-val { font-size: 1.05rem; font-weight: 700; color: #1e293b; }
+        .ud-mini-stat-lbl { font-size: 0.65rem; color: #94a3b8; margin-top: 2px; }
+        .ud-mini-stat-divider {
+            width: 1px; height: 30px;
+            background: #e2e8f0; flex-shrink: 0;
+        }
+
+        .ud-divider { height: 1px; background: #f1f5f9; margin: 14px 0; }
+
+        .ud-contact-list { display: flex; flex-direction: column; gap: 6px; padding: 0 16px; }
+        .ud-contact-item {
+            display: flex; align-items: center; gap: 10px;
+            background: #f8fafc; border-radius: 10px;
+            padding: 8px 10px;
+        }
+        .ud-contact-icon {
+            width: 30px; height: 30px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; font-size: 0.80rem;
+        }
+        .ud-ci-purple { background: rgba(99,102,241,0.12); color: #6366f1; }
+        .ud-ci-green  { background: rgba(16,185,129,0.12);  color: #10b981; }
+        .ud-ci-amber  { background: rgba(245,158,11,0.12);  color: #f59e0b; }
+
+        .ud-contact-text {
+            font-size: 0.78rem; color: #475569;
+            flex-grow: 1; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap;
+        }
+
+        .btn-copy {
+            width: 26px; height: 26px; border-radius: 6px;
+            border: 1px solid #e2e8f0; background: #fff; color: #94a3b8;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; cursor: pointer; font-size: 0.72rem;
+            transition: all 0.18s; padding: 0;
+        }
+        .btn-copy:hover { background: rgba(99,102,241,0.08); border-color: #6366f1; color: #6366f1; }
+        .btn-copy.copied { background: rgba(16,185,129,0.10); border-color: #10b981; color: #10b981; }
+
+        .ud-account-status {
+            display: flex; align-items: center; justify-content: space-between;
+            border-radius: 10px; padding: 10px 12px;
+            font-size: 0.78rem; font-weight: 600;
+        }
+        .ud-acct-active  { background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.20); color: #065f46; }
+        .ud-acct-inactive{ background: rgba(239,68,68,0.06);  border: 1px solid rgba(239,68,68,0.20);  color: #991b1b; }
+        .ud-toggle-btn {
+            font-size: 0.72rem; padding: 3px 10px; border-radius: 20px;
+            cursor: pointer; border: 1px solid transparent;
+        }
+        .ud-toggle-deactivate { background: rgba(239,68,68,0.10); color: #991b1b; border-color: rgba(239,68,68,0.30); }
+        .ud-toggle-activate   { background: rgba(16,185,129,0.10); color: #065f46; border-color: rgba(16,185,129,0.30); }
+
+        /* ── Progress Bar ────────────────────────── */
+        .ud-progress-bar {
+            height: 7px; border-radius: 10px;
+            background: #f1f5f9; overflow: hidden;
+        }
+        .ud-progress-fill {
+            height: 100%; border-radius: 10px;
+            transition: width 0.6s cubic-bezier(.4,0,.2,1);
+        }
+        .ud-progress-primary { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
+
+        .ud-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+        /* ── Card Header ─────────────────────────── */
+        .ud-card-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 18px; border-bottom: 1px solid #f1f5f9;
+        }
+        .ud-card-icon-wrap {
+            width: 34px; height: 34px; border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.88rem; flex-shrink: 0;
+        }
+        .ud-icon-purple { background: rgba(99,102,241,0.10); color: #6366f1; }
+        .ud-icon-amber  { background: rgba(245,158,11,0.10);  color: #f59e0b; }
+
+        .ud-count-badge {
+            font-size: 0.72rem; font-weight: 600;
+            padding: 4px 12px; border-radius: 20px;
+        }
+        .ud-count-purple { background: rgba(99,102,241,0.10); color: #6366f1; }
+        .ud-count-amber  { background: rgba(245,158,11,0.12);  color: #92400e; }
+
+        /* ── Table ───────────────────────────────── */
+        .ud-cab-pill {
+            display: inline-block;
+            background: #f1f5f9; color: #475569;
+            border-radius: 6px; padding: 2px 8px;
+            font-size: 0.74rem; font-weight: 600;
+        }
+        .ud-status-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 10px; border-radius: 20px;
+            font-size: 0.72rem; font-weight: 600;
+        }
+        .ud-status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+        /* ── Empty State ─────────────────────────── */
+        .ud-empty-icon {
+            width: 56px; height: 56px; border-radius: 14px;
+            background: #f1f5f9;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto; font-size: 1.4rem; color: #cbd5e1;
+        }
+
+        /* ── Review Cards ────────────────────────── */
+        .ud-review-card {
+            background: #f8fafc;
+            border: 1px solid #f1f5f9;
+            border-radius: 12px;
+            padding: 14px 16px;
+            height: 100%;
+            transition: box-shadow 0.18s;
+        }
+        .ud-review-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+        .ud-rating-badge {
+            background: rgba(245,158,11,0.12); color: #92400e;
+            font-size: 0.68rem; font-weight: 600;
+            padding: 2px 7px; border-radius: 10px;
+        }
+        .ud-review-comment {
+            font-size: 0.80rem; color: #64748b;
+            font-style: italic; line-height: 1.5;
+            margin: 8px 0 6px;
+        }
+        .ud-review-booking {
+            font-size: 0.72rem; color: #94a3b8;
+        }
+
+        /* ── Custom Table Controls ─────────────────── */
+        .bk-toolbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px; border-bottom: 1px solid #f1f5f9;
+            flex-wrap: wrap; gap: 8px;
+        }
+        .bk-show-select {
+            border: 1px solid #e2e8f0; border-radius: 6px;
+            padding: 3px 6px; font-size: 0.80rem; color: #475569;
+            background: #fff; outline: none; cursor: pointer;
+        }
+        .bk-show-select:focus { border-color: #6366f1; }
+        .bk-search-wrap { position: relative; display: flex; align-items: center; }
+        .bk-search-icon {
+            position: absolute; left: 9px; color: #94a3b8;
+            font-size: 0.78rem; pointer-events: none;
+        }
+        .bk-search-input {
+            border: 1px solid #e2e8f0; border-radius: 8px;
+            padding: 5px 10px 5px 28px; font-size: 0.80rem; color: #475569;
+            width: 200px; outline: none; background: #f8fafc;
+            transition: border-color 0.18s, box-shadow 0.18s;
+        }
+        .bk-search-input:focus {
+            border-color: #6366f1; background: #fff;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.08);
+        }
+        .bk-table-wrap {
+            max-height: 380px; overflow-y: auto;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .bk-table-wrap thead th {
+            position: sticky; top: 0; z-index: 2;
+            background: #fff; border-bottom: 2px solid #e2e8f0 !important;
+        }
+        .bk-sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+        .bk-sortable:hover { background: #f8fafc; }
+        .bk-sort-icon { font-style: normal; font-size: 0.68rem; color: #cbd5e1; margin-left: 3px; }
+        .bk-sortable.sort-asc  .bk-sort-icon::after { content: "▲"; color: #6366f1; }
+        .bk-sortable.sort-desc .bk-sort-icon::after { content: "▼"; color: #6366f1; }
+        .bk-sortable:not(.sort-asc):not(.sort-desc) .bk-sort-icon::after { content: "⇅"; }
+        .bk-footer {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 16px; flex-wrap: wrap; gap: 8px;
+        }
+        .bk-pager { display: flex; gap: 4px; flex-wrap: wrap; }
+        .bk-page-btn {
+            min-width: 30px; height: 30px; padding: 0 8px;
+            border: 1px solid #e2e8f0; border-radius: 6px;
+            background: #fff; color: #475569; font-size: 0.78rem;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .bk-page-btn:hover { border-color: #6366f1; color: #6366f1; background: rgba(99,102,241,0.05); }
+        .bk-page-btn.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const table = document.getElementById('userBookingsTable');
+            if (!table) return;
+            const tbody   = table.querySelector('tbody');
+            const allRows = Array.from(tbody.querySelectorAll('tr'));
+            const searchEl = document.getElementById('bkSearch');
+            const showEl   = document.getElementById('bkShow');
+            const infoEl   = document.getElementById('bkInfo');
+            const pagerEl  = document.getElementById('bkPager');
+            let sortCol = 2, sortAsc = false, page = 1;
+
+            function cellVal(row, i) {
+                const td = row.cells[i];
+                return td ? (td.dataset.sort || td.innerText.trim()) : '';
+            }
+            function cmp(a, b) {
+                const na = parseFloat(a), nb = parseFloat(b);
+                if (!isNaN(na) && !isNaN(nb)) return na - nb;
+                return a.localeCompare(b, undefined, { numeric: true });
+            }
+            function filteredSorted() {
+                const q = searchEl.value.toLowerCase();
+                let rows = q
+                    ? allRows.filter(r => Array.from(r.cells).some(c => c.innerText.toLowerCase().includes(q)))
+                    : allRows.slice();
+                rows.sort((a, b) => { const d = cmp(cellVal(a, sortCol), cellVal(b, sortCol)); return sortAsc ? d : -d; });
+                return rows;
+            }
+            function render() {
+                const ps    = parseInt(showEl.value);
+                const rows  = filteredSorted();
+                const total = rows.length;
+                const pages = Math.max(1, Math.ceil(total / ps));
+                if (page > pages) page = pages;
+                const start = (page - 1) * ps;
+                const slice = rows.slice(start, start + ps);
+
+                while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+                if (!slice.length) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = '<td colspan="6" class="text-center py-4 text-muted small">No matching records found</td>';
+                    tbody.appendChild(tr);
+                } else {
+                    slice.forEach(r => tbody.appendChild(r));
+                }
+
+                const from = total ? start + 1 : 0, to = Math.min(start + ps, total);
+                infoEl.textContent = `Showing ${from} to ${to} of ${total} entries` +
+                    (total < allRows.length ? ` (filtered from ${allRows.length} total)` : '');
+
+                table.querySelectorAll('thead .bk-sortable').forEach((th, i) => {
+                    th.classList.toggle('sort-asc',  i === sortCol &&  sortAsc);
+                    th.classList.toggle('sort-desc', i === sortCol && !sortAsc);
+                });
+
+                pagerEl.innerHTML = '';
+                for (let p = 1; p <= pages; p++) {
+                    const btn = document.createElement('button');
+                    btn.className = 'bk-page-btn' + (p === page ? ' active' : '');
+                    btn.textContent = p;
+                    btn.addEventListener('click', () => { page = p; render(); });
+                    pagerEl.appendChild(btn);
+                }
+            }
+            table.querySelectorAll('thead .bk-sortable').forEach((th, i) => {
+                th.addEventListener('click', () => {
+                    sortCol === i ? sortAsc = !sortAsc : (sortCol = i, sortAsc = true);
+                    page = 1; render();
+                });
+            });
+            searchEl.addEventListener('input',  () => { page = 1; render(); });
+            showEl.addEventListener('change',   () => { page = 1; render(); });
+            render();
+        })();
+
+        document.querySelectorAll('.btn-copy').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const text = this.dataset.copy;
+                navigator.clipboard.writeText(text).then(() => {
+                    const icon = this.querySelector('i');
+                    icon.className = 'bi bi-check2';
+                    this.classList.add('copied');
+                    setTimeout(() => { icon.className = 'bi bi-copy'; this.classList.remove('copied'); }, 2000);
+                });
+            });
+        });
+    </script>
+}
+
+<!-- Blacklist Modal -->
+<div class="modal fade" id="blacklistModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:16px;">
+            <form asp-controller="Users" asp-action="Blacklist" method="post">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold text-danger"><i class="bi bi-slash-circle me-2"></i>Blacklist User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body px-4">
+                    <p class="text-muted small mb-3">
+                        Blacklisting <strong>@Model.FullName</strong> will prevent them from logging in or making bookings.
+                    </p>
+                    <label class="form-label fw-semibold small">Reason for Blacklisting</label>
+                    <textarea name="reason" class="form-control" rows="3" required
+                              placeholder="e.g. Repeated no-shows, Fraudulent activity, Abusive behaviour..."></textarea>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger px-4 fw-semibold">
+                        <i class="bi bi-slash-circle me-1"></i>Blacklist User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
